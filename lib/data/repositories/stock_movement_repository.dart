@@ -11,14 +11,20 @@ class StockMovementRepository {
   Future<List<StockMovement>> getMovementsForProduct(int productId) {
     return (_db.select(_db.stockMovements)
           ..where((tbl) => tbl.productId.equals(productId))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+          ..orderBy([
+            (tbl) => OrderingTerm.desc(tbl.createdAt),
+            (tbl) => OrderingTerm.desc(tbl.id),
+          ]))
         .get();
   }
 
   Stream<List<StockMovement>> watchMovementsForProduct(int productId) {
     return (_db.select(_db.stockMovements)
           ..where((tbl) => tbl.productId.equals(productId))
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+          ..orderBy([
+            (tbl) => OrderingTerm.desc(tbl.createdAt),
+            (tbl) => OrderingTerm.desc(tbl.id),
+          ]))
         .watch();
   }
 
@@ -28,7 +34,10 @@ class StockMovementRepository {
 
   Stream<List<StockMovement>> watchRecentMovements({int limit = 20}) {
     return (_db.select(_db.stockMovements)
-          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)])
+          ..orderBy([
+            (tbl) => OrderingTerm.desc(tbl.createdAt),
+            (tbl) => OrderingTerm.desc(tbl.id),
+          ])
           ..limit(limit))
         .watch();
   }
