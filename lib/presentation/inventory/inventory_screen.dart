@@ -216,10 +216,7 @@ class _SearchBarState extends State<_SearchBar> {
   Widget build(BuildContext context) {
     return TextField(
       controller: _controller,
-      onChanged: (val) {
-        setState(() {});
-        widget.onChanged(val);
-      },
+      onChanged: widget.onChanged,
       decoration: InputDecoration(
         hintText: 'Search product or Tamil alias (e.g. sakkarai)...',
         hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
@@ -229,7 +226,6 @@ class _SearchBarState extends State<_SearchBar> {
                 icon: const Icon(Icons.clear_rounded, size: 20),
                 onPressed: () {
                   _controller.clear();
-                  setState(() {});
                   widget.onClear();
                 },
               )
