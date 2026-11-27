@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stock_mind/domain/voice/voice.dart';
-import 'package:stock_mind/presentation/assistant/assistant_notifier.dart';
 
 class FakeSpeechInputService implements SpeechInputService {
   bool initialized = true;

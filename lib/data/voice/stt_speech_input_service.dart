@@ -71,12 +71,12 @@ class SttSpeechInputService implements SpeechInputService {
             onPartial(words);
           }
         },
-        localeId: localeId,
-        pauseFor: pauseFor ?? const Duration(seconds: 3),
         listenOptions: stt.SpeechListenOptions(
           partialResults: true,
           listenMode: stt.ListenMode.confirmation,
           cancelOnError: true,
+          pauseFor: pauseFor ?? const Duration(seconds: 3),
+          localeId: localeId,
         ),
       );
     } catch (e) {

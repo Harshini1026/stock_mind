@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/metrics_service.dart';
+import '../../domain/voice/voice.dart';
 import '../shell/app_shell.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -30,6 +31,10 @@ class HomeScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
+          // Optional flag to auto-start voice listening on tab switch (default false)
+          if (ref.read(autoStartVoiceOnHomeMicTapProvider)) {
+            ref.read(autoStartVoiceOnAssistantTabProvider.notifier).trigger();
+          }
           // Switch to AI Assistant tab (index 2)
           ref.read(selectedTabProvider.notifier).setTab(2);
         },

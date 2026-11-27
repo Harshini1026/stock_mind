@@ -36,6 +36,9 @@ final autoStartVoiceOnAssistantTabProvider = NotifierProvider<AutoStartVoiceNoti
   return AutoStartVoiceNotifier();
 });
 
+/// Optional configuration flag: auto-start listening when navigating from Home screen floating mic (default off)
+final autoStartVoiceOnHomeMicTapProvider = Provider<bool>((ref) => false);
+
 class AutoStartVoiceNotifier extends Notifier<bool> {
   @override
   bool build() => false;
