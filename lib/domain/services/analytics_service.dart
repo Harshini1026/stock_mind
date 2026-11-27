@@ -505,7 +505,7 @@ class AnalyticsService {
       final cUnits = currentUnits[product.id] ?? 0.0;
       final pUnits = prevUnits[product.id] ?? 0.0;
 
-      // Must have some current sales and non-negative trend
+      // Must have some current sales
       if (cUnits <= 0) continue;
 
       double trend = 0.0;
@@ -515,11 +515,15 @@ class AnalyticsService {
         trend = 100.0; // New product surging
       }
 
+      // Only include products with positive growth trend
+      if (trend <= 0) continue;
+
       final avgDaily = cUnits / 7.0;
       final forecast = (avgDaily * 7.0).ceil();
+      final trendSign = trend >= 0 ? '+' : '';
 
       final explanation = '${product.name} future-la adhigama sell aagum! '
-          'Demand trend: +${trend.toStringAsFixed(1)}%, next week forecast: $forecast ${product.unit}.';
+          'Demand trend: $trendSign${trend.toStringAsFixed(1)}%, next week forecast: $forecast ${product.unit}.';
 
       growthList.add(GrowthProduct(
         product: product,
