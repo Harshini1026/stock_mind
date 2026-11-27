@@ -1,0 +1,414 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../domain/voice/speech_services.dart';
+import '../../domain/voice/voice_models.dart';
+import '../../domain/voice/voice_providers.dart';
+
+const String _prefKeyLanguage = 'stockmind_voice_language';
+const String _prefKeyMuted = 'stockmind_voice_muted';
+const String _prefKeyTtsLanguage = 'stockmind_tts_language';
+
+typedef PermissionRequester = Future<PermissionStatus> Function();
+typedef AppSettingsOpener = Future<bool> Function();
+
+class AssistantNotifier extends Notifier<AssistantState> {
+  late SpeechInputService _speechInput;
+  late SpeechOutputService _speechOutput;
+  late AssistantEngine _engine;
+  late PermissionRequester _permissionRequester;
+  late AppSettingsOpener _appSettingsOpener;
+  SharedPreferences? _prefs;
+
+  StreamSubscription<bool>? _speakingSub;
+  bool _isDisposed = false;
+
+  @override
+  AssistantState build() {
+    _speechInput = ref.read(speechInputServiceProvider);
+    _speechOutput = ref.read(speechOutputServiceProvider);
+    _engine = ref.read(assistantEngineProvider);
+    _permissionRequester = ref.read(permissionRequesterProvider);
+    _appSettingsOpener = ref.read(appSettingsOpenerProvider);
+    _prefs = ref.read(sharedPreferencesProvider);
+
+    ref.onDispose(() {
+      _isDisposed = true;
+      _speakingSub?.cancel();
+    });
+
+    _listenToSpeakingState();
+    Future.microtask(_loadPreferences);
+
+    return const AssistantState();
+  }
+
+  void _listenToSpeakingState() {
+    _speakingSub?.cancel();
+    _speakingSub = _speechOutput.isSpeakingStream.listen((isSpeaking) {
+      if (_isDisposed) return;
+      if (!isSpeaking && state.status == AssistantStatus.speaking) {
+        state = state.copyWith(status: AssistantStatus.idle);
+      }
+    });
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      final savedLang = prefs.getString(_prefKeyLanguage);
+      final savedMuted = prefs.getBool(_prefKeyMuted) ?? false;
+      final savedTtsLang = prefs.getString(_prefKeyTtsLanguage) ?? 'en-IN';
+
+      VoiceLanguage lang = VoiceLanguage.englishTanglish;
+      if (savedLang == VoiceLanguage.tamil.name) {
+        lang = VoiceLanguage.tamil;
+      }
+
+      state = state.copyWith(
+        currentLanguage: lang,
+        isMuted: savedMuted,
+        outputLanguageCode: savedTtsLang,
+      );
+
+      await validateLocales();
+    } catch (e) {
+      debugPrint('Error loading voice preferences: $e');
+    }
+  }
+
+  /// Checks if the selected input and output locales are available on the device.
+  Future<void> validateLocales() async {
+    try {
+      final inputLocales = await _speechInput.availableLocales();
+      final targetInput = state.currentLanguage.localeId;
+
+      String? localeWarn;
+      if (inputLocales.isNotEmpty) {
+        final hasExact = inputLocales.any((l) => l.toLowerCase() == targetInput.toLowerCase());
+        final hasClose = inputLocales.any((l) =>
+            l.toLowerCase().replaceAll('-', '_') == targetInput.toLowerCase().replaceAll('-', '_') ||
+            l.toLowerCase().startsWith(state.currentLanguage.ttsCode));
+
+        if (!hasExact && !hasClose) {
+          localeWarn = '${state.currentLanguage.label} recognizer indha device-la kedaikala. Default use aagum.';
+        }
+      }
+
+      final ttsLangs = await _speechOutput.availableLanguages();
+      final targetTts = state.outputLanguageCode;
+      String? ttsWarn;
+      String effectiveTts = targetTts;
+
+      if (ttsLangs.isNotEmpty) {
+        final hasTts = ttsLangs.any((l) =>
+            l.toLowerCase() == targetTts.toLowerCase() ||
+            l.toLowerCase().replaceAll('_', '-') == targetTts.toLowerCase().replaceAll('_', '-'));
+
+        if (!hasTts) {
+          effectiveTts = 'en-IN';
+          ttsWarn = 'Selected voice ($targetTts) kedaikala. English (en-IN) fallback use aagum.';
+        }
+      }
+
+      state = state.copyWith(
+        localeWarning: localeWarn,
+        clearLocaleWarning: localeWarn == null,
+        ttsWarning: ttsWarn,
+        clearTtsWarning: ttsWarn == null,
+        outputLanguageCode: effectiveTts,
+      );
+    } catch (e) {
+      debugPrint('Error validating locales: $e');
+    }
+  }
+
+  /// Changes voice input language and persists it.
+  Future<void> setLanguage(VoiceLanguage language) async {
+    state = state.copyWith(currentLanguage: language);
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      await prefs.setString(_prefKeyLanguage, language.name);
+    } catch (_) {}
+    await validateLocales();
+  }
+
+  /// Sets speech output language ('en-IN' or 'ta-IN').
+  Future<void> setOutputLanguage(String ttsLanguageCode) async {
+    state = state.copyWith(outputLanguageCode: ttsLanguageCode);
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      await prefs.setString(_prefKeyTtsLanguage, ttsLanguageCode);
+    } catch (_) {}
+    await validateLocales();
+  }
+
+  /// Toggles mute state.
+  Future<void> toggleMute() async {
+    final newMuted = !state.isMuted;
+    state = state.copyWith(isMuted: newMuted);
+
+    if (newMuted && state.status == AssistantStatus.speaking) {
+      await _speechOutput.stop();
+      state = state.copyWith(status: AssistantStatus.idle);
+    }
+
+    try {
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      await prefs.setBool(_prefKeyMuted, newMuted);
+    } catch (_) {}
+  }
+
+  /// Central mic button tap handler.
+  Future<void> tapMic() async {
+    // 1. Barge-in: If assistant is speaking, stop speech first and transition to listening
+    if (state.status == AssistantStatus.speaking) {
+      await _speechOutput.stop();
+      state = state.copyWith(status: AssistantStatus.idle);
+      await startListening();
+      return;
+    }
+
+    // 2. If already listening, stop listening manually
+    if (state.status == AssistantStatus.listening) {
+      await stopListening();
+      return;
+    }
+
+    // 3. If idle or error, check permission and start listening
+    await startListening();
+  }
+
+  /// Starts listening to microphone with permissions check.
+  Future<void> startListening() async {
+    // Stop any ongoing speech
+    await _speechOutput.stop();
+
+    // Check permission
+    final status = await _permissionRequester();
+
+    if (status == PermissionStatus.permanentlyDenied) {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.permissionPermanentlyDenied,
+        errorMessage: 'Microphone permission disabled-la irukku. Settings-la allow pannunga.',
+      );
+      return;
+    }
+
+    if (status != PermissionStatus.granted) {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.permissionDenied,
+        errorMessage: 'Microphone permission theva. Voice-la pesa permission allow pannunga.',
+      );
+      return;
+    }
+
+    // Initialize speech input if needed
+    final initialized = await _speechInput.initialize();
+    if (!initialized) {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.recognizerUnavailable,
+        errorMessage: 'Voice recognition indha device-la support aagala.',
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      status: AssistantStatus.listening,
+      currentPartialTranscript: '',
+      clearError: true,
+    );
+
+    // Pick best matching locale
+    final localeId = await _resolveInputLocale(state.currentLanguage);
+
+    try {
+      await _speechInput.startListening(
+        localeId: localeId,
+        pauseFor: const Duration(seconds: 3),
+        onPartial: (partialText) {
+          if (state.status == AssistantStatus.listening) {
+            state = state.copyWith(currentPartialTranscript: partialText);
+          }
+        },
+        onFinal: (finalText) {
+          final trimmed = finalText.trim();
+          if (trimmed.isEmpty) {
+            state = state.copyWith(
+              status: AssistantStatus.error,
+              errorReason: AssistantErrorReason.noSpeech,
+              errorMessage: 'Onnum kekkala. Marubadiyum mic thottu pesunga.',
+            );
+          } else {
+            processUserQuery(trimmed);
+          }
+        },
+        onError: (err) {
+          state = state.copyWith(
+            status: AssistantStatus.error,
+            errorReason: AssistantErrorReason.other,
+            errorMessage: 'Kekkura-la error: $err. Marubadiyum try pannunga.',
+          );
+        },
+      );
+    } catch (e) {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.other,
+        errorMessage: 'Mic open panna mudiyala. Marubadiyum try pannunga.',
+      );
+    }
+  }
+
+  Future<String> _resolveInputLocale(VoiceLanguage lang) async {
+    final locales = await _speechInput.availableLocales();
+    final target = lang.localeId;
+
+    if (locales.isEmpty) return target;
+
+    // Exact match
+    for (final l in locales) {
+      if (l.toLowerCase() == target.toLowerCase()) return l;
+    }
+
+    // Underscore vs hyphen match (e.g. en_IN vs en-IN)
+    for (final l in locales) {
+      if (l.toLowerCase().replaceAll('-', '_') == target.toLowerCase().replaceAll('-', '_')) {
+        return l;
+      }
+    }
+
+    // Prefix match
+    for (final l in locales) {
+      if (l.toLowerCase().startsWith(lang.ttsCode)) return l;
+    }
+
+    return locales.first;
+  }
+
+  /// Stops speech listening manually.
+  Future<void> stopListening() async {
+    await _speechInput.stop();
+    final transcript = state.currentPartialTranscript.trim();
+    if (transcript.isNotEmpty) {
+      await processUserQuery(transcript);
+    } else {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.noSpeech,
+        errorMessage: 'Onnum kekkala. Marubadiyum mic thottu pesunga.',
+      );
+    }
+  }
+
+  /// Cancels listening and restores idle state.
+  Future<void> cancelListening() async {
+    await _speechInput.cancel();
+    state = state.copyWith(
+      status: AssistantStatus.idle,
+      currentPartialTranscript: '',
+      clearError: true,
+    );
+  }
+
+  /// Processes text through the unified Assistant pipeline (voice or typed).
+  Future<void> processUserQuery(String text) async {
+    final cleanText = text.trim();
+    if (cleanText.isEmpty) return;
+
+    // Add user message
+    final userMsg = ChatMessage(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      role: MessageRole.user,
+      text: cleanText,
+      createdAt: DateTime.now(),
+    );
+
+    state = state.copyWith(
+      status: AssistantStatus.processing,
+      currentPartialTranscript: '',
+      clearError: true,
+      messages: [...state.messages, userMsg],
+    );
+
+    try {
+      final reply = await _engine.handle(cleanText, language: state.currentLanguage);
+
+      final assistantMsg = ChatMessage(
+        id: (DateTime.now().microsecondsSinceEpoch + 1).toString(),
+        role: MessageRole.assistant,
+        text: reply.text,
+        createdAt: DateTime.now(),
+      );
+
+      final updatedMessages = [...state.messages, assistantMsg];
+      final newChips = reply.suggestedChips.isNotEmpty ? reply.suggestedChips : state.suggestedChips;
+
+      if (!state.isMuted) {
+        state = state.copyWith(
+          status: AssistantStatus.speaking,
+          messages: updatedMessages,
+          suggestedChips: newChips,
+          lastSpokenReply: reply.spokenText,
+        );
+
+        await _speechOutput.speak(
+          reply.spokenText,
+          languageCode: state.outputLanguageCode,
+        );
+      } else {
+        state = state.copyWith(
+          status: AssistantStatus.idle,
+          messages: updatedMessages,
+          suggestedChips: newChips,
+          lastSpokenReply: reply.spokenText,
+        );
+      }
+    } catch (e) {
+      state = state.copyWith(
+        status: AssistantStatus.error,
+        errorReason: AssistantErrorReason.other,
+        errorMessage: 'Reply generate panna mudiyala: $e',
+      );
+    }
+  }
+
+  /// Replays the last assistant answer via TTS.
+  Future<void> replayLastAnswer() async {
+    final lastText = state.lastSpokenReply;
+    if (lastText == null || lastText.trim().isEmpty) return;
+
+    await _speechOutput.stop();
+
+    if (!state.isMuted) {
+      state = state.copyWith(
+        status: AssistantStatus.speaking,
+        clearError: true,
+      );
+
+      await _speechOutput.speak(
+        lastText,
+        languageCode: state.outputLanguageCode,
+      );
+    }
+  }
+
+  /// Opens application settings when permission was permanently denied.
+  Future<void> openAppSettingsAction() async {
+    await _appSettingsOpener();
+  }
+
+  /// Clears chat history.
+  void clearChat() {
+    state = state.copyWith(
+      messages: const [],
+      clearError: true,
+      currentPartialTranscript: '',
+    );
+  }
+}
