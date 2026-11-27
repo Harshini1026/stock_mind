@@ -1,30 +1,62 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:stock_mind/core/app_constants.dart';
+import 'package:stock_mind/data/database/app_database.dart';
+import 'package:stock_mind/data/database/database_seeder.dart';
+import 'package:stock_mind/data/repositories/providers.dart';
 import 'package:stock_mind/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('StockMind app shell launches with 5 tabs and shows live database counts', (WidgetTester tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final seeder = DatabaseSeeder(db);
+    await seeder.seedDeterministic();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: const StockMindApp(),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Verify app title
+    expect(find.text(appName), findsAtLeastNWidgets(1));
+
+    // Verify 5 NavigationBar tabs exist
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Inventory'), findsOneWidget);
+    expect(find.text('AI Assistant'), findsOneWidget);
+    expect(find.text('Insights'), findsOneWidget);
+    expect(find.text('Reports & Orders'), findsOneWidget);
+
+    // Verify live count of products (15 Items)
+    expect(find.text('15 Items'), findsOneWidget);
+
+    // Tap on Inventory tab
+    await tester.tap(find.text('Inventory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inventory Management'), findsOneWidget);
+
+    // Tap on AI Assistant tab
+    await tester.tap(find.text('AI Assistant'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Assistant'), findsAtLeastNWidgets(1));
+
+    // Tap on Insights tab
+    await tester.tap(find.text('Insights'));
+    await tester.pumpAndSettle();
+    expect(find.text('Business Insights'), findsOneWidget);
+
+    // Tap on Reports & Orders tab
+    await tester.tap(find.text('Reports & Orders'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reports & Orders'), findsAtLeastNWidgets(1));
+
+    await db.close();
   });
 }
