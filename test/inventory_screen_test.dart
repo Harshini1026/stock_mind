@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,8 +11,6 @@ import 'package:stock_mind/presentation/inventory/inventory_screen.dart';
 import 'package:stock_mind/presentation/inventory/product_detail_screen.dart';
 
 void main() {
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-
   group('Inventory Screen Widget Tests', () {
     testWidgets('Search matches Tamil alias and quick filter filters low stock', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
@@ -76,9 +73,9 @@ void main() {
       expect(find.text('Maggi 2-Minute Masala Noodles'), findsOneWidget);
       expect(find.text('Ponni Boiled Rice'), findsNothing);
 
-      // Flush Drift stream closure timers
+      // Unmount before closing db
       await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
+      await db.close();
     });
 
     testWidgets('ProductDetailScreen displays details and pricing correctly', (WidgetTester tester) async {
@@ -118,9 +115,8 @@ void main() {
       expect(find.text('Selling Price'), findsOneWidget);
       expect(find.text('Cost Price'), findsOneWidget);
 
-      // Flush Drift stream closure timers
       await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(milliseconds: 100));
+      await db.close();
     });
   });
 
