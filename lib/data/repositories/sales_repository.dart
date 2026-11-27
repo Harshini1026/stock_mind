@@ -18,6 +18,28 @@ class SalesRepository {
     return (_db.select(_db.saleItems)..where((tbl) => tbl.saleId.equals(saleId))).get();
   }
 
+  Stream<List<SaleItem>> watchAllSaleItems() => _db.select(_db.saleItems).watch();
+
+  Stream<List<SaleItem>> watchTodaySaleItems() {
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
+
+    final query = _db.select(_db.saleItems).join([
+      innerJoin(_db.sales, _db.sales.id.equalsExp(_db.saleItems.saleId)),
+    ])..where(_db.sales.createdAt.isBiggerOrEqualValue(startOfDay) &
+              _db.sales.createdAt.isSmallerOrEqualValue(endOfDay));
+
+    return query.watch().map((rows) => rows.map((r) => r.readTable(_db.saleItems)).toList());
+  }
+
+  Stream<List<Sale>> watchRecentSales({int limit = 10}) {
+    return (_db.select(_db.sales)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(limit))
+        .watch();
+  }
+
   Future<int> insertSale({
     required SalesCompanion sale,
     required List<SaleItemsCompanion> items,

@@ -1,222 +1,319 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
 import '../../core/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
-import '../../data/repositories/providers.dart';
+import '../../domain/services/metrics_service.dart';
+import '../shell/app_shell.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final productCountAsync = ref.watch(productCountProvider);
-    final salesCountAsync = ref.watch(salesCountProvider);
-    final lowStockAsync = ref.watch(lowStockProductsProvider);
-    final todaySalesAsync = ref.watch(todaySalesTotalProvider);
+    final metricsAsync = ref.watch(dashboardMetricsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(appName),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceGreenContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              'Phase 1: Foundation',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryDark,
-              ),
-            ),
+      body: SafeArea(
+        child: metricsAsync.when(
+          loading: () => const _HomeLoadingState(),
+          error: (err, stack) => _HomeErrorState(
+            error: err.toString(),
+            onRetry: () => ref.refresh(dashboardMetricsProvider),
           ),
-        ],
+          data: (metrics) => _HomeDashboardContent(metrics: metrics),
+        ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          // Welcome greeting banner
-          Card(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          // Switch to AI Assistant tab (index 2)
+          ref.read(selectedTabProvider.notifier).setTab(2);
+        },
+        backgroundColor: AppColors.primaryGreen,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        icon: const Icon(Icons.mic_rounded, size: 28),
+        label: const Text(
+          'Ask StockMind',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeDashboardContent extends StatelessWidget {
+  final DashboardMetrics metrics;
+
+  const _HomeDashboardContent({required this.metrics});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final formattedDate = DateFormat('EEEE, d MMMM yyyy').format(now);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      children: [
+        // 1. Greeting Header with App Name and Today's Date
+        _GreetingHeader(appName: appName, dateString: formattedDate),
+
+        const SizedBox(height: 16),
+
+        // 2. AI Daily Summary Card (Tanglish string logic)
+        _AiSummaryCard(aiSummary: metrics.aiSummary),
+
+        const SizedBox(height: 20),
+
+        // 3. Stat Cards in 2-Column Grid
+        const Text(
+          'Key Metrics',
+          style: AppTextStyles.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        _MetricsGrid(metrics: metrics),
+
+        const SizedBox(height: 24),
+
+        // 4. 7-Day Sales Bar Chart with fl_chart
+        _WeeklySalesChartCard(salesPoints: metrics.salesLast7Days),
+
+        const SizedBox(height: 24),
+
+        // 5. Recent Transactions List
+        _RecentTransactionsSection(transactions: metrics.recentTransactions),
+      ],
+    );
+  }
+}
+
+class _GreetingHeader extends StatelessWidget {
+  final String appName;
+  final String dateString;
+
+  const _GreetingHeader({
+    required this.appName,
+    required this.dateString,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceGreenContainer,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Icon(
+            Icons.storefront_rounded,
+            color: AppColors.primaryDark,
+            size: 28,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                appName,
+                style: AppTextStyles.headlineLarge.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                dateString,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
             color: AppColors.surfaceLightGreen,
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryGreen,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      Icons.storefront_rounded,
-                      color: Colors.white,
-                      size: 32,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          appName,
-                          style: AppTextStyles.headlineLarge,
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'AI Business Partner for Indian Grocers',
-                          style: AppTextStyles.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
           ),
-
-          const SizedBox(height: 12),
-
-          // Database & Seeding Verification Section
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Text(
-              'Database Live Verification',
-              style: AppTextStyles.titleMedium,
-            ),
-          ),
-
-          // Products & Sales Counts Grid
-          Row(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: _MetricCard(
-                  icon: Icons.inventory_2_rounded,
-                  iconColor: AppColors.primaryDark,
-                  iconBgColor: AppColors.surfaceGreenContainer,
-                  title: 'Total Products',
-                  value: productCountAsync.when(
-                    data: (count) => '$count Items',
-                    loading: () => '...',
-                    error: (e, s) => 'Error',
-                  ),
-                  subtitle: 'Seeded in Drift DB',
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.successGreen,
+                  shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MetricCard(
-                  icon: Icons.receipt_long_rounded,
-                  iconColor: AppColors.primaryDark,
-                  iconBgColor: AppColors.surfaceGreenContainer,
-                  title: 'Sales Rows',
-                  value: salesCountAsync.when(
-                    data: (count) => '$count Sales',
-                    loading: () => '...',
-                    error: (e, s) => 'Error',
-                  ),
-                  subtitle: '30-day deterministic history',
+              const SizedBox(width: 6),
+              const Text(
+                'Offline Store',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryDark,
                 ),
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
 
-          const SizedBox(width: 12, height: 12),
+class _AiSummaryCard extends StatelessWidget {
+  final String aiSummary;
 
-          Row(
-            children: [
-              Expanded(
-                child: _MetricCard(
-                  icon: Icons.warning_amber_rounded,
-                  iconColor: AppColors.alertRed,
-                  iconBgColor: AppColors.alertRedLight,
-                  title: 'Low Stock Alert',
-                  value: lowStockAsync.when(
-                    data: (items) => '${items.length} Items',
-                    loading: () => '...',
-                    error: (e, s) => 'Error',
-                  ),
-                  subtitle: 'Stock <= Safety stock',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MetricCard(
-                  icon: Icons.currency_rupee_rounded,
-                  iconColor: AppColors.primaryGreen,
-                  iconBgColor: AppColors.surfaceGreenContainer,
-                  title: "Today's Sales",
-                  value: todaySalesAsync.when(
-                    data: (amount) => amount.toInrCompact(),
-                    loading: () => '...',
-                    error: (e, s) => 'Error',
-                  ),
-                  subtitle: 'Higher than yesterday',
-                ),
-              ),
-            ],
-          ),
+  const _AiSummaryCard({required this.aiSummary});
 
-          const SizedBox(height: 16),
-
-          // Seeding Verification Details Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.successGreen,
-                        size: 24,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Seed Data Verified',
-                        style: AppTextStyles.titleLarge,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(),
-                  const SizedBox(height: 12),
-                  _VerificationRow(
-                    label: 'Grocery Products',
-                    expected: '15 seeded (Indian prices & Tamil aliases)',
-                    status: productCountAsync.value == 15,
-                  ),
-                  _VerificationRow(
-                    label: 'Low Stock Constraints',
-                    expected: 'Exactly 3 items (Detergent, Turmeric, Coffee)',
-                    status: lowStockAsync.value?.length == 3,
-                  ),
-                  _VerificationRow(
-                    label: 'Sales & Movements',
-                    expected: '30 days generated with Random(42)',
-                    status: (salesCountAsync.value ?? 0) > 0,
-                  ),
-                  _VerificationRow(
-                    label: 'Network & API Mode',
-                    expected: '100% Offline (Zero API keys, Local SQLite)',
-                    status: true,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      color: AppColors.surfaceLightGreen,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.surfaceGreenContainer, width: 1.5),
       ),
+      child: Padding(
+        padding: const EdgeInsets.all(18.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceGreenContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: AppColors.primaryDark,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Daily Store Pulse',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              aiSummary,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricsGrid extends StatelessWidget {
+  final DashboardMetrics metrics;
+
+  const _MetricsGrid({required this.metrics});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLowStock = metrics.lowStockCount > 0;
+
+    return Column(
+      children: [
+        // Row 1: Today's Sales & Total Revenue
+        Row(
+          children: [
+            Expanded(
+              child: _MetricCard(
+                icon: Icons.today_rounded,
+                iconColor: AppColors.primaryDark,
+                iconBgColor: AppColors.surfaceGreenContainer,
+                title: "Today's Sales",
+                value: metrics.todaySales.toInrCompact(),
+                subtitle: 'vs yesterday',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _MetricCard(
+                icon: Icons.account_balance_wallet_rounded,
+                iconColor: AppColors.primaryDark,
+                iconBgColor: AppColors.surfaceGreenContainer,
+                title: 'Total Revenue',
+                value: metrics.totalRevenue.toInrCompact(),
+                subtitle: '30-day recorded',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Row 2: Estimated Profit & Total Products
+        Row(
+          children: [
+            Expanded(
+              child: _MetricCard(
+                icon: Icons.trending_up_rounded,
+                iconColor: AppColors.primaryGreen,
+                iconBgColor: AppColors.surfaceGreenContainer,
+                title: 'Estimated Profit',
+                value: metrics.todayEstimatedProfit.toInrCompact(),
+                subtitle: 'After cost & expenses',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _MetricCard(
+                icon: Icons.inventory_2_rounded,
+                iconColor: AppColors.secondary,
+                iconBgColor: AppColors.surfaceGreenContainer,
+                title: 'Total Products',
+                value: '${metrics.totalProducts} Items',
+                subtitle: 'Active inventory',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Row 3: Low-Stock Products (Full-width or 5th card)
+        _MetricCard(
+          icon: Icons.warning_amber_rounded,
+          iconColor: hasLowStock ? AppColors.alertRed : AppColors.successGreen,
+          iconBgColor: hasLowStock ? AppColors.alertRedLight : AppColors.surfaceGreenContainer,
+          title: 'Low-Stock Products',
+          value: '${metrics.lowStockCount} Products',
+          subtitle: hasLowStock ? 'Requires restocking (Stock <= Safety stock)' : 'All products have healthy stock',
+          accentColor: hasLowStock ? AppColors.alertRed : null,
+        ),
+      ],
     );
   }
 }
@@ -228,6 +325,7 @@ class _MetricCard extends StatelessWidget {
   final String title;
   final String value;
   final String subtitle;
+  final Color? accentColor;
 
   const _MetricCard({
     required this.icon,
@@ -236,11 +334,20 @@ class _MetricCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.subtitle,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 0.5,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: accentColor != null ? accentColor!.withAlpha(80) : AppColors.border,
+          width: 1,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -252,19 +359,22 @@ class _MetricCard extends StatelessWidget {
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: iconColor, size: 24),
+              child: Icon(icon, color: iconColor, size: 22),
             ),
             const SizedBox(height: 12),
             Text(
               title,
-              style: AppTextStyles.bodySmall,
+              style: AppTextStyles.bodySmall.copyWith(
+                fontWeight: FontWeight.w600,
+                color: accentColor ?? AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               value,
               style: AppTextStyles.headlineMedium.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryDark,
+                color: accentColor ?? AppColors.primaryDark,
               ),
             ),
             const SizedBox(height: 2),
@@ -282,46 +392,320 @@ class _MetricCard extends StatelessWidget {
   }
 }
 
-class _VerificationRow extends StatelessWidget {
-  final String label;
-  final String expected;
-  final bool status;
+class _WeeklySalesChartCard extends StatelessWidget {
+  final List<DailySalesPoint> salesPoints;
 
-  const _VerificationRow({
-    required this.label,
-    required this.expected,
-    required this.status,
-  });
+  const _WeeklySalesChartCard({required this.salesPoints});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            status ? Icons.done_all_rounded : Icons.pending_rounded,
-            color: status ? AppColors.successGreen : AppColors.warningOrange,
-            size: 20,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    if (salesPoints.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(24.0),
+          child: Center(child: Text('No weekly sales data available.')),
+        ),
+      );
+    }
+
+    double maxVal = 0.0;
+    for (final p in salesPoints) {
+      if (p.amount > maxVal) maxVal = p.amount;
+    }
+    final maxY = maxVal > 0 ? (maxVal * 1.25) : 1000.0;
+
+    return Card(
+      elevation: 0.5,
+      child: Padding(
+        padding: const EdgeInsets.all(18.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(label, style: AppTextStyles.labelMedium),
-                Text(
-                  expected,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Last 7 Days Sales',
+                      style: AppTextStyles.titleMedium,
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Daily sales trend & weekend bump',
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceGreenContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Today Highlighted',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDark,
+                    ),
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 190,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: maxY,
+                  minY: 0,
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (group) => AppColors.primaryDark,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final point = salesPoints[groupIndex];
+                        return BarTooltipItem(
+                          '${point.dayLabel}\n${point.amount.toInrCompact()}',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    show: true,
+                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 42,
+                        getTitlesWidget: (value, meta) {
+                          if (value == 0 || value >= maxY * 0.95) {
+                            return const SizedBox.shrink();
+                          }
+                          return Text(
+                            '₹${(value / 1000).toStringAsFixed(1)}k',
+                            style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index < 0 || index >= salesPoints.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final point = salesPoints[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              point.dayLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: point.isToday ? FontWeight.w800 : FontWeight.w500,
+                                color: point.isToday ? AppColors.primaryDark : AppColors.textSecondary,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: maxY / 3,
+                    getDrawingHorizontalLine: (value) => const FlLine(
+                      color: AppColors.border,
+                      strokeWidth: 1,
+                      dashArray: [4, 4],
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  barGroups: List.generate(salesPoints.length, (i) {
+                    final point = salesPoints[i];
+                    return BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: point.amount,
+                          color: point.isToday ? AppColors.primaryGreen : AppColors.secondary.withAlpha(120),
+                          width: 20,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentTransactionsSection extends StatelessWidget {
+  final List<RecentTransactionItem> transactions;
+
+  const _RecentTransactionsSection({required this.transactions});
+
+  @override
+  Widget build(BuildContext context) {
+    if (transactions.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            children: [
+              Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.textMuted.withAlpha(100)),
+              const SizedBox(height: 8),
+              const Text(
+                'No transactions recorded yet',
+                style: AppTextStyles.bodyMedium,
+              ),
+            ],
           ),
+        ),
+      );
+    }
+
+    final timeFormatter = DateFormat('h:mm a');
+
+    return Card(
+      elevation: 0.5,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Recent Transactions',
+                  style: AppTextStyles.titleMedium,
+                ),
+                Text(
+                  'Latest ${transactions.length}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: transactions.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final item = transactions[index];
+                final isToday = MetricsService.isSameDay(item.sale.createdAt, DateTime.now());
+                final timeDisplay = isToday
+                    ? 'Today, ${timeFormatter.format(item.sale.createdAt)}'
+                    : DateFormat('d MMM, h:mm a').format(item.sale.createdAt);
+
+                final isVoice = item.sale.source == 'voice';
+
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isVoice ? AppColors.surfaceGreenContainer : AppColors.surfaceLightGreen,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isVoice ? Icons.mic_rounded : Icons.receipt_rounded,
+                      color: AppColors.primaryDark,
+                      size: 22,
+                    ),
+                  ),
+                  title: Text(
+                    'Sale #${item.sale.id}',
+                    style: AppTextStyles.titleMedium.copyWith(fontSize: 15),
+                  ),
+                  subtitle: Text(
+                    '$timeDisplay • ${item.itemCount} ${item.itemCount == 1 ? 'item' : 'items'} (${item.sale.source})',
+                    style: AppTextStyles.bodySmall,
+                  ),
+                  trailing: Text(
+                    item.sale.totalAmount.toInr(),
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeLoadingState extends StatelessWidget {
+  const _HomeLoadingState();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: AppColors.primaryGreen),
+          SizedBox(height: 16),
+          Text('Loading store metrics...', style: AppTextStyles.bodyMedium),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeErrorState extends StatelessWidget {
+  final String error;
+  final VoidCallback onRetry;
+
+  const _HomeErrorState({required this.error, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.alertRed),
+            const SizedBox(height: 12),
+            const Text('Failed to load store metrics', style: AppTextStyles.headlineMedium),
+            const SizedBox(height: 8),
+            Text(error, style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }

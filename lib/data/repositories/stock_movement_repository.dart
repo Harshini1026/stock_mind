@@ -15,6 +15,13 @@ class StockMovementRepository {
         .get();
   }
 
+  Stream<List<StockMovement>> watchMovementsForProduct(int productId) {
+    return (_db.select(_db.stockMovements)
+          ..where((tbl) => tbl.productId.equals(productId))
+          ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]))
+        .watch();
+  }
+
   Future<int> insertMovement(StockMovementsCompanion movement) {
     return _db.into(_db.stockMovements).insert(movement);
   }

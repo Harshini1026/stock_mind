@@ -57,6 +57,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reports & Orders'), findsAtLeastNWidgets(1));
 
+    // Tap on Home tab to return home
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    // Verify floating mic button exists and tapping switches to AI Assistant
+    expect(find.text('Ask StockMind'), findsOneWidget);
+    await tester.tap(find.text('Ask StockMind'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI Assistant'), findsAtLeastNWidgets(1));
+
     await db.close();
   });
 }

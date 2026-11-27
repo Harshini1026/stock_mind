@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../assistant/assistant_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../inventory/inventory_screen.dart';
 import '../reports/reports_screen.dart';
 
-/// 5-tab application shell with NavigationBar matching Phase 1 requirements:
-/// Home, Inventory, AI Assistant, Insights, Reports & Orders.
-class AppShell extends StatefulWidget {
-  const AppShell({super.key});
-
+/// Notifier for managing active navigation tab index in Riverpod 3
+class SelectedTabNotifier extends Notifier<int> {
   @override
-  State<AppShell> createState() => _AppShellState();
+  int build() => 0;
+
+  void setTab(int index) {
+    state = index;
+  }
 }
 
-class _AppShellState extends State<AppShell> {
-  int _currentIndex = 0;
+final selectedTabProvider = NotifierProvider<SelectedTabNotifier, int>(SelectedTabNotifier.new);
 
-  final List<Widget> _screens = const [
+/// 5-tab application shell with NavigationBar matching requirements:
+/// Home, Inventory, AI Assistant, Insights, Reports & Orders.
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key});
+
+  static const List<Widget> _screens = [
     HomeScreen(),
     InventoryScreen(),
     AssistantScreen(),
@@ -26,18 +33,18 @@ class _AppShellState extends State<AppShell> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentIndex = ref.watch(selectedTabProvider);
+
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: currentIndex,
         children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
+        selectedIndex: currentIndex,
         onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          ref.read(selectedTabProvider.notifier).setTab(index);
         },
         destinations: const [
           NavigationDestination(
