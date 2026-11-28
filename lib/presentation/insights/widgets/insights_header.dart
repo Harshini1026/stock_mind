@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/services/domain_providers.dart';
+import '../insights_voice_notifier.dart';
+
+class InsightsHeader extends ConsumerWidget {
+  const InsightsHeader({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedDays = ref.watch(insightsBestSellerDaysProvider);
+    final voiceState = ref.watch(insightsVoiceNotifierProvider);
+    final suggestionsAsync = ref.watch(businessSuggestionsProvider);
+
+    final isSpeakingAll =
+        voiceState.isSpeaking && voiceState.activeCardId == 'explain_everything';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Business Insights',
+                  style: AppTextStyles.headlineMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Live shop performance & forecasts',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            // Explain Everything Button
+            ElevatedButton.icon(
+              onPressed: () {
+                if (voiceState.isMuted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Assistant is muted. Unmute in Assistant tab to hear voice explanations.',
+                      ),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  return;
+                }
+
+                if (isSpeakingAll) {
+                  ref.read(insightsVoiceNotifierProvider.notifier).stop();
+                  return;
+                }
+
+                final suggestions = suggestionsAsync.value ?? [];
+                if (suggestions.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('No suggestions available to explain right now.'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  return;
+                }
+
+                final topTexts = suggestions
+                    .take(3)
+                    .map((s) => '${s.title}: ${s.explanation}')
+                    .toList();
+
+                ref
+                    .read(insightsVoiceNotifierProvider.notifier)
+                    .speakEverything(topTexts);
+              },
+              icon: Icon(
+                isSpeakingAll ? Icons.stop_rounded : Icons.record_voice_over_rounded,
+                size: 16,
+              ),
+              label: Text(
+                isSpeakingAll ? 'Stop audio' : 'Explain all',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isSpeakingAll
+                    ? AppColors.alertRed
+                    : AppColors.surfaceGreenContainer,
+                foregroundColor:
+                    isSpeakingAll ? Colors.white : AppColors.primaryGreen,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // Period filter chip row: 7 Days | 30 Days
+        Row(
+          children: [
+            Text(
+              'Best Sellers Period:',
+              style: AppTextStyles.bodySmall.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('7 Days'),
+              selected: selectedDays == 7,
+              selectedColor: AppColors.surfaceGreenContainer,
+              labelStyle: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selectedDays == 7
+                    ? AppColors.primaryGreen
+                    : AppColors.textSecondary,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onSelected: (selected) {
+                if (selected) {
+                  ref
+                      .read(insightsBestSellerDaysProvider.notifier)
+                      .setDays(7);
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: const Text('30 Days'),
+              selected: selectedDays == 30,
+              selectedColor: AppColors.surfaceGreenContainer,
+              labelStyle: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selectedDays == 30
+                    ? AppColors.primaryGreen
+                    : AppColors.textSecondary,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onSelected: (selected) {
+                if (selected) {
+                  ref
+                      .read(insightsBestSellerDaysProvider.notifier)
+                      .setDays(30);
+                }
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
