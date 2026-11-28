@@ -171,7 +171,7 @@ void main() {
       // Now confirm: must execute atomically in DB through rule engine
       final confirmReply = await hybridEngine.handle('aama', language: VoiceLanguage.englishTanglish);
       expect(confirmReply.kind, equals(ReplyKind.success));
-      expect(confirmReply.text, contains('sale record aayiduchu'));
+      expect(confirmReply.text, contains('sale aayiduchu'));
 
       final sugar = (await productRepo.getAllProducts()).firstWhere((p) => p.name.contains('Sugar'));
       expect(sugar.stock, equals(80.0)); // 85 - 5

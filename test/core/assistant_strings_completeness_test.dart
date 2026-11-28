@@ -26,7 +26,27 @@ void main() {
       expect(
         tamilCharRegex.hasMatch(text.tanglish),
         isFalse,
-        reason: '$name: [tanglish] variant must NOT contain Tamil script. Found: "${text.tanglish}"',
+        reason: '$name: [tanglish] variant must NOT contain Tamil script (U+0B80 to U+0BFF). Found: "${text.tanglish}"',
+      );
+
+      // Strict rune-level assertion: absolutely zero code points in U+0B80..U+0BFF in tanglish
+      for (final rune in text.tanglish.runes) {
+        expect(
+          rune < 0x0B80 || rune > 0x0BFF,
+          isTrue,
+          reason: '$name: [tanglish] has forbidden Tamil Unicode character U+${rune.toRadixString(16).toUpperCase()} in "${text.tanglish}"',
+        );
+      }
+
+      // Assert no formal transliterated Tamil (must be colloquial Latin-letter Tanglish)
+      final formalTamilRegex = RegExp(
+        r'\b(inraiya|inraya|virpanai|kadandha|kadantha|seyal|tharkaaliga|vikka paarkkavum|podhumaana alavu)\b',
+        caseSensitive: false,
+      );
+      expect(
+        formalTamilRegex.hasMatch(text.tanglish),
+        isFalse,
+        reason: '$name: [tanglish] contains formal transliterated Tamil instead of colloquial Latin: "${text.tanglish}"',
       );
 
       // Western digits 0-9 consistency check:
@@ -194,6 +214,18 @@ void main() {
         final chips = AssistantStrings.suggestionChips(lang);
         expect(chips, isNotEmpty);
         expect(chips.length, greaterThanOrEqualTo(5));
+        if (lang == AppLanguage.english || lang == AppLanguage.tanglish) {
+          for (final chip in chips) {
+            expect(
+              tamilCharRegex.hasMatch(chip),
+              isFalse,
+              reason: 'Chips in $lang must NOT contain Tamil Unicode: "$chip"',
+            );
+            for (final rune in chip.runes) {
+              expect(rune < 0x0B80 || rune > 0x0BFF, isTrue);
+            }
+          }
+        }
       }
     });
   });

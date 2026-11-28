@@ -71,7 +71,7 @@ void main() {
       // 2. Confirm with "aama"
       final reply2 = await engine.handle('aama', language: VoiceLanguage.englishTanglish);
       expect(reply2.kind, equals(ReplyKind.success));
-      expect(reply2.text, contains('sale record aayiduchu'));
+      expect(reply2.text, contains('sale aayiduchu'));
 
       // Verify DB was updated atomically
       final sugarAfter = await productRepo.getProductById(sugarBefore.id);

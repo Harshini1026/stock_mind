@@ -98,7 +98,7 @@ class AssistantStrings {
   static LocalizedText whatProductToSell() => const LocalizedText(
         en: 'Which product was sold? (e.g. Sugar, Rice)',
         ta: 'எந்த பொருள் விற்றது என்று சொல்லுங்க? (எ.கா. Sugar, Rice)',
-        tanglish: 'Endha product sell pannanu sollunga? (e.g. Sugar, Rice)',
+        tanglish: 'Endha product sell aachu nu sollunga? (e.g. Sugar, Rice)',
       );
 
   static LocalizedText whatQuantityToSell(String productName, String unit) => LocalizedText(
@@ -178,7 +178,7 @@ class AssistantStrings {
   static LocalizedText saleRecorded(String productName, int quantity, String unit, int balanceStock) => LocalizedText(
         en: 'Done! Recorded sale of $quantity $unit $productName. Balance stock: $balanceStock $unit.',
         ta: 'சரி! $quantity $unit $productName விற்பனை பதிவானது. மீதமுள்ள ஸ்டாக்: $balanceStock $unit.',
-        tanglish: 'Done! $productName $quantity $unit sale record aayiduchu. Balance stock: $balanceStock $unit.',
+        tanglish: 'Done! $productName $quantity $unit sale aayiduchu. Stock $balanceStock $unit irukku.',
       );
 
   static LocalizedText stockAdded(String productName, int quantity, String unit, int totalStock) => LocalizedText(
@@ -200,7 +200,7 @@ class AssistantStrings {
   static LocalizedText createDraftConfirm(String topNames, int totalCost) => LocalizedText(
         en: 'Draft ready for $topNames. Total ₹$totalCost. Approve now?',
         ta: '$topNames பொருட்களுக்கு டிராஃப்ட் தயார். மொத்தம் ₹$totalCost. இப்போது அங்கீகரிக்கவா?',
-        tanglish: '$topNames-ku draft ready. Total ₹$totalCost rupees. Approve pannava?',
+        tanglish: '$topNames-ku draft ready. Total ₹$totalCost. Approve pannava?',
       );
 
   static LocalizedText noReorderNeeded() => const LocalizedText(
@@ -354,7 +354,7 @@ class AssistantStrings {
   static LocalizedText dailyReportSummary(int revenue, int profit, int lowStockCount) => LocalizedText(
         en: 'Today summary: Sales ₹$revenue, Estimated profit ₹$profit, $lowStockCount low stock alerts.',
         ta: 'இன்றைய சுருக்கம்: விற்பனை ₹$revenue, உத்தேச லாபம் ₹$profit, $lowStockCount குறைந்த ஸ்டாக் எச்சரிக்கைகள்.',
-        tanglish: 'Today summary: Sales ₹$revenue, Estimated profit ₹$profit, $lowStockCount low stock alerts.',
+        tanglish: 'Innaiku summary: Sales ₹$revenue, Estimated profit ₹$profit, $lowStockCount low stock alerts.',
       );
 
   static LocalizedText productStockDetails(String productName, int stock, String unit, int safetyStock) => LocalizedText(
@@ -382,7 +382,7 @@ class AssistantStrings {
   static LocalizedText reorderSafe(String product, int stock, String unit) => LocalizedText(
         en: '$product: stock level is adequate ($stock $unit).',
         ta: '$product: ஸ்டாக் போதுமான அளவு உள்ளது ($stock $unit).',
-        tanglish: '$product: Stock podhumaana alavu irukku ($stock $unit).',
+        tanglish: '$product: Stock safe level-la irukku ($stock $unit).',
       );
 
   static LocalizedText reorderBatchSafe() => const LocalizedText(
@@ -424,7 +424,7 @@ class AssistantStrings {
   static LocalizedText expiringProductAlert(String product, int daysLeft) => LocalizedText(
         en: '$product expires in $daysLeft days! Place on front shelf with a discount.',
         ta: '$product இன்னும் $daysLeft நாட்களில் காலாவதியாகும்! முன் வரிசையில் வைத்து தள்ளுபடியில் விற்கவும்.',
-        tanglish: '$product innum $daysLeft naal-la expire aagum! Front shelf-la vachu clearance discount pottu vikka paarkkavum.',
+        tanglish: '$product innum $daysLeft days-la expire aagum! Front shelf-la vachu discount pottu sell pannunga.',
       );
 
   static LocalizedText salesComparisonUp(String periodName, int current, String prevPeriodName, int diff, int percent) => LocalizedText(
@@ -448,7 +448,7 @@ class AssistantStrings {
   static LocalizedText dailyReportExplanation(int revenue, int profit, int billsCount, int lowStockCount) => LocalizedText(
         en: 'Revenue ₹$revenue, Estimated profit ₹$profit across $billsCount bills with $lowStockCount low stock alerts.',
         ta: 'விற்பனை ₹$revenue, உத்தேச லாபம் ₹$profit, $billsCount பில்கள் மற்றும் $lowStockCount குறைந்த ஸ்டாக் எச்சரிக்கைகள்.',
-        tanglish: 'Sales ₹$revenue, Profit ₹$profit, $billsCount bills, $lowStockCount low stock alerts.',
+        tanglish: 'Innaiku sales ₹$revenue, Estimated profit ₹$profit. $billsCount bills, $lowStockCount low stock alerts.',
       );
 
   static LocalizedText monthlyReportExplanation(String monthName, int year, int revenue, int cogs, int expenses, int profit) => LocalizedText(
@@ -466,7 +466,7 @@ class AssistantStrings {
   static LocalizedText bestSellersExplanation(int count, int days) => LocalizedText(
         en: 'In the last $days days, top $count best selling products.',
         ta: 'கடந்த $days நாட்களில் அதிகம் விற்பனையான $count சிறந்த பொருட்கள்.',
-        tanglish: 'Kadandha $days days-la top $count best selling products.',
+        tanglish: 'Last $days days-la top $count best selling products.',
       );
 
   // =========================================================================
