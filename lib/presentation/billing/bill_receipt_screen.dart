@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../domain/billing/cart_models.dart';
+import '../../domain/voice/voice.dart';
+import '../shell/app_shell.dart';
+
+class BillReceiptScreen extends ConsumerStatefulWidget {
+  final BillCheckoutResult result;
+
+  const BillReceiptScreen({super.key, required this.result});
+
+  @override
+  ConsumerState<BillReceiptScreen> createState() => _BillReceiptScreenState();
+}
+
+class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _speakConfirmation();
+    });
+  }
+
+  void _speakConfirmation() {
+    final tts = ref.read(speechOutputServiceProvider);
+    final isMuted = ref.read(assistantNotifierProvider).isMuted;
+    if (!isMuted) {
+      final totalRounded = widget.result.totalAmount.toInt();
+      tts.speak(
+        'Bill ready. Total $totalRounded rupees.',
+        languageCode: 'en-IN',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = widget.result;
+    final now = DateTime.now();
+    final formattedTime = DateFormat('dd MMM yyyy, hh:mm a').format(now);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Bill Receipt', style: AppTextStyles.titleMedium),
+        automaticallyImplyLeading: false,
+        backgroundColor: Colors.white,
+        elevation: 0,
+      ),
+      backgroundColor: AppColors.surfaceCardAlt,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Success Badge
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: AppColors.surfaceGreenContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.primaryGreen,
+                    size: 44,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Center(
+                child: Text(
+                  'Bill Created Successfully!',
+                  style: AppTextStyles.titleLarge,
+                ),
+              ),
+              Center(
+                child: Text(
+                  'Sale #${result.saleId} • $formattedTime',
+                  style: AppTextStyles.bodySmall,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Receipt Container
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Header line
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'StockMind Store',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: result.paymentMode == 'UPI'
+                                ? Colors.blue.withValues(alpha: 0.12)
+                                : AppColors.surfaceGreenContainer,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            result.paymentMode,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: result.paymentMode == 'UPI'
+                                  ? Colors.blue.shade800
+                                  : AppColors.primaryGreen,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+
+                    // Items list
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Item & Stock After', style: AppTextStyles.bodySmall),
+                        Text('Qty x Price', style: AppTextStyles.bodySmall),
+                        Text('Total', style: AppTextStyles.bodySmall),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    ...result.items.map((item) {
+                      final newStock = result.newStockMap[item.product.id] ?? 0.0;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.product.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Stock: ${newStock.toStringAsFixed(newStock % 1 == 0 ? 0 : 1)} ${item.product.unit}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: newStock <= item.product.safetyStock
+                                          ? AppColors.alertRed
+                                          : AppColors.textSecondary,
+                                      fontWeight:
+                                          newStock <= item.product.safetyStock
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} x ₹${item.unitPrice.toStringAsFixed(0)}',
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.bodySmall,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                formatRupees(item.lineTotal),
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+
+                    const Divider(height: 24),
+
+                    // Total & Profit
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Grand Total',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          formatRupees(result.totalAmount),
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Estimated Bill Profit',
+                          style: AppTextStyles.bodySmall,
+                        ),
+                        Text(
+                          '+${formatRupees(result.estimatedProfit)}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.green.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 32),
+
+              // Action Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        // Switch tab to Home
+                        ref.read(selectedTabProvider.notifier).setTab(0);
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      },
+                      icon: const Icon(Icons.home_rounded),
+                      label: const Text('Back to Home'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        // Pop back to Billing screen for a new bill
+                        Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                      label: const Text('New Bill'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

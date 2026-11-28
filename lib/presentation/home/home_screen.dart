@@ -9,6 +9,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/metrics_service.dart';
 import '../../domain/voice/voice.dart';
+import '../billing/billing_screen.dart';
 import '../shell/app_shell.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -66,6 +67,36 @@ class _HomeDashboardContent extends StatelessWidget {
       children: [
         // 1. Greeting Header with App Name and Today's Date
         _GreetingHeader(appName: appName, dateString: formattedDate),
+
+        const SizedBox(height: 12),
+
+        // Prominent New Bill Button
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            key: const Key('home_new_bill_button'),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BillingScreen()),
+              );
+            },
+            icon: const Icon(Icons.point_of_sale_rounded, size: 22),
+            label: const Text(
+              'New Bill • பில் போடு',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGreen,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 2,
+            ),
+          ),
+        ),
 
         const SizedBox(height: 16),
 

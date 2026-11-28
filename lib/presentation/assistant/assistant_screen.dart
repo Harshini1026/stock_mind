@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../domain/voice/voice.dart';
+import '../billing/billing_screen.dart';
 import 'settings/assistant_settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/large_mic_button.dart';
@@ -84,6 +85,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: const Text('AI Assistant'),
         actions: [
+          // New Bill Action
+          IconButton(
+            tooltip: 'New Bill',
+            icon: const Icon(Icons.point_of_sale_rounded, color: AppColors.primaryGreen),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const BillingScreen()),
+              );
+            },
+          ),
           // Language toggle popup or segmented button
           _buildLanguageSelector(state, notifier),
           // Mute toggle

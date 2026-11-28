@@ -35,3 +35,7 @@ extension CurrencyFormattingExtension on num {
   /// Format as ₹1,234
   String toInrCompact() => CurrencyFormatter.formatCompact(this);
 }
+
+/// Helper function to format an amount as ₹1,234.50.
+String formatRupees(num amount) => CurrencyFormatter.format(amount);
+

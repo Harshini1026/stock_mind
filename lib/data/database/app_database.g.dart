@@ -831,7 +831,7 @@ class Sale extends DataClass implements Insertable<Sale> {
     required this.createdAt,
     required this.totalAmount,
     required this.source,
-    required this.paymentMode,
+    this.paymentMode = 'Cash',
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {

@@ -187,8 +187,9 @@ class IntentParser {
     if (tokens.isEmpty) return 0.0;
 
     if (norm == 'cancel' || norm == 'stop' || norm == 'abort') return 0.0;
-    if (norm.startsWith('dont') || tokens.contains('dont'))
+    if (norm.startsWith('dont') || tokens.contains('dont')) {
       return isYes ? 0.0 : 0.98;
+    }
 
     final yesWords = {
       'aama',
@@ -214,8 +215,9 @@ class IntentParser {
     if (tokens.length == 1) {
       if (targetWords.contains(tokens.first)) return 1.0;
       for (final w in targetWords) {
-        if (FuzzyMatcher.compositeSimilarity(tokens.first, w) >= 0.85)
+        if (FuzzyMatcher.compositeSimilarity(tokens.first, w) >= 0.85) {
           return 0.90;
+        }
       }
     }
 
@@ -235,12 +237,14 @@ class IntentParser {
     if (norm == 'cancel' ||
         norm == 'stop' ||
         norm == 'mudichu' ||
-        norm == 'abort')
+        norm == 'abort') {
       return 1.0;
+    }
     if (tokens.contains('cancel') ||
         tokens.contains('abort') ||
-        tokens.contains('stop'))
+        tokens.contains('stop')) {
       return 0.98;
+    }
     return 0.0;
   }
 
@@ -301,8 +305,9 @@ class IntentParser {
       double score = 0.70;
       if (norm.contains('month') ||
           norm.contains('maasam') ||
-          norm.contains('maasa'))
+          norm.contains('maasa')) {
         score += 0.28;
+      }
       return math.min(1.0, score);
     }
     return 0.0;
