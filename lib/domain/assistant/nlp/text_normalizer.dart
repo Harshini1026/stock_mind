@@ -15,23 +15,41 @@ class TextNormalizer {
     'வாங்கியது': 'vandhuchu',
     'வந்தது': 'vandhuchu',
     'சேர்த்தேன்': 'vandhuchu',
+    'சேர்க்கவும்': 'vandhuchu',
+    'சேர்க்க': 'vandhuchu',
+    'சேர்த்து': 'vandhuchu',
     'சேர்': 'vandhuchu',
     'ஆர்டர்': 'order',
-    'மாற்று': 'update',
-    'ஆக்கு': 'update',
+    'மாற்றவும்': 'maathu',
+    'மாற்று': 'maathu',
+    'ஆக்கு': 'aakku',
     'லாபம்': 'profit',
     'இருப்பு': 'stock',
     'வரவு': 'revenue',
     'செலவு': 'expense',
     'அறிக்கை': 'report',
     'உதவி': 'help',
+    'வரைவு': 'draft',
+    'கொள்முதல்': 'purchase',
+    'தயார்': 'ready',
+    'அதிக': 'adhigam',
+    'குறைந்த': 'kammi',
+    'காலாவதியாகும்': 'expire',
+    'காலாவதி': 'expire',
+    'ஆகாத': 'pogatha',
+    'வசூல்': 'collection',
+    'பொருட்கள்': 'items',
+    'பொருள்': 'item',
+    'யோசனை': 'tips',
 
     // Time
+    'இன்றைய': 'innaiku',
     'இன்று': 'innaiku',
     'இன்னைக்கு': 'innaiku',
     'நேற்று': 'nethu',
     'மாதம்': 'month',
     'மாசம்': 'month',
+    'தினசரி': 'daily',
 
     // Confirmation
     'ஆம்': 'aama',
@@ -83,10 +101,15 @@ class TextNormalizer {
     // 1. Lowercase and replace Tamil script tokens with canonical tokens
     String text = rawText.toLowerCase();
 
-    // Replace Tamil script words using lexicon
-    for (final entry in _tamilScriptLexicon.entries) {
+    // Replace Tamil script words using lexicon (longest match first to avoid partial replacement)
+    final sortedEntries = _tamilScriptLexicon.entries.toList()
+      ..sort((a, b) => b.key.length.compareTo(a.key.length));
+    for (final entry in sortedEntries) {
       text = text.replaceAll(entry.key, ' ${entry.value} ');
     }
+
+    // Strip apostrophes so "don't" becomes "dont", "today's" becomes "todays"
+    text = text.replaceAll("'", "");
 
     // 2. Strip punctuation while preserving alphanumeric and Tamil characters (\u0B80-\u0BFF)
     text = text.replaceAll(RegExp(r'[^\w\s\u0B80-\u0BFF]'), ' ');
