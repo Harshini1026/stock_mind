@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/app_language.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/assistant/engine/tts_text_helper.dart';
 import '../../domain/models/analytics_models.dart';
@@ -249,7 +250,9 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
       return;
     }
 
-    final speechText = TtsTextHelper.formatForSpeech(text);
+    final assistantState = ref.read(assistantNotifierProvider);
+    final lang = assistantState.currentLanguage;
+    final speechText = TtsTextHelper.formatForSpeech(text, lang);
     if (speechText.isEmpty) return;
 
     state = state.copyWith(
@@ -258,10 +261,15 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
       isMuted: false,
     );
 
-    final assistantState = ref.read(assistantNotifierProvider);
+    final isTamil = (lang == AppLanguage.tamil && assistantState.hasTamilVoice) ||
+        (lang == AppLanguage.tanglish && assistantState.hasTamilVoice);
+    final targetLocale = isTamil ? 'ta-IN' : 'en-IN';
+    final rate = isTamil ? 0.48 : 0.50;
+
     await _speechOutput.speak(
       speechText,
-      languageCode: assistantState.outputLanguageCode,
+      languageCode: targetLocale,
+      speechRate: rate,
     );
   }
 

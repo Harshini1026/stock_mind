@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../domain/models/analytics_models.dart';
+import '../../../domain/voice/voice_providers.dart';
 import '../reports_providers.dart';
 
 class MonthlyReportCard extends ConsumerWidget {
@@ -66,9 +68,19 @@ class MonthlyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
+                    final currentLang = ref.read(assistantNotifierProvider).currentLanguage;
+                    final localizedSpeech = AssistantStrings.monthlyReportExplanation(
+                      _monthName(report.month),
+                      report.year,
+                      report.revenue.toInt(),
+                      report.cogs.toInt(),
+                      report.expensesTotal.toInt(),
+                      report.estimatedProfit.toInt(),
+                    ).forLanguage(currentLang);
+
                     ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
                           reportKey,
-                          report.explanation,
+                          localizedSpeech,
                         );
                   },
                   icon: Icon(

@@ -99,6 +99,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 );
               } else if (value == 'theme') {
                 _showThemeSelector(context);
+              } else if (value == 'voice_test') {
+                _showVoiceTestDialog(context, notifier);
               } else if (value == 'clear') {
                 notifier.clearChat();
               } else if (value == 'reload_today') {
@@ -126,6 +128,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       Icon(Icons.palette_outlined, size: 20),
                       SizedBox(width: 8),
                       Text('Appearance'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'voice_test',
+                  child: Row(
+                    children: [
+                      Icon(Icons.record_voice_over_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text('Voice Test'),
                     ],
                   ),
                 ),
@@ -176,6 +188,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Tamil voice missing banner
+            if (state.tamilVoiceBanner != null)
+              _buildTamilVoiceBanner(state),
+
             // Warning banners for missing locales/voices if any
             if (state.localeWarning != null || state.ttsWarning != null)
               _buildWarningBanner(state),
@@ -278,6 +294,51 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             Icon(Icons.arrow_drop_down_rounded, size: 16, color: colors.primary),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTamilVoiceBanner(AssistantState state) {
+    final semantics = context.semanticColors;
+    return Container(
+      width: double.infinity,
+      color: semantics.warningContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            color: semantics.onWarningContainer,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              state.tamilVoiceBanner ?? '',
+              style: TextStyle(
+                fontSize: 12,
+                color: semantics.onWarningContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _showTamilVoiceHelpDialog(context),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: const Size(40, 30),
+            ),
+            child: Text(
+              'How to install',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: semantics.onWarningContainer,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -821,6 +882,132 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showTamilVoiceHelpDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.record_voice_over_rounded),
+            SizedBox(width: 8),
+            Text('Install Tamil Voice'),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Google TTS provides natural Tamil pronunciation on Android:',
+              style: TextStyle(fontSize: 14),
+            ),
+            SizedBox(height: 12),
+            Text('1. Open Phone Settings > Accessibility > Text-to-speech output.'),
+            SizedBox(height: 6),
+            Text('2. Tap Gear (⚙) next to "Preferred Engine: Speech Services by Google".'),
+            SizedBox(height: 6),
+            Text('3. Tap "Install voice data" > Select "Tamil (India)".'),
+            SizedBox(height: 6),
+            Text('4. Download the Tamil voice pack (~15 MB).'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showVoiceTestDialog(
+    BuildContext context,
+    AssistantNotifier notifier,
+  ) async {
+    final info = await notifier.getTtsInfo();
+    if (!context.mounted) return;
+
+    final engineName = info['engine'] ?? 'System TTS';
+    final voiceName = info['voice'] ?? 'Default';
+    final hasTamil = info['hasTamil'] ?? 'Unknown';
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final colors = Theme.of(ctx).colorScheme;
+        return AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.record_voice_over_rounded),
+              SizedBox(width: 8),
+              Text('TTS Voice Test'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Engine: $engineName', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('Voice: $voiceName', style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text('Tamil Pack: $hasTamil', style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Tap a button to test speech output:', style: TextStyle(fontSize: 13)),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text('Test English (en-IN)'),
+                  onPressed: () => notifier.runVoiceTest(AppLanguage.english),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text('Test Tamil (தமிழ் ta-IN)'),
+                  onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: const Text('Test Tanglish (ta-IN voice)'),
+                  onPressed: () => notifier.runVoiceTest(AppLanguage.tanglish),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

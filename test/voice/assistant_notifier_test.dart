@@ -69,7 +69,18 @@ class FakeSpeechOutputService implements SpeechOutputService {
   Future<List<String>> availableLanguages() async => languages;
 
   @override
-  Future<void> speak(String text, {required String languageCode}) async {
+  Future<bool> isTamilVoiceAvailable() async =>
+      languages.any((l) => l.toLowerCase().startsWith('ta'));
+
+  @override
+  Future<Map<String, String>> getTtsInfo() async => {
+        'engine': 'Fake TTS Engine',
+        'voice': 'Fake Tamil Voice',
+        'hasTamil': 'Installed',
+      };
+
+  @override
+  Future<void> speak(String text, {required String languageCode, double? speechRate}) async {
     isSpeaking = true;
     lastSpokenText = text;
     lastLanguageCode = languageCode;

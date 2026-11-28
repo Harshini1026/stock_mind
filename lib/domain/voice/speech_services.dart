@@ -37,7 +37,7 @@ abstract class SpeechOutputService {
   Future<void> initialize();
 
   /// Speaks [text] in specified language code (e.g. 'en-IN', 'ta-IN').
-  Future<void> speak(String text, {required String languageCode});
+  Future<void> speak(String text, {required String languageCode, double? speechRate});
 
   /// Stops current speech output (supports barge-in).
   Future<void> stop();
@@ -47,6 +47,20 @@ abstract class SpeechOutputService {
 
   /// Returns available voices / language codes on device.
   Future<List<String>> availableLanguages();
+
+  /// Checks if Tamil TTS voice is available on device.
+  Future<bool> isTamilVoiceAvailable() async {
+    final langs = await availableLanguages();
+    return langs.any((l) =>
+        l.toLowerCase().startsWith('ta') ||
+        l.toLowerCase().contains('tamil'));
+  }
+
+  /// Returns metadata about active TTS engine and voices.
+  Future<Map<String, String>> getTtsInfo() async => {
+        'engine': 'System Default',
+        'voice': 'Standard',
+      };
 }
 
 /// Interface for assistant intelligence engine.

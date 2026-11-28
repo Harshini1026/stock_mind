@@ -37,6 +37,7 @@ class TtsSpeechOutputService implements SpeechOutputService {
       _speakingController.add(false);
     });
 
+    await _flutterTts.awaitSpeakCompletion(true);
     await _flutterTts.awaitSynthCompletion(true);
     _isInitialized = true;
   }
@@ -57,12 +58,86 @@ class TtsSpeechOutputService implements SpeechOutputService {
   }
 
   @override
-  Future<void> speak(String text, {required String languageCode}) async {
+  Future<bool> isTamilVoiceAvailable() async {
     await initialize();
     try {
-      // Configure speech parameters for clear, natural Tanglish playback
+      // 1. Check if engine reports language is installed
+      final isInstalled = await _flutterTts.isLanguageInstalled('ta-IN');
+      if (isInstalled == true) return true;
+
+      // 2. Fallback check across available languages list
+      final langs = await availableLanguages();
+      final hasInLangs = langs.any((l) {
+        final lower = l.toLowerCase().replaceAll('_', '-');
+        return lower == 'ta-in' || lower.startsWith('ta');
+      });
+      if (hasInLangs) return true;
+
+      // 3. Fallback check across voices list
+      final voices = await _flutterTts.getVoices;
+      if (voices is List) {
+        for (final v in voices) {
+          if (v is Map) {
+            final locale = (v['locale'] ?? '').toString().toLowerCase().replaceAll('_', '-');
+            final name = (v['name'] ?? '').toString().toLowerCase();
+            if (locale.startsWith('ta') || name.contains('tamil')) {
+              return true;
+            }
+          }
+        }
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint('Error checking Tamil voice availability: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<Map<String, String>> getTtsInfo() async {
+    await initialize();
+    try {
+      final engine = await _flutterTts.getDefaultEngine;
+      final hasTamil = await isTamilVoiceAvailable();
+      final langs = await availableLanguages();
+      final voices = await _flutterTts.getVoices;
+      String voiceName = 'System Default';
+      if (voices is List) {
+        for (final v in voices) {
+          if (v is Map) {
+            final locale = (v['locale'] ?? '').toString().toLowerCase().replaceAll('_', '-');
+            if (locale.startsWith('ta')) {
+              voiceName = v['name']?.toString() ?? 'Tamil Voice';
+              break;
+            }
+          }
+        }
+      }
+
+      return {
+        'engine': engine?.toString() ?? 'Google Speech Services',
+        'voice': voiceName,
+        'hasTamil': hasTamil ? 'Installed' : 'Missing',
+        'languagesCount': langs.length.toString(),
+      };
+    } catch (e) {
+      return {
+        'engine': 'Google Speech Services',
+        'voice': 'Default',
+        'hasTamil': 'Unknown',
+        'languagesCount': '0',
+      };
+    }
+  }
+
+  @override
+  Future<void> speak(String text, {required String languageCode, double? speechRate}) async {
+    await initialize();
+    try {
+      final rate = speechRate ?? (languageCode.startsWith('ta') ? 0.48 : 0.50);
       await _flutterTts.setLanguage(languageCode);
-      await _flutterTts.setSpeechRate(0.5);
+      await _flutterTts.setSpeechRate(rate);
       await _flutterTts.setPitch(1.0);
       await _flutterTts.setVolume(1.0);
 

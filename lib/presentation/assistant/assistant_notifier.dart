@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../domain/assistant/engine/tts_text_helper.dart';
 import '../../domain/voice/speech_services.dart';
 import '../../domain/voice/voice_models.dart';
 import '../../domain/voice/voice_providers.dart';
@@ -91,6 +92,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
   /// Checks if the selected input and output locales are available on the device.
   Future<void> validateLocales() async {
+    if (_isDisposed) return;
     try {
       final inputLocales = await _speechInput.availableLocales();
       final targetInput = state.currentLanguage.inputLocaleId;
@@ -108,6 +110,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
       }
 
       final ttsLangs = await _speechOutput.availableLanguages();
+      final hasTamilVoice = await _speechOutput.isTamilVoiceAvailable();
       final targetTts = state.outputLanguageCode;
       String? ttsWarn;
       String effectiveTts = targetTts;
@@ -123,12 +126,23 @@ class AssistantNotifier extends Notifier<AssistantState> {
         }
       }
 
+      String? tamilBanner;
+      if (state.currentLanguage == AppLanguage.tamil && !hasTamilVoice) {
+        tamilBanner = 'Tamil voice illa. Settings-la install pannunga.';
+      } else if (state.currentLanguage == AppLanguage.tanglish && !hasTamilVoice) {
+        tamilBanner = 'Tamil voice illa. English voice-la Tanglish pesum.';
+      }
+
+      if (_isDisposed) return;
       state = state.copyWith(
         localeWarning: localeWarn,
         clearLocaleWarning: localeWarn == null,
         ttsWarning: ttsWarn,
         clearTtsWarning: ttsWarn == null,
         outputLanguageCode: effectiveTts,
+        hasTamilVoice: hasTamilVoice,
+        tamilVoiceBanner: tamilBanner,
+        clearTamilVoiceBanner: tamilBanner == null,
       );
     } catch (e) {
       debugPrint('Error validating locales: $e');
@@ -378,24 +392,40 @@ class AssistantNotifier extends Notifier<AssistantState> {
       final newChips = reply.suggestedChips.isNotEmpty ? reply.suggestedChips : state.suggestedChips;
 
       if (!state.isMuted) {
+        final hasTamil = state.hasTamilVoice;
+        final targetText = (reply.localizedText != null)
+            ? reply.localizedText!.forSpeech(state.currentLanguage, hasTamilVoice: hasTamil)
+            : reply.spokenText;
+
+        final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && hasTamil) ||
+            (state.currentLanguage == AppLanguage.tanglish && hasTamil);
+        final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
+        final speechRate = isTamilOutput ? 0.48 : 0.50;
+
         state = state.copyWith(
           status: AssistantStatus.speaking,
           messages: updatedMessages,
           suggestedChips: newChips,
-          lastSpokenReply: reply.spokenText,
+          lastSpokenReply: targetText,
           pendingNavigation: reply.navigationEvent,
         );
 
         await _speechOutput.speak(
-          reply.spokenText,
-          languageCode: state.outputLanguageCode,
+          targetText,
+          languageCode: targetLocale,
+          speechRate: speechRate,
         );
       } else {
+        final hasTamil = state.hasTamilVoice;
+        final targetText = (reply.localizedText != null)
+            ? reply.localizedText!.forSpeech(state.currentLanguage, hasTamilVoice: hasTamil)
+            : reply.spokenText;
+
         state = state.copyWith(
           status: AssistantStatus.idle,
           messages: updatedMessages,
           suggestedChips: newChips,
-          lastSpokenReply: reply.spokenText,
+          lastSpokenReply: targetText,
           pendingNavigation: reply.navigationEvent,
         );
       }
@@ -416,6 +446,11 @@ class AssistantNotifier extends Notifier<AssistantState> {
     await _speechOutput.stop();
 
     if (!state.isMuted) {
+      final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && state.hasTamilVoice) ||
+          (state.currentLanguage == AppLanguage.tanglish && state.hasTamilVoice);
+      final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
+      final speechRate = isTamilOutput ? 0.48 : 0.50;
+
       state = state.copyWith(
         status: AssistantStatus.speaking,
         clearError: true,
@@ -423,9 +458,57 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
       await _speechOutput.speak(
         lastText,
-        languageCode: state.outputLanguageCode,
+        languageCode: targetLocale,
+        speechRate: speechRate,
       );
     }
+  }
+
+  /// Runs voice test for the specified language using a sample sentence.
+  Future<void> runVoiceTest(AppLanguage language) async {
+    await _speechOutput.stop();
+
+    final targetText = switch (language) {
+      AppLanguage.english => TtsTextHelper.formatForSpeech(
+          'StockMind business assistant is ready. Today sales 8500 rupees.',
+          AppLanguage.english,
+        ),
+      AppLanguage.tamil => TtsTextHelper.formatForSpeech(
+          'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
+          AppLanguage.tamil,
+        ),
+      AppLanguage.tanglish => state.hasTamilVoice
+          ? TtsTextHelper.formatForSpeech(
+              'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
+              AppLanguage.tamil,
+            )
+          : TtsTextHelper.formatForSpeech(
+              'StockMind business assistant ready. Innaiku sales 8500 rupees.',
+              AppLanguage.english,
+            ),
+    };
+
+    final isTamilOutput = (language == AppLanguage.tamil && state.hasTamilVoice) ||
+        (language == AppLanguage.tanglish && state.hasTamilVoice);
+    final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
+    final speechRate = isTamilOutput ? 0.48 : 0.50;
+
+    state = state.copyWith(
+      status: AssistantStatus.speaking,
+      clearError: true,
+      lastSpokenReply: targetText,
+    );
+
+    await _speechOutput.speak(
+      targetText,
+      languageCode: targetLocale,
+      speechRate: speechRate,
+    );
+  }
+
+  /// Fetches diagnostic info about TTS engine and available voices.
+  Future<Map<String, String>> getTtsInfo() async {
+    return _speechOutput.getTtsInfo();
   }
 
   /// Opens application settings when permission was permanently denied.

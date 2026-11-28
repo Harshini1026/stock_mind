@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../domain/models/analytics_models.dart';
+import '../../../domain/voice/voice_providers.dart';
 import '../reports_providers.dart';
 
 class DailyReportCard extends ConsumerWidget {
@@ -68,9 +70,17 @@ class DailyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
+                    final currentLang = ref.read(assistantNotifierProvider).currentLanguage;
+                    final localizedSpeech = AssistantStrings.dailyReportExplanation(
+                      report.revenue.toInt(),
+                      report.estimatedProfit.toInt(),
+                      report.billsCount,
+                      report.lowStockAlerts.length,
+                    ).forLanguage(currentLang);
+
                     ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
                           'daily_${report.date.toIso8601String()}',
-                          report.explanation,
+                          localizedSpeech,
                         );
                   },
                   icon: Icon(
