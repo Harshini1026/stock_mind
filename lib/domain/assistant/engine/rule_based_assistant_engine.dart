@@ -1,4 +1,3 @@
-import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/expense_repository.dart';
 import '../../../data/repositories/product_repository.dart';
@@ -12,6 +11,7 @@ import '../../voice/speech_services.dart';
 import '../../voice/voice_models.dart';
 import '../intent/intent_models.dart';
 import '../intent/intent_parser.dart';
+import '../l10n/assistant_strings.dart';
 import '../nlp/product_matcher.dart';
 import 'tts_text_helper.dart';
 
@@ -66,6 +66,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   final PurchaseDraftRepository purchaseDraftRepository;
   final PurchaseDraftService purchaseDraftService;
 
+  AppLanguage _currentLanguage = AppLanguage.tanglish;
   PendingAction? pendingAction;
   PendingDraftAction? pendingDraftAction;
   PendingClarification? pendingClarification;
@@ -93,10 +94,11 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
   @override
   Future<AssistantReply> handle(String text, {required VoiceLanguage language}) async {
+    _currentLanguage = language;
     final cleanText = text.trim();
     if (cleanText.isEmpty) {
       return _buildReply(
-        text: 'Enna pannanum nu sollunga.',
+        template: AssistantStrings.emptyInput(),
         kind: ReplyKind.info,
       );
     }
@@ -128,27 +130,29 @@ class RuleBasedAssistantEngine implements AssistantEngine {
           lower == 'vendam' ||
           lower == 'venaam' ||
           lower == 'no' ||
-          lower == 'illa';
+          lower == 'illa' ||
+          lower == 'இல்லை';
       final isYes = !isNo &&
           (parseResult.intent == AssistantIntent.confirmYes ||
               lower == 'approve' ||
               lower == 'aama' ||
               lower == 'yes' ||
-              lower == 'sari');
+              lower == 'sari' ||
+              lower == 'ஆம்');
 
       if (isYes) {
         pendingDraftAction = null;
         if (action.isApprove) {
           await purchaseDraftService.approve(action.draftId);
           return _buildReply(
-            text: 'Draft #${action.draftId} approved! Orders tab-la paakkalam.',
+            template: AssistantStrings.draftApproved(action.draftId),
             kind: ReplyKind.success,
-            suggestedChips: const ['Orders tab', 'Today sales', 'Low stock'],
+            suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
           );
         } else {
           await purchaseDraftService.discard(action.draftId);
           return _buildReply(
-            text: 'Draft #${action.draftId} discard panniyachu.',
+            template: AssistantStrings.draftDiscarded(action.draftId),
             kind: ReplyKind.success,
           );
         }
@@ -156,12 +160,12 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         pendingDraftAction = null;
         if (action.isApprove) {
           return _buildReply(
-            text: 'Sari, draft save pannitten. Orders tab-la paakkalam.',
+            template: AssistantStrings.draftSaved(),
             kind: ReplyKind.info,
           );
         } else {
           return _buildReply(
-            text: 'Sari, draft apdiye irukku.',
+            template: AssistantStrings.draftKept(),
             kind: ReplyKind.info,
           );
         }
@@ -173,7 +177,10 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     if (pendingClarification != null) {
       if (parseResult.intent == AssistantIntent.cancel) {
         pendingClarification = null;
-        return _buildReply(text: 'Cancelled. Enna pannanum?', kind: ReplyKind.info);
+        return _buildReply(
+          template: AssistantStrings.cancelledShort(),
+          kind: ReplyKind.info,
+        );
       }
 
       // Check if user specified a candidate product
@@ -214,14 +221,14 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         candidates: parseResult.matchedCandidates,
       );
 
-      final question = 'Edhu product? ${c1.name}-a, illa ${c2.name}-a?';
+      final cancelLabel = AssistantStrings.buttonCancel().forLanguage(_currentLanguage);
       return _buildReply(
-        text: question,
+        template: AssistantStrings.whichProductAmbiguity(c1.name, c2.name),
         kind: ReplyKind.clarification,
         actionButtons: [
           AssistantActionButton(label: c1.name, actionText: c1.name, isPrimary: true),
           AssistantActionButton(label: c2.name, actionText: c2.name),
-          const AssistantActionButton(label: 'Cancel [Venaam]', actionText: 'cancel', isDestructive: true),
+          AssistantActionButton(label: cancelLabel, actionText: 'cancel', isDestructive: true),
         ],
         parseResult: parseResult,
       );
@@ -281,11 +288,19 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         return _handleProductStock(parseResult, products);
 
       case AssistantIntent.confirmYes:
-        return _buildReply(text: 'Confirm panna pending actions edhuvum illa.', kind: ReplyKind.info, parseResult: parseResult);
+        return _buildReply(
+          template: AssistantStrings.noPendingActions(),
+          kind: ReplyKind.info,
+          parseResult: parseResult,
+        );
 
       case AssistantIntent.confirmNo:
       case AssistantIntent.cancel:
-        return _buildReply(text: 'Sari. Enna pannanum nu sollunga.', kind: ReplyKind.info, parseResult: parseResult);
+        return _buildReply(
+          template: AssistantStrings.actionCancelled(),
+          kind: ReplyKind.info,
+          parseResult: parseResult,
+        );
 
       case AssistantIntent.help:
         return _handleHelp(parseResult);
@@ -306,7 +321,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         unit: parseResult.entities.unit,
       );
       return _buildReply(
-        text: 'Endha product sell pannanu sollunga? (e.g. Sugar, Rice)',
+        template: AssistantStrings.whatProductToSell(),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -320,7 +335,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         unit: parseResult.entities.unit,
       );
       return _buildReply(
-        text: '${product.name} evlo quantity sell aachu nu sollunga? (e.g. 5 ${product.unit})',
+        template: AssistantStrings.whatQuantityToSell(product.name, product.unit),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -331,7 +346,12 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     // Stock sufficiency check
     if (freshProduct.stock < qty) {
       return _buildReply(
-        text: '${freshProduct.name} stock ${freshProduct.stock.toInt()} ${freshProduct.unit} dhaan irukku. ${qty.toInt()} ${freshProduct.unit} sell panna mudiyadhu.',
+        template: AssistantStrings.insufficientStock(
+          freshProduct.name,
+          freshProduct.stock.toInt(),
+          qty.toInt(),
+          freshProduct.unit,
+        ),
         kind: ReplyKind.error,
         parseResult: parseResult,
       );
@@ -355,7 +375,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         unit: parseResult.entities.unit,
       );
       return _buildReply(
-        text: 'Endha product-ku stock add pannanum? (e.g. Rice, Oil)',
+        template: AssistantStrings.whatProductToAddStock(),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -369,7 +389,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         unit: parseResult.entities.unit,
       );
       return _buildReply(
-        text: '${product.name} evlo quantity vandhuchu? (e.g. 50 ${product.unit})',
+        template: AssistantStrings.whatQuantityToAddStock(product.name, product.unit),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -390,7 +410,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     final product = parseResult.entities.product ?? lastMentionedProduct;
     if (product == null) {
       return _buildReply(
-        text: 'Endha product stock maathanum nu sollunga.',
+        template: AssistantStrings.whatProductToUpdateStock(),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -399,7 +419,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     final qty = parseResult.entities.quantity;
     if (qty == null) {
       return _buildReply(
-        text: '${product.name} new stock value evlo?',
+        template: AssistantStrings.whatNewStockValue(product.name),
         kind: ReplyKind.clarification,
         parseResult: parseResult,
       );
@@ -430,27 +450,30 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       unit: unit,
     );
 
-    String confirmPrompt;
+    LocalizedText confirmPrompt;
     switch (intent) {
       case AssistantIntent.recordSale:
-        confirmPrompt = '${quantity.toInt()} $unit ${product.name} sale record pannava?';
+        confirmPrompt = AssistantStrings.recordSaleConfirm(product.name, quantity.toInt(), unit);
         break;
       case AssistantIntent.addStock:
-        confirmPrompt = '${quantity.toInt()} $unit ${product.name} stock add pannava?';
+        confirmPrompt = AssistantStrings.addStockConfirm(product.name, quantity.toInt(), unit);
         break;
       case AssistantIntent.updateStock:
-        confirmPrompt = '${product.name} stock ${quantity.toInt()} $unit nu set pannava?';
+        confirmPrompt = AssistantStrings.updateStockConfirm(product.name, quantity.toInt(), unit);
         break;
       default:
-        confirmPrompt = 'Confirm pannava?';
+        confirmPrompt = AssistantStrings.genericConfirm();
     }
 
+    final yesLabel = AssistantStrings.buttonYes().forLanguage(_currentLanguage);
+    final noLabel = AssistantStrings.buttonNo().forLanguage(_currentLanguage);
+
     return _buildReply(
-      text: confirmPrompt,
+      template: confirmPrompt,
       kind: ReplyKind.confirmation,
-      actionButtons: const [
-        AssistantActionButton(label: 'Aama [Yes]', actionText: 'aama', isPrimary: true),
-        AssistantActionButton(label: 'Venaam [No]', actionText: 'venaam', isDestructive: true),
+      actionButtons: [
+        AssistantActionButton(label: yesLabel, actionText: 'aama', isPrimary: true),
+        AssistantActionButton(label: noLabel, actionText: 'venaam', isDestructive: true),
       ],
       parseResult: parseResult,
     );
@@ -472,7 +495,12 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         final updated = await productRepository.getProductById(action.product.id);
         final bal = updated?.stock.toInt() ?? (action.product.stock - action.quantity).toInt();
         return _buildReply(
-          text: 'Done! ${action.product.name} ${action.quantity.toInt()} ${action.unit} sale record aayiduchu. Balance stock: $bal ${action.unit}.',
+          template: AssistantStrings.saleRecorded(
+            action.product.name,
+            action.quantity.toInt(),
+            action.unit,
+            bal,
+          ),
           kind: ReplyKind.success,
         );
       } else if (action.intent == AssistantIntent.addStock) {
@@ -486,7 +514,12 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         );
 
         return _buildReply(
-          text: 'Done! ${action.product.name}-ku ${action.quantity.toInt()} ${action.unit} stock serthachu. Total stock: ${newStock.toInt()} ${action.unit}.',
+          template: AssistantStrings.stockAdded(
+            action.product.name,
+            action.quantity.toInt(),
+            action.unit,
+            newStock.toInt(),
+          ),
           kind: ReplyKind.success,
         );
       } else if (action.intent == AssistantIntent.updateStock) {
@@ -500,24 +533,31 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         );
 
         return _buildReply(
-          text: 'Done! ${action.product.name} stock ${action.quantity.toInt()} ${action.unit} nu update panniyachu.',
+          template: AssistantStrings.stockUpdated(
+            action.product.name,
+            action.quantity.toInt(),
+            action.unit,
+          ),
           kind: ReplyKind.success,
         );
       }
     } catch (e) {
       return _buildReply(
-        text: 'Action panna mudiyala: $e',
+        template: AssistantStrings.actionFailed(e.toString()),
         kind: ReplyKind.error,
       );
     }
 
-    return _buildReply(text: 'Done!', kind: ReplyKind.success);
+    return _buildReply(
+      template: AssistantStrings.readyDone(),
+      kind: ReplyKind.success,
+    );
   }
 
   AssistantReply _cancelPendingAction() {
     pendingAction = null;
     return _buildReply(
-      text: 'Action cancel panniten. Vera enna pannanum?',
+      template: AssistantStrings.actionCancelled(),
       kind: ReplyKind.info,
     );
   }
@@ -528,7 +568,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     final draftId = await purchaseDraftService.createFromSuggestions();
     if (draftId == null) {
       return _buildReply(
-        text: 'Ella products-um safety stock-ku mela irukku. Reorder theva illa.',
+        template: AssistantStrings.noReorderNeeded(),
         kind: ReplyKind.info,
         parseResult: parseResult,
       );
@@ -537,7 +577,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     final detail = await purchaseDraftService.getDraftDetail(draftId);
     if (detail == null || detail.items.isEmpty) {
       return _buildReply(
-        text: 'Ella products-um safety stock-ku mela irukku. Reorder theva illa.',
+        template: AssistantStrings.noReorderNeeded(),
         kind: ReplyKind.info,
         parseResult: parseResult,
       );
@@ -548,21 +588,27 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     pendingDraftAction = PendingDraftAction(draftId: draftId, isApprove: true);
 
+    final approveLabel = AssistantStrings.buttonApprove().forLanguage(_currentLanguage);
+    final leaveLabel = AssistantStrings.buttonLeaveDraft().forLanguage(_currentLanguage);
+
     return _buildReply(
-      text: '$topNames-ku draft ready. Total $totalCost rupees. Approve pannava?',
+      template: AssistantStrings.createDraftConfirm(topNames, totalCost),
       kind: ReplyKind.confirmation,
       actionButtons: [
-        const AssistantActionButton(
-          label: 'Approve [Aama]',
+        AssistantActionButton(
+          label: approveLabel,
           actionText: 'yes',
           isPrimary: true,
         ),
-        const AssistantActionButton(
-          label: 'Leave as Draft [Vendaam]',
+        AssistantActionButton(
+          label: leaveLabel,
           actionText: 'no',
         ),
       ],
-      suggestedChips: const ['Yes', 'No'],
+      suggestedChips: [
+        AssistantStrings.buttonYes().forLanguage(_currentLanguage),
+        AssistantStrings.buttonNo().forLanguage(_currentLanguage),
+      ],
       parseResult: parseResult,
     );
   }
@@ -574,7 +620,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       final pending = drafts.where((d) => d.status.toLowerCase() == 'draft').toList();
       if (pending.isEmpty) {
         return _buildReply(
-          text: 'Approve panna pending draft edhuvum illa. "Create draft" nu solli pudhu draft create pannalam.',
+          template: AssistantStrings.noPendingDraftToApprove(),
           kind: ReplyKind.info,
           parseResult: parseResult,
         );
@@ -584,21 +630,27 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     pendingDraftAction = PendingDraftAction(draftId: targetId, isApprove: true);
 
+    final approveLabel = AssistantStrings.buttonApprove().forLanguage(_currentLanguage);
+    final noLabel = AssistantStrings.buttonNo().forLanguage(_currentLanguage);
+
     return _buildReply(
-      text: 'Draft #$targetId approve pannava?',
+      template: AssistantStrings.approveDraftConfirm(targetId),
       kind: ReplyKind.confirmation,
       actionButtons: [
-        const AssistantActionButton(
-          label: 'Approve [Aama]',
+        AssistantActionButton(
+          label: approveLabel,
           actionText: 'yes',
           isPrimary: true,
         ),
-        const AssistantActionButton(
-          label: 'Vendaam',
+        AssistantActionButton(
+          label: noLabel,
           actionText: 'no',
         ),
       ],
-      suggestedChips: const ['Yes', 'No'],
+      suggestedChips: [
+        AssistantStrings.buttonYes().forLanguage(_currentLanguage),
+        AssistantStrings.buttonNo().forLanguage(_currentLanguage),
+      ],
       parseResult: parseResult,
     );
   }
@@ -610,7 +662,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       final pending = drafts.where((d) => d.status.toLowerCase() == 'draft').toList();
       if (pending.isEmpty) {
         return _buildReply(
-          text: 'Discard panna draft edhuvum illa.',
+          template: AssistantStrings.noDraftToDiscard(),
           kind: ReplyKind.info,
           parseResult: parseResult,
         );
@@ -620,28 +672,34 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     pendingDraftAction = PendingDraftAction(draftId: targetId, isApprove: false);
 
+    final discardLabel = AssistantStrings.buttonDiscard().forLanguage(_currentLanguage);
+    final noLabel = AssistantStrings.buttonNo().forLanguage(_currentLanguage);
+
     return _buildReply(
-      text: 'Draft #$targetId discard pannava?',
+      template: AssistantStrings.discardDraftConfirm(targetId),
       kind: ReplyKind.confirmation,
       actionButtons: [
-        const AssistantActionButton(
-          label: 'Discard [Aama]',
+        AssistantActionButton(
+          label: discardLabel,
           actionText: 'yes',
           isDestructive: true,
         ),
-        const AssistantActionButton(
-          label: 'Vendaam',
+        AssistantActionButton(
+          label: noLabel,
           actionText: 'no',
         ),
       ],
-      suggestedChips: const ['Yes', 'No'],
+      suggestedChips: [
+        AssistantStrings.buttonYes().forLanguage(_currentLanguage),
+        AssistantStrings.buttonNo().forLanguage(_currentLanguage),
+      ],
       parseResult: parseResult,
     );
   }
 
   AssistantReply _handleCreateBill(ParseResult parseResult) {
     return _buildReply(
-      text: 'Billing screen open panren.',
+      template: AssistantStrings.createBillOpening(),
       kind: ReplyKind.success,
       navigationEvent: NavigationEvent(
         target: 'billing',
@@ -669,23 +727,23 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       }
     }
 
-    String reply;
+    LocalizedText replyTemplate;
     if (yesterdayTotal > 0) {
       final diff = todayTotal - yesterdayTotal;
       final pct = ((diff.abs() / yesterdayTotal) * 100).round();
       if (diff >= 0) {
-        reply = 'Innaiku sales ₹${CurrencyFormatter.format(todayTotal)}. Nethu vida $pct% adhigam.';
+        replyTemplate = AssistantStrings.todaySalesDiffHigher(todayTotal.toInt(), pct);
       } else {
-        reply = 'Innaiku sales ₹${CurrencyFormatter.format(todayTotal)}. Nethu vida $pct% kammi.';
+        replyTemplate = AssistantStrings.todaySalesDiffLower(todayTotal.toInt(), pct);
       }
     } else {
-      reply = 'Innaiku sales ₹${CurrencyFormatter.format(todayTotal)}.';
+      replyTemplate = AssistantStrings.todaySalesNoYesterday(todayTotal.toInt());
     }
 
     return _buildReply(
-      text: reply,
+      template: replyTemplate,
       kind: ReplyKind.info,
-      suggestedChips: const ['Indha month profit', 'Low stock items', 'What to order'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -704,12 +762,15 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       year: now.year,
       month: now.month,
     );
-    final reply = 'Indha maasam estimated profit ₹${CurrencyFormatter.format(report.estimatedProfit)}. (Sales ₹${CurrencyFormatter.format(report.revenue)}, Expenses ₹${CurrencyFormatter.format(report.expensesTotal)}).';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.monthlyProfit(
+        report.estimatedProfit.toInt(),
+        report.revenue.toInt(),
+        report.expensesTotal.toInt(),
+      ),
       kind: ReplyKind.info,
-      suggestedChips: const ['Today sales', 'Best sellers', 'Low stock'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -720,16 +781,18 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     final best = analyticsService.bestSellers(products, saleItems, sales, limit: 3);
     if (best.isEmpty) {
-      return _buildReply(text: 'Sales history edhuvum illa.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.noBestSellers(),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final top = best.first;
-    final reply = 'Top seller: ${top.product.name} (${top.unitsSold.toInt()} units, ₹${CurrencyFormatter.format(top.revenue)}).';
-
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.bestSeller(top.product.name, top.unitsSold.toInt(), top.revenue.toInt()),
       kind: ReplyKind.info,
-      suggestedChips: const ['Slow moving items', 'Today sales', 'What to order'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -741,16 +804,19 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     final slow = analyticsService.slowMovers(products, saleItems, sales, now);
     if (slow.isEmpty) {
-      return _buildReply(text: 'Slow moving items edhuvum illa. Ella products-um nalla sell aagudhu.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.noSlowMovers(),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final topSlow = slow.take(2).map((s) => '${s.product.name} (stock ${s.product.stock.toInt()}, weekly sales ${s.weeklySales.toInt()})').join(', ');
-    final reply = 'Slow moving items: $topSlow.';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.slowMovers(topSlow),
       kind: ReplyKind.info,
-      suggestedChips: const ['Discount suggestions', 'What to order', 'Today sales'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -758,16 +824,19 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   Future<AssistantReply> _handleLowStock(List<Product> products, ParseResult parseResult) async {
     final low = products.where((p) => p.stock <= p.safetyStock).toList();
     if (low.isEmpty) {
-      return _buildReply(text: 'Low stock items edhuvum illa. Stock safe-a irukku.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.noLowStock(),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final itemsStr = low.take(3).map((p) => '${p.name} (${p.stock.toInt()} ${p.unit})').join(', ');
-    final reply = '${low.length} products low stock-la irukku: $itemsStr.';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.lowStock(low.length, itemsStr),
       kind: ReplyKind.info,
-      suggestedChips: const ['What to order', 'Purchase draft ready pannu', 'Today sales'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -775,18 +844,21 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   Future<AssistantReply> _handleExpiring(List<Product> products, ParseResult parseResult) async {
     final expiring = await productRepository.getExpiringProducts(10);
     if (expiring.isEmpty) {
-      return _buildReply(text: 'Adutha 10 days-la expire aaga pora items edhuvum illa.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.noExpiringProducts(10),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final now = DateTime.now();
     final top = expiring.first;
     final days = top.expiryDate != null ? top.expiryDate!.difference(now).inDays : 0;
-    final reply = '${expiring.length} items seekiram expire aagudhu: ${top.name} ($days days-la expiry).';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.expiringProducts(expiring.length, top.name, days),
       kind: ReplyKind.info,
-      suggestedChips: const ['Low stock items', 'Discount suggestions', 'Today sales'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -798,19 +870,27 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
     final batch = reorderService.suggestOrders(products, saleItems, sales, now);
     if (batch.items.isEmpty) {
-      return _buildReply(text: 'Reorder theva illa. Ella items stock-um safe-a irukku.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.noReorderNeeded(),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final topOrders = batch.items.take(3).map((e) => '${e.product.name} (order ${e.suggestedQuantity} ${e.product.unit})').join(', ');
-    final reply = 'Order panna vendiya items: $topOrders.';
+    final draftOrderLabel = AssistantStrings.buttonDraftOrder().forLanguage(_currentLanguage);
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.whatToOrder(topOrders),
       kind: ReplyKind.info,
-      actionButtons: const [
-        AssistantActionButton(label: 'Draft Order Podu', actionText: 'purchase draft ready pannu', isPrimary: true),
+      actionButtons: [
+        AssistantActionButton(
+          label: draftOrderLabel,
+          actionText: 'purchase draft ready pannu',
+          isPrimary: true,
+        ),
       ],
-      suggestedChips: const ['Purchase draft ready pannu', 'Low stock items'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -828,16 +908,18 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     );
 
     if (suggestions.isEmpty) {
-      return _buildReply(text: 'Sales increase panna: Fast moving products stock eppovum maintain pannunga.', kind: ReplyKind.info, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.defaultSalesTip(),
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
     }
 
     final top = suggestions.first;
-    final reply = 'Sales tip: ${top.title}. ${top.explanation}';
-
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.salesTip(top.title, top.explanation),
       kind: ReplyKind.info,
-      suggestedChips: const ['What to order', 'Best sellers', 'Today sales'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -849,12 +931,15 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     final now = DateTime.now();
 
     final report = analyticsService.dailyReport(products, saleItems, sales, expenses, now);
-    final reply = 'Today summary: Sales ₹${CurrencyFormatter.format(report.revenue)}, Estimated profit ₹${CurrencyFormatter.format(report.estimatedProfit)}, ${report.lowStockAlerts.length} low stock alerts.';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.dailyReportSummary(
+        report.revenue.toInt(),
+        report.estimatedProfit.toInt(),
+        report.lowStockAlerts.length,
+      ),
       kind: ReplyKind.info,
-      suggestedChips: const ['Monthly profit', 'What to order', 'Low stock'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
@@ -862,14 +947,22 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   Future<AssistantReply> _handleProductStock(ParseResult parseResult, List<Product> products) async {
     final product = parseResult.entities.product ?? lastMentionedProduct;
     if (product == null) {
-      return _buildReply(text: 'Endha product stock paakanum nu sollunga.', kind: ReplyKind.clarification, parseResult: parseResult);
+      return _buildReply(
+        template: AssistantStrings.whichProductStockToCheck(),
+        kind: ReplyKind.clarification,
+        parseResult: parseResult,
+      );
     }
 
     final fresh = await productRepository.getProductById(product.id) ?? product;
-    final reply = '${fresh.name}: stock ${fresh.stock.toInt()} ${fresh.unit} irukku. (Safety stock: ${fresh.safetyStock.toInt()}).';
 
     return _buildReply(
-      text: reply,
+      template: AssistantStrings.productStockDetails(
+        fresh.name,
+        fresh.stock.toInt(),
+        fresh.unit,
+        fresh.safetyStock.toInt(),
+      ),
       kind: ReplyKind.info,
       suggestedChips: [
         '${fresh.name} sell pannu',
@@ -881,45 +974,48 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   }
 
   AssistantReply _handleHelp(ParseResult parseResult) {
-    const text = 'StockMind voice commands:\n'
-        '• "10 sugar vitten" (record sale)\n'
-        '• "Add 50 kg rice" (stock addition)\n'
-        '• "Today sales" (daily collection)\n'
-        '• "Low stock items" (shortage alert)\n'
-        '• "What to order" (supplier reorder)\n'
-        '• "Purchase draft ready pannu"';
-
     return _buildReply(
-      text: text,
+      template: AssistantStrings.help(),
       kind: ReplyKind.info,
-      suggestedChips: const ['Today sales', 'Low stock items', 'What to order', 'Purchase draft ready pannu'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
 
   AssistantReply _handleUnknown(ParseResult parseResult) {
     return _buildReply(
-      text: 'Puriyala. Neenga "today sales", "low stock", or "10 sugar packets vitten" nu solla mudiyum.',
+      template: AssistantStrings.unknown(),
       kind: ReplyKind.info,
-      suggestedChips: const ['Today sales', 'Low stock items', 'What to order'],
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
 
   AssistantReply _buildReply({
-    required String text,
+    LocalizedText? template,
+    String? text,
     required ReplyKind kind,
     List<AssistantActionButton> actionButtons = const [],
     List<String> suggestedChips = const [],
     ParseResult? parseResult,
     NavigationEvent? navigationEvent,
   }) {
+    final effectiveText = template != null
+        ? template.forLanguage(_currentLanguage)
+        : (text ?? '');
+    final effectiveSpoken = template != null
+        ? template.forSpeech(_currentLanguage)
+        : effectiveText;
+
     return AssistantReply(
-      text: text,
-      spokenText: TtsTextHelper.formatForSpeech(text),
+      text: effectiveText,
+      spokenText: TtsTextHelper.formatForSpeech(effectiveSpoken, _currentLanguage),
+      localizedText: template,
       kind: kind,
       actionButtons: actionButtons,
-      suggestedChips: suggestedChips,
+      suggestedChips: suggestedChips.isNotEmpty
+          ? suggestedChips
+          : AssistantStrings.suggestionChips(_currentLanguage),
       parseTrace: parseResult,
       navigationEvent: navigationEvent,
     );

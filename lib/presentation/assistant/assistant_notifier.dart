@@ -370,6 +370,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
         parseTrace: reply.parseTrace,
         isAiGenerated: reply.isAiGenerated,
         aiBadgeText: reply.aiBadgeText,
+        localizedText: reply.localizedText,
+        language: state.currentLanguage,
       );
 
       final updatedMessages = [...state.messages, assistantMsg];
