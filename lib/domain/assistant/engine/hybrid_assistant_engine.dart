@@ -279,13 +279,16 @@ class HybridAssistantEngine implements AssistantEngine {
         final rewritten = await geminiClient.rewriteReply(
           draftReply: ruleReply.text,
           verifiedFacts: facts,
+          language: language,
         );
 
         // Run Number Guard
-        if (NumberGuard.validate(text: rewritten, verifiedFacts: facts)) {
+        if (rewritten.trim().isNotEmpty &&
+            NumberGuard.validate(text: rewritten, verifiedFacts: facts)) {
           return AssistantReply(
             text: rewritten,
-            spokenText: TtsTextHelper.formatForSpeech(rewritten),
+            spokenText: TtsTextHelper.formatForSpeech(rewritten, language),
+            localizedText: ruleReply.localizedText,
             kind: ruleReply.kind,
             actionButtons: ruleReply.actionButtons,
             suggestedChips: ruleReply.suggestedChips,

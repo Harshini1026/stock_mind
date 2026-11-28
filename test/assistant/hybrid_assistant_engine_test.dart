@@ -48,6 +48,7 @@ class FakeGeminiClient implements GeminiClient {
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   }) async {
     rewriteReplyCallCount++;
     if (errorToThrow != null) throw errorToThrow!;
@@ -58,6 +59,7 @@ class FakeGeminiClient implements GeminiClient {
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   }) async {
     answerOpenQuestionCallCount++;
     if (errorToThrow != null) throw errorToThrow!;

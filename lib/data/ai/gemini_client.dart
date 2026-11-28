@@ -20,16 +20,18 @@ abstract class GeminiClient {
     required List<({String name, String unit, String aliases})> catalog,
   });
 
-  /// Rewrites a computed deterministic template reply into friendly Tanglish.
+  /// Rewrites a computed deterministic template reply into friendly localized speech.
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   });
 
   /// Answers open advice questions grounded solely in verified facts.
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   });
 }
 
@@ -96,7 +98,8 @@ class HttpGeminiClient implements GeminiClient {
     final recentTurns = history.take(2).map((m) => '${m.role.name}: ${m.text}').join('\n');
 
     final systemPrompt = '''
-You are an offline intent extractor for StockMind, an Indian grocery shop app.
+You are an intent extractor for StockMind, an Indian grocery shop app.
+Note: The user may speak in English, Tamil (Tamil script), Tanglish (Latin letters), or a mixture. Intent and entities are language-independent.
 Convert the user spoken transcript into a single JSON object.
 
 Allowed intents:
@@ -120,7 +123,7 @@ Output strictly a JSON object with:
 - "unit": unit (packet, kg, litre, piece), or null
 - "period": "today", "yesterday", "month", "week", or null
 - "confidence": number between 0.0 and 1.0
-- "clarificationQuestion": short Tanglish question if product or quantity is ambiguous/missing, else null
+- "clarificationQuestion": short question if product or quantity is ambiguous/missing, else null
 ''';
 
     final payload = {
@@ -168,21 +171,28 @@ Output strictly a JSON object with:
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   }) async {
     final key = await _requireKey();
     final url = _buildEndpoint(key);
 
     final factsJson = jsonEncode(verifiedFacts);
 
+    final languageInstruction = switch (language) {
+      AppLanguage.english => 'English only. Use standard conversational English.',
+      AppLanguage.tamil => 'Spoken colloquial Tamil only in Tamil script (தமிழ் எழுத்துகளில் எளிய பேச்சுத் தமிழ்). Do NOT use English letters or formal classical Tamil.',
+      AppLanguage.tanglish => 'Tanglish only (spoken colloquial Tamil words written in Latin English alphabet). Do NOT use Tamil script.',
+    };
+
     final prompt = '''
 Draft response: "$draftReply"
 Verified facts: $factsJson
 
 Rules:
-1. Rewrite the draft response into at most 2 short, friendly Tanglish sentences suitable for a small grocery shop owner.
-2. CRITICAL NUMBER RULE: Every number or currency amount in your response MUST exist in the verified facts. Do NOT invent, round, calculate, or add any numbers not present in the facts.
-3. Pronounce numbers naturally in Tanglish (e.g. use "rupees" as words for speech).
-4. Output only the rewritten plain text. No markdown, no quotes, no extra explanations.
+1. Language requirement: Output strictly in $languageInstruction.
+2. Number requirement: All numbers, currency and counts MUST be Western digits 0-9 only (e.g. 5, 8500, never Tamil numerals or words). Keep all numbers EXACTLY as in verified facts. Do NOT invent, round, calculate, or add any numbers not present in facts.
+3. Product names: Keep product names EXACTLY as stored in catalog (do not translate product names).
+4. Output at most 2 short sentences suitable for a small grocery shop owner in India. Plain text only, no markdown, no quotes.
 ''';
 
     final payload = {
@@ -210,11 +220,18 @@ Rules:
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
+    AppLanguage language = AppLanguage.tanglish,
   }) async {
     final key = await _requireKey();
     final url = _buildEndpoint(key);
 
     final factsJson = jsonEncode(verifiedFacts);
+
+    final languageInstruction = switch (language) {
+      AppLanguage.english => 'English only.',
+      AppLanguage.tamil => 'Spoken colloquial Tamil only in Tamil script (தமிழ் எழுத்துகள்).',
+      AppLanguage.tanglish => 'Tanglish only (Tamil words in English letters).',
+    };
 
     final prompt = '''
 Shop owner asks: "$question"
@@ -222,10 +239,10 @@ Verified facts from shop inventory & sales data:
 $factsJson
 
 Rules:
-1. Provide a concise, friendly Tanglish answer (max 2 sentences) grounded ONLY in the verified facts above.
-2. Do NOT invent new facts, percentages, or numbers.
-3. Suggest practical actions based strictly on these numbers.
-4. Output only plain text.
+1. Language requirement: Output strictly in $languageInstruction.
+2. Number requirement: All numbers must be Western digits 0-9 only. Ground all facts strictly in the verified facts above. Do NOT invent new numbers or percentages.
+3. Product names: Keep product names unchanged.
+4. Output at most 2 short, practical sentences. Plain text only.
 ''';
 
     final payload = {

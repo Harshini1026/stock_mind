@@ -36,9 +36,9 @@ class NumberGuard {
     return true;
   }
 
-  /// Extracts numeric values from a text string, stripping commas.
+  /// Extracts numeric values from a text string, stripping commas and currency symbols.
   static List<double> extractNumbersFromText(String text) {
-    final clean = text.replaceAll(',', '');
+    final clean = text.replaceAll(',', '').replaceAll('₹', ' ');
     final matches = RegExp(r'\b\d+(?:\.\d+)?\b').allMatches(clean);
 
     final nums = <double>[];
