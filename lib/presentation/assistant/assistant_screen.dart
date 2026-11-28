@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/theme.dart';
-import '../../core/theme/theme_mode_notifier.dart';
-import '../../data/database/app_database.dart';
 import '../../data/database/database_seeder.dart';
+import '../../data/repositories/providers.dart';
 import '../../domain/voice/voice.dart';
 import 'settings/assistant_settings_screen.dart';
 import 'widgets/chat_bubble.dart';
@@ -703,11 +702,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       builder: (dialogCtx) => SimpleDialog(
         title: const Text('Appearance (Theme)'),
         children: [
+          // ignore: deprecated_member_use
           RadioListTile<ThemeMode>(
             title: const Text('Light (Default)'),
             secondary: const Icon(Icons.light_mode_rounded),
             value: ThemeMode.light,
+            // ignore: deprecated_member_use
             groupValue: currentMode,
+            // ignore: deprecated_member_use
             onChanged: (mode) {
               if (mode != null) {
                 ref.read(themeModeProvider.notifier).setThemeMode(mode);
@@ -715,11 +717,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               }
             },
           ),
+          // ignore: deprecated_member_use
           RadioListTile<ThemeMode>(
             title: const Text('Dark'),
             secondary: const Icon(Icons.dark_mode_rounded),
             value: ThemeMode.dark,
+            // ignore: deprecated_member_use
             groupValue: currentMode,
+            // ignore: deprecated_member_use
             onChanged: (mode) {
               if (mode != null) {
                 ref.read(themeModeProvider.notifier).setThemeMode(mode);
@@ -727,11 +732,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               }
             },
           ),
+          // ignore: deprecated_member_use
           RadioListTile<ThemeMode>(
             title: const Text('System'),
             secondary: const Icon(Icons.brightness_auto_rounded),
             value: ThemeMode.system,
+            // ignore: deprecated_member_use
             groupValue: currentMode,
+            // ignore: deprecated_member_use
             onChanged: (mode) {
               if (mode != null) {
                 ref.read(themeModeProvider.notifier).setThemeMode(mode);

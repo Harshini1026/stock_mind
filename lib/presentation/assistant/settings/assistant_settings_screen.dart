@@ -4,27 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ai_config.dart';
 import '../../../core/theme/theme.dart';
-import '../../../data/database/app_database.dart';
+import '../../../data/ai/gemini_models.dart';
+import '../../../data/ai/gemini_providers.dart';
 import '../../../data/database/database_seeder.dart';
-import '../../../domain/assistant/assistant_notifier.dart';
-import '../../../domain/assistant/gemini_service.dart';
-
-final geminiEnabledProvider = NotifierProvider<GeminiEnabledNotifier, bool>(
-  GeminiEnabledNotifier.new,
-);
-
-class GeminiEnabledNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    return ref.watch(geminiServiceProvider).isAvailable;
-  }
-
-  Future<void> setEnabled(bool enabled) async {
-    final gemini = ref.read(geminiServiceProvider);
-    await gemini.setEnabled(enabled);
-    state = enabled;
-  }
-}
+import '../../../data/repositories/providers.dart';
+import '../../../domain/voice/voice_providers.dart';
 
 class AssistantSettingsScreen extends ConsumerStatefulWidget {
   const AssistantSettingsScreen({super.key});
@@ -34,7 +18,7 @@ class AssistantSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScreen> {
-  late TextEditingController _apiKeyController;
+  final TextEditingController _apiKeyController = TextEditingController();
   bool _obscureKey = true;
   bool _isTesting = false;
   String? _testSuccessMessage;
@@ -43,18 +27,7 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
   @override
   void initState() {
     super.initState();
-    _apiKeyController = TextEditingController();
     _loadKey();
-  }
-
-  Future<void> _loadKey() async {
-    final gemini = ref.read(geminiServiceProvider);
-    final key = await gemini.getApiKey();
-    if (mounted) {
-      setState(() {
-        _apiKeyController.text = key ?? '';
-      });
-    }
   }
 
   @override
@@ -63,49 +36,40 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
     super.dispose();
   }
 
+  Future<void> _loadKey() async {
+    final storage = ref.read(secureStorageProvider);
+    final key = await storage.read(key: AiConfig.secureStorageApiKey);
+    if (key != null && key.isNotEmpty) {
+      setState(() {
+        _apiKeyController.text = key;
+      });
+    } else if (AiConfig.envApiKey.isNotEmpty) {
+      setState(() {
+        _apiKeyController.text = AiConfig.envApiKey;
+      });
+    }
+  }
+
   Future<void> _saveKey(String value) async {
-    final gemini = ref.read(geminiServiceProvider);
+    final storage = ref.read(secureStorageProvider);
     final trimmed = value.trim();
     if (trimmed.isEmpty) {
-      await gemini.setApiKey(null);
+      await storage.delete(key: AiConfig.secureStorageApiKey);
     } else {
-      await gemini.setApiKey(trimmed);
-    }
-  }
-
-  Future<void> _handlePaste() async {
-    final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = clipboardData?.text?.trim() ?? '';
-    if (text.isNotEmpty && mounted) {
-      _apiKeyController.text = text;
-      await _saveKey(text);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('API Key pasted and saved securely.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  Future<void> _handleClear() async {
-    _apiKeyController.clear();
-    await _saveKey('');
-    if (mounted) {
-      setState(() {
-        _testSuccessMessage = null;
-        _testErrorMessage = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('API Key cleared.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      await storage.write(key: AiConfig.secureStorageApiKey, value: trimmed);
     }
   }
 
   Future<void> _handleTestConnection() async {
+    final key = _apiKeyController.text.trim();
+    if (key.isEmpty) {
+      setState(() {
+        _testErrorMessage = 'Please enter an API key first.';
+        _testSuccessMessage = null;
+      });
+      return;
+    }
+
     setState(() {
       _isTesting = true;
       _testSuccessMessage = null;
@@ -113,36 +77,74 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
     });
 
     try {
-      final gemini = ref.read(geminiServiceProvider);
-      final key = _apiKeyController.text.trim();
-      if (key.isEmpty) {
+      final client = ref.read(geminiClientProvider);
+      final ok = await client.testConnection(key);
+      if (ok && mounted) {
+        await _saveKey(key);
         setState(() {
-          _isTesting = false;
-          _testErrorMessage = 'Please enter an API key first.';
-        });
-        return;
-      }
-
-      await gemini.setApiKey(key);
-      final isSuccess = await gemini.testConnection();
-
-      if (mounted) {
-        setState(() {
-          _isTesting = false;
-          if (isSuccess) {
-            _testSuccessMessage = 'Connected to Gemini ($kDefaultGeminiModel) successfully!';
-          } else {
-            _testErrorMessage = 'Failed to connect. Please verify your API key and network.';
-          }
+          _testSuccessMessage = 'Connection successful! Gemini Flash is active.';
+          _testErrorMessage = null;
         });
       }
     } catch (e) {
       if (mounted) {
+        String msg = 'Connection failed: $e';
+        if (e is GeminiException) {
+          if (e.type == GeminiErrorType.quotaExceeded) {
+            msg = 'Quota exceeded (HTTP 429). The app will run in offline mode.';
+          } else if (e.type == GeminiErrorType.offline) {
+            msg = 'Device is offline. Please check your internet connection.';
+          } else if (e.type == GeminiErrorType.badResponse) {
+            msg = 'Invalid API key or bad response from Google AI Studio.';
+          }
+        }
         setState(() {
-          _isTesting = false;
-          _testErrorMessage = 'Connection error: ${e.toString()}';
+          _testErrorMessage = msg;
+          _testSuccessMessage = null;
         });
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTesting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handlePaste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (data != null && data.text != null && mounted) {
+      final text = data.text!.trim();
+      setState(() {
+        _apiKeyController.text = text;
+      });
+      await _saveKey(text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('API Key pasted and saved securely.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleClear() async {
+    setState(() {
+      _apiKeyController.clear();
+      _testSuccessMessage = null;
+      _testErrorMessage = null;
+    });
+    await _saveKey('');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('API Key cleared.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
     }
   }
 

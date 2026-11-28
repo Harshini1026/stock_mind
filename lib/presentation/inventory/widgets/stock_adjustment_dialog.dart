@@ -335,5 +335,4 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
       ],
     );
   }
-  }
 }

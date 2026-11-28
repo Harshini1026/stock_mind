@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/theme.dart';
 
 /// Interactive Voice Microphone Button featuring:
 /// - Blue/Sky gradient circle with crisp white icon

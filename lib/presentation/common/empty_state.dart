@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/theme.dart';
 
 /// Reusable empty state view with themed circular icon, bold title,
 /// readable descriptive hint, and optional action button.

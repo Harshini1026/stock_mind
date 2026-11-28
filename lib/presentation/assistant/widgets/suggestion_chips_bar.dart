@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/theme.dart';
 
 class SuggestionChipsBar extends StatelessWidget {
   final List<String> chips;
