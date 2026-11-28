@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
@@ -168,8 +169,8 @@ class _ChatBubbleState extends State<ChatBubble> {
               ),
             ],
 
-            // Expandable Developer Parse Trace
-            if (!isUser && message.parseTrace != null) ...[
+            // Expandable Developer Parse Trace (debug builds only)
+            if (kDebugMode && !isUser && message.parseTrace != null) ...[
               const SizedBox(height: 8),
               InkWell(
                 onTap: () => setState(() => _showTrace = !_showTrace),

@@ -61,7 +61,7 @@ class EchoAssistantEngine implements AssistantEngine {
   @override
   Future<AssistantReply> handle(String text, {required VoiceLanguage language}) async {
     final cleanText = text.trim();
-    final reply = 'Neenga sonnadhu: $cleanText. Phase 5-la naan purinjukkuven.';
+    final reply = 'Neenga sonnadhu: $cleanText. Purinjukala, marupadiyum sollunga.';
 
     return AssistantReply(
       text: reply,

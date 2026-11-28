@@ -360,44 +360,118 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _buildEmptyStateHero(AssistantNotifier notifier) {
+    const examples = [
+      (
+        label: 'Tanglish Stock Check',
+        query: 'Sugar evlo irukku?',
+        icon: Icons.inventory_2_outlined,
+      ),
+      (
+        label: 'Tamil Script Reorder',
+        query: 'இன்னைக்கு என்ன வாங்கணும்?',
+        icon: Icons.shopping_cart_outlined,
+      ),
+      (
+        label: 'English Sales Query',
+        query: 'How much sales today?',
+        icon: Icons.payments_outlined,
+      ),
+      (
+        label: 'Tanglish Multi-item Bill',
+        query: '2 packet sugar, 1 oil bill podu',
+        icon: Icons.receipt_long_outlined,
+      ),
+    ];
+
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 100,
-              height: 100,
+              width: 80,
+              height: 80,
               decoration: BoxDecoration(
                 color: AppColors.surfaceGreenContainer,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
                     color: AppColors.primaryGreen.withValues(alpha: 0.15),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
               child: const Icon(
                 Icons.mic_none_rounded,
-                size: 54,
+                size: 44,
                 color: AppColors.primaryDark,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             const Text(
               'Pesunga, naan kekkuren',
               style: AppTextStyles.headlineMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             const Text(
-              'Sales, inventory, restock pathi ethuvum kelunga.\nMic-ah thottu pesalam, illana keezha type pannalam.',
+              'Sales, stock, billing pathi ethuvum kelunga.\nMic-ah thottu pesalam, illana try an example below:',
               style: AppTextStyles.bodyMedium,
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 20),
+
+            // 4 Example command cards
+            ...examples.map((ex) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () => notifier.processUserQuery(ex.query),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(ex.icon,
+                              size: 18, color: AppColors.primaryGreen),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ex.query,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ex.label,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_ios_rounded,
+                              size: 12, color: AppColors.textSecondary),
+                        ],
+                      ),
+                    ),
+                  ),
+                )),
           ],
         ),
       ),
