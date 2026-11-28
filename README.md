@@ -209,20 +209,23 @@ StockMind includes a comprehensive suite of fast, pure-Dart unit tests verifying
 Run each test suite with:
 
 ```bash
-# Cart calculation & unit conversions
-flutter test test/services/cart_service_test.dart --timeout=60s
+# Cart calculation & stock enforcement
+flutter test test/billing/cart_service_test.dart --timeout=60s
 
-# Multi-item voice entity & unit parser
-flutter test test/domain/nlp/multi_item_voice_parser_test.dart --timeout=60s
+# Multi-item voice entity & unit parser (100% fixture accuracy)
+flutter test test/billing/multi_item_parser_test.dart --timeout=60s
 
 # Atomic checkout & inventory deduction
-flutter test test/services/checkout_transaction_test.dart --timeout=60s
+flutter test test/billing/bill_checkout_test.dart --timeout=60s
 
-# Reorder aggregation & purchase draft service
-flutter test test/services/purchase_draft_service_test.dart --timeout=60s
+# Reorder aggregation & purchase draft state machine
+flutter test test/domain/purchase_draft_service_test.dart --timeout=60s
 
-# Assistant speech & Tanglish dialog logic
-flutter test test/presentation/assistant/assistant_dialog_test.dart --timeout=60s
+# Rule-based offline assistant engine & atomic confirmations
+flutter test test/assistant/rule_based_assistant_engine_test.dart --timeout=60s
+
+# Business analytics, sales trends & 7-day demand forecasting
+flutter test test/domain/analytics_service_test.dart --timeout=60s
 ```
 
 *(All unit tests execute cleanly in under 5 seconds with zero external dependencies).*
