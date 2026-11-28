@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../data/database/database_seeder.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/assistant/nlp/multi_item_parser.dart';
@@ -129,7 +128,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             tooltip: 'More options',
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (val) {
-              if (val == 'clear') {
+              if (val == 'theme') {
+                ref.read(themeModeProvider.notifier).toggleTheme(context);
+              } else if (val == 'clear') {
                 notifier.clearChat();
               } else if (val == 'settings') {
                 Navigator.of(context).push(
@@ -141,49 +142,66 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 _confirmResetDemo();
               }
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'settings',
-                child: Row(
-                  children: [
-                    Icon(Icons.settings_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text('AI Settings'),
-                  ],
+            itemBuilder: (context) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              return <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'theme',
+                  child: Row(
+                    children: [
+                      Icon(
+                        isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                        size: 20,
+                        color: isDark ? AppColors.sky : AppColors.deepBlue,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'clear',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline_rounded, size: 20),
-                    SizedBox(width: 8),
-                    Text('Clear Chat'),
-                  ],
+                const PopupMenuItem<String>(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      Icon(Icons.settings_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text('AI Settings'),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'reload_today',
-                child: Row(
-                  children: [
-                    Icon(Icons.refresh_rounded, size: 20, color: AppColors.primaryGreen),
-                    SizedBox(width: 8),
-                    Text("Reload Today's Sales"),
-                  ],
+                const PopupMenuItem<String>(
+                  value: 'clear',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text('Clear Chat'),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'reset_demo',
-                child: Row(
-                  children: [
-                    Icon(Icons.restore_rounded, size: 20, color: AppColors.alertRed),
-                    SizedBox(width: 8),
-                    Text('Reset Demo Data'),
-                  ],
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  value: 'reload_today',
+                  child: Row(
+                    children: [
+                      Icon(Icons.refresh_rounded, size: 20, color: AppColors.primaryGreen),
+                      SizedBox(width: 8),
+                      Text("Reload Today's Sales"),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const PopupMenuItem<String>(
+                  value: 'reset_demo',
+                  child: Row(
+                    children: [
+                      Icon(Icons.restore_rounded, size: 20, color: AppColors.alertRed),
+                      SizedBox(width: 8),
+                      Text('Reset Demo Data'),
+                    ],
+                  ),
+                ),
+              ];
+            },
           ),
         ],
       ),

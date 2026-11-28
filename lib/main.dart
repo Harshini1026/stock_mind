@@ -26,15 +26,19 @@ void main() async {
   );
 }
 
-class StockMindApp extends StatelessWidget {
+class StockMindApp extends ConsumerWidget {
   const StockMindApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: appName,
       debugShowCheckedModeBanner: false,
+      themeMode: themeMode,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       home: const AppShell(),
     );
   }
