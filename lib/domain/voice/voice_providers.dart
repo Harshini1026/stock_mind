@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../data/ai/gemini_providers.dart';
+import '../../data/repositories/providers.dart';
 import '../../data/voice/stt_speech_input_service.dart';
 import '../../data/voice/tts_speech_output_service.dart';
 import '../../presentation/assistant/assistant_notifier.dart';
+import '../assistant/engine/rule_based_assistant_engine.dart';
+import '../services/domain_providers.dart';
 import 'speech_services.dart';
 import 'voice_models.dart';
 
@@ -15,8 +19,26 @@ final speechOutputServiceProvider = Provider<SpeechOutputService>((ref) {
   return TtsSpeechOutputService();
 });
 
+final ruleBasedAssistantEngineProvider = Provider<RuleBasedAssistantEngine>((ref) {
+  final productRepo = ref.watch(productRepositoryProvider);
+  final salesRepo = ref.watch(salesRepositoryProvider);
+  final expenseRepo = ref.watch(expenseRepositoryProvider);
+  final analyticsService = ref.watch(analyticsServiceProvider);
+  final reorderService = ref.watch(reorderServiceProvider);
+  final suggestionsService = ref.watch(suggestionsServiceProvider);
+
+  return RuleBasedAssistantEngine(
+    productRepository: productRepo,
+    salesRepository: salesRepo,
+    expenseRepository: expenseRepo,
+    analyticsService: analyticsService,
+    reorderService: reorderService,
+    suggestionsService: suggestionsService,
+  );
+});
+
 final assistantEngineProvider = Provider<AssistantEngine>((ref) {
-  return const EchoAssistantEngine();
+  return ref.watch(hybridAssistantEngineProvider);
 });
 
 final permissionRequesterProvider = Provider<PermissionRequester>((ref) {

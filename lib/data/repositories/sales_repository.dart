@@ -55,6 +55,84 @@ class SalesRepository {
     });
   }
 
+  /// Atomically records a sale, decreases product stock, and writes a stock movement.
+  Future<void> recordSaleAtomic({
+    required int productId,
+    required double quantity,
+    required double unitPrice,
+    required double unitCost,
+    String source = 'voice',
+  }) {
+    return _db.transaction(() async {
+      final product = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(productId))).getSingle();
+      if (product.stock < quantity) {
+        throw StateError('Insufficient stock: available ${product.stock}, requested $quantity');
+      }
+
+      final newStock = product.stock - quantity;
+
+      await (_db.update(_db.products)..where((tbl) => tbl.id.equals(productId))).write(
+        ProductsCompanion(stock: Value(newStock)),
+      );
+
+      final saleId = await _db.into(_db.sales).insert(
+        SalesCompanion.insert(
+          createdAt: DateTime.now(),
+          totalAmount: unitPrice * quantity,
+          source: source,
+        ),
+      );
+
+      await _db.into(_db.saleItems).insert(
+        SaleItemsCompanion.insert(
+          saleId: saleId,
+          productId: productId,
+          quantity: quantity,
+          unitPrice: unitPrice,
+          unitCost: unitCost,
+        ),
+      );
+
+      await _db.into(_db.stockMovements).insert(
+        StockMovementsCompanion.insert(
+          productId: productId,
+          type: 'sale',
+          quantityChange: -quantity,
+          stockAfter: newStock,
+          note: const Value('Voice sale recorded'),
+          createdAt: DateTime.now(),
+        ),
+      );
+    });
+  }
+
+  /// Atomically creates a purchase draft with suggested items.
+  Future<int> createPurchaseDraftAtomic({
+    required List<({int productId, double quantity, double cost})> items,
+  }) {
+    return _db.transaction(() async {
+      final draftId = await _db.into(_db.purchaseDrafts).insert(
+        PurchaseDraftsCompanion.insert(
+          createdAt: DateTime.now(),
+          status: 'draft',
+        ),
+      );
+
+      for (final item in items) {
+        await _db.into(_db.purchaseDraftItems).insert(
+          PurchaseDraftItemsCompanion.insert(
+            draftId: draftId,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitCost: item.cost,
+          ),
+        );
+      }
+
+      return draftId;
+    });
+  }
+
   Future<int> getSalesCount() async {
     final countExp = _db.sales.id.count();
     final query = _db.selectOnly(_db.sales)..addColumns([countExp]);

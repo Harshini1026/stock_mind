@@ -1,0 +1,356 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import '../../core/ai_config.dart';
+import '../../domain/voice/voice_models.dart';
+import 'gemini_models.dart';
+
+/// Abstract client interface for Gemini AI operations.
+abstract class GeminiClient {
+  /// Tests connection with an API key. Returns true if successful or throws typed [GeminiException].
+  Future<bool> testConnection(String apiKey);
+
+  /// Extracts structured intent and entities from speech transcript.
+  Future<GeminiIntentResult> extractIntent({
+    required String transcript,
+    required List<ChatMessage> history,
+    required String? pendingClarification,
+    required List<String> allowedIntents,
+    required List<({String name, String unit, String aliases})> catalog,
+  });
+
+  /// Rewrites a computed deterministic template reply into friendly Tanglish.
+  Future<String> rewriteReply({
+    required String draftReply,
+    required Map<String, dynamic> verifiedFacts,
+  });
+
+  /// Answers open advice questions grounded solely in verified facts.
+  Future<String> answerOpenQuestion({
+    required String question,
+    required Map<String, dynamic> verifiedFacts,
+  });
+}
+
+/// Production implementation of GeminiClient using plain HTTPS REST.
+class HttpGeminiClient implements GeminiClient {
+  final Future<String?> Function() getApiKey;
+  final http.Client _httpClient;
+
+  HttpGeminiClient({
+    required this.getApiKey,
+    http.Client? httpClient,
+  })  : _httpClient = httpClient ?? http.Client();
+
+  Uri _buildEndpoint(String apiKey) {
+    return Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/${AiConfig.geminiModel}:generateContent?key=$apiKey',
+    );
+  }
+
+  @override
+  Future<bool> testConnection(String apiKey) async {
+    final cleanKey = apiKey.trim();
+    if (cleanKey.isEmpty) {
+      throw const GeminiException(GeminiErrorType.noKey, 'API key empty-a irukku.');
+    }
+
+    final url = _buildEndpoint(cleanKey);
+    final payload = {
+      'contents': [
+        {
+          'parts': [
+            {'text': 'Ping'}
+          ]
+        }
+      ]
+    };
+
+    try {
+      final response = await _postWithRetry(url, payload);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return true;
+      }
+      _handleHttpError(response);
+      return false;
+    } catch (e) {
+      if (e is GeminiException) rethrow;
+      throw _mapGeneralException(e);
+    }
+  }
+
+  @override
+  Future<GeminiIntentResult> extractIntent({
+    required String transcript,
+    required List<ChatMessage> history,
+    required String? pendingClarification,
+    required List<String> allowedIntents,
+    required List<({String name, String unit, String aliases})> catalog,
+  }) async {
+    final key = await _requireKey();
+    final url = _buildEndpoint(key);
+
+    final catalogSummary = catalog.map((p) => '${p.name} (aliases: ${p.aliases}, unit: ${p.unit})').join('\n');
+
+    final recentTurns = history.take(2).map((m) => '${m.role.name}: ${m.text}').join('\n');
+
+    final systemPrompt = '''
+You are an offline intent extractor for StockMind, an Indian grocery shop app.
+Convert the user spoken transcript into a single JSON object.
+
+Allowed intents:
+${allowedIntents.join(', ')}
+
+Product catalog (ONLY match against these real products, never invent products):
+$catalogSummary
+
+Recent conversation:
+$recentTurns
+
+Pending clarification:
+${pendingClarification ?? 'None'}
+
+User Transcript: "$transcript"
+
+Output strictly a JSON object with:
+- "intent": one of the allowed intents, or "unknown"
+- "productName": exact product name from catalog, or null
+- "quantity": positive number sold or added, or null
+- "unit": unit (packet, kg, litre, piece), or null
+- "period": "today", "yesterday", "month", "week", or null
+- "confidence": number between 0.0 and 1.0
+- "clarificationQuestion": short Tanglish question if product or quantity is ambiguous/missing, else null
+''';
+
+    final payload = {
+      'contents': [
+        {
+          'parts': [
+            {'text': systemPrompt}
+          ]
+        }
+      ],
+      'generationConfig': {
+        'response_mime_type': 'application/json',
+        'temperature': 0.1,
+      }
+    };
+
+    final response = await _postWithRetry(url, payload);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _handleHttpError(response);
+    }
+
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final candidates = body['candidates'] as List?;
+      if (candidates == null || candidates.isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'No response candidate returned');
+      }
+
+      final content = candidates.first['content'] as Map<String, dynamic>?;
+      final parts = content?['parts'] as List?;
+      final text = parts?.first?['text'] as String?;
+      if (text == null || text.trim().isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'Empty text returned');
+      }
+
+      final parsedJson = jsonDecode(text) as Map<String, dynamic>;
+      return GeminiIntentResult.fromJson(parsedJson, text);
+    } catch (e) {
+      if (e is GeminiException) rethrow;
+      throw GeminiException(GeminiErrorType.badResponse, 'JSON parsing error: $e');
+    }
+  }
+
+  @override
+  Future<String> rewriteReply({
+    required String draftReply,
+    required Map<String, dynamic> verifiedFacts,
+  }) async {
+    final key = await _requireKey();
+    final url = _buildEndpoint(key);
+
+    final factsJson = jsonEncode(verifiedFacts);
+
+    final prompt = '''
+Draft response: "$draftReply"
+Verified facts: $factsJson
+
+Rules:
+1. Rewrite the draft response into at most 2 short, friendly Tanglish sentences suitable for a small grocery shop owner.
+2. CRITICAL NUMBER RULE: Every number or currency amount in your response MUST exist in the verified facts. Do NOT invent, round, calculate, or add any numbers not present in the facts.
+3. Pronounce numbers naturally in Tanglish (e.g. use "rupees" as words for speech).
+4. Output only the rewritten plain text. No markdown, no quotes, no extra explanations.
+''';
+
+    final payload = {
+      'contents': [
+        {
+          'parts': [
+            {'text': prompt}
+          ]
+        }
+      ],
+      'generationConfig': {
+        'temperature': 0.2,
+      }
+    };
+
+    final response = await _postWithRetry(url, payload);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _handleHttpError(response);
+    }
+
+    return _extractText(response.body);
+  }
+
+  @override
+  Future<String> answerOpenQuestion({
+    required String question,
+    required Map<String, dynamic> verifiedFacts,
+  }) async {
+    final key = await _requireKey();
+    final url = _buildEndpoint(key);
+
+    final factsJson = jsonEncode(verifiedFacts);
+
+    final prompt = '''
+Shop owner asks: "$question"
+Verified facts from shop inventory & sales data:
+$factsJson
+
+Rules:
+1. Provide a concise, friendly Tanglish answer (max 2 sentences) grounded ONLY in the verified facts above.
+2. Do NOT invent new facts, percentages, or numbers.
+3. Suggest practical actions based strictly on these numbers.
+4. Output only plain text.
+''';
+
+    final payload = {
+      'contents': [
+        {
+          'parts': [
+            {'text': prompt}
+          ]
+        }
+      ],
+      'generationConfig': {
+        'temperature': 0.3,
+      }
+    };
+
+    final response = await _postWithRetry(url, payload);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _handleHttpError(response);
+    }
+
+    return _extractText(response.body);
+  }
+
+  Future<String> _requireKey() async {
+    final key = (await getApiKey())?.trim();
+    if (key == null || key.isEmpty) {
+      throw const GeminiException(GeminiErrorType.noKey, 'No Gemini API key configured.');
+    }
+    return key;
+  }
+
+  Future<http.Response> _postWithRetry(Uri url, Map<String, dynamic> payload) async {
+    int attempts = 0;
+    while (attempts <= AiConfig.maxRetries) {
+      attempts++;
+      try {
+        final response = await _httpClient
+            .post(
+              url,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(payload),
+            )
+            .timeout(AiConfig.requestTimeout);
+
+        // If 5xx server error and retry remaining, retry
+        if (response.statusCode >= 500 && attempts <= AiConfig.maxRetries) {
+          await Future.delayed(const Duration(milliseconds: 500));
+          continue;
+        }
+
+        return response;
+      } on TimeoutException {
+        if (attempts <= AiConfig.maxRetries) {
+          continue;
+        }
+        throw const GeminiException(GeminiErrorType.timeout, 'Gemini request timed out (4s).');
+      } on SocketException catch (e) {
+        if (attempts <= AiConfig.maxRetries) {
+          continue;
+        }
+        throw GeminiException(GeminiErrorType.offline, 'Device offline or network error: $e');
+      } on http.ClientException catch (e) {
+        if (attempts <= AiConfig.maxRetries) {
+          continue;
+        }
+        throw GeminiException(GeminiErrorType.offline, 'Network error: $e');
+      } catch (e) {
+        if (e is GeminiException) rethrow;
+        throw _mapGeneralException(e);
+      }
+    }
+    throw const GeminiException(GeminiErrorType.other, 'Request failed after retry.');
+  }
+
+  String _extractText(String responseBody) {
+    try {
+      final body = jsonDecode(responseBody) as Map<String, dynamic>;
+      final candidates = body['candidates'] as List?;
+      if (candidates == null || candidates.isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'No text candidate in response');
+      }
+
+      final content = candidates.first['content'] as Map<String, dynamic>?;
+      final parts = content?['parts'] as List?;
+      final text = parts?.first?['text'] as String?;
+      if (text == null || text.trim().isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'Empty text returned');
+      }
+
+      return text.trim();
+    } catch (e) {
+      if (e is GeminiException) rethrow;
+      throw GeminiException(GeminiErrorType.badResponse, 'Failed to extract text: $e');
+    }
+  }
+
+  void _handleHttpError(http.Response response) {
+    if (response.statusCode == 429) {
+      throw const GeminiException(
+        GeminiErrorType.quotaExceeded,
+        'Gemini API quota exceeded (HTTP 429). Offline mode use aagudhu.',
+        429,
+      );
+    }
+    if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+      throw GeminiException(
+        GeminiErrorType.badResponse,
+        'Gemini API key invalid or bad request (HTTP ${response.statusCode}).',
+        response.statusCode,
+      );
+    }
+    throw GeminiException(
+      GeminiErrorType.badResponse,
+      'Gemini API error (HTTP ${response.statusCode}).',
+      response.statusCode,
+    );
+  }
+
+  GeminiException _mapGeneralException(dynamic error) {
+    if (error is SocketException || error is http.ClientException) {
+      return GeminiException(GeminiErrorType.offline, 'Network unavailable: $error');
+    }
+    if (error is TimeoutException) {
+      return const GeminiException(GeminiErrorType.timeout, 'Request timed out.');
+    }
+    return GeminiException(GeminiErrorType.other, error.toString());
+  }
+}

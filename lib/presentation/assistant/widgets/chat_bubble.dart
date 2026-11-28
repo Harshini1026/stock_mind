@@ -3,16 +3,26 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/voice/voice_models.dart';
 
-class ChatBubble extends StatelessWidget {
+class ChatBubble extends StatefulWidget {
   final ChatMessage message;
+  final void Function(String actionText)? onActionPressed;
 
   const ChatBubble({
     super.key,
     required this.message,
+    this.onActionPressed,
   });
 
   @override
+  State<ChatBubble> createState() => _ChatBubbleState();
+}
+
+class _ChatBubbleState extends State<ChatBubble> {
+  bool _showTrace = false;
+
+  @override
   Widget build(BuildContext context) {
+    final message = widget.message;
     final isUser = message.role == MessageRole.user;
     final timeStr = DateFormat('hh:mm a').format(message.createdAt);
 
@@ -21,7 +31,7 @@ class ChatBubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 12.0),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.of(context).size.width * 0.85,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
@@ -46,6 +56,7 @@ class ChatBubble extends StatelessWidget {
           crossAxisAlignment:
               isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
+            // Header with Role & AI/Offline badge
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -64,6 +75,24 @@ class ChatBubble extends StatelessWidget {
                       color: AppColors.primaryDark,
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: message.isAiGenerated
+                          ? AppColors.primaryGreen.withValues(alpha: 0.15)
+                          : Colors.grey.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      message.aiBadgeText ?? (message.isAiGenerated ? '✨ AI' : 'Offline mode'),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: message.isAiGenerated ? AppColors.primaryDark : AppColors.textMuted,
+                      ),
+                    ),
+                  ),
                 ] else ...[
                   const Text(
                     'You',
@@ -77,6 +106,8 @@ class ChatBubble extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
+
+            // Main Message Text
             Text(
               message.text,
               style: TextStyle(
@@ -86,6 +117,92 @@ class ChatBubble extends StatelessWidget {
                 color: isUser ? Colors.white : AppColors.textPrimary,
               ),
             ),
+
+            // Inline Action Buttons (Confirm / Cancel / Clarification choices)
+            if (!isUser && message.actionButtons.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8.0,
+                runSpacing: 6.0,
+                children: message.actionButtons.map((btn) {
+                  return ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: btn.isDestructive
+                          ? Colors.red.shade50
+                          : (btn.isPrimary ? AppColors.primaryGreen : Colors.white),
+                      foregroundColor: btn.isDestructive
+                          ? Colors.red.shade800
+                          : (btn.isPrimary ? Colors.white : AppColors.primaryDark),
+                      elevation: 0,
+                      side: BorderSide(
+                        color: btn.isDestructive
+                            ? Colors.red.shade300
+                            : AppColors.primaryGreen,
+                        width: 1,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      minimumSize: const Size(48, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => widget.onActionPressed?.call(btn.actionText),
+                    child: Text(
+                      btn.label,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+
+            // Expandable Developer Parse Trace
+            if (!isUser && message.parseTrace != null) ...[
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: () => setState(() => _showTrace = !_showTrace),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _showTrace ? Icons.expand_less_rounded : Icons.code_rounded,
+                        size: 13,
+                        color: AppColors.primaryDark,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _showTrace ? 'Hide Parse Trace' : 'Parse Trace',
+                        style: const TextStyle(fontSize: 10, color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_showTrace) ...[
+                const SizedBox(height: 4),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.black.withValues(alpha: 0.1)),
+                  ),
+                  child: Text(
+                    message.parseTrace.toString(),
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+
             const SizedBox(height: 4),
             Text(
               timeStr,

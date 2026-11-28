@@ -51,6 +51,15 @@ class AssistantNotifier extends Notifier<AssistantState> {
       if (_isDisposed) return;
       if (!isSpeaking && state.status == AssistantStatus.speaking) {
         state = state.copyWith(status: AssistantStatus.idle);
+
+        // Auto-listen after questions if enabled
+        if (state.autoListenAfterQuestions && state.messages.isNotEmpty) {
+          final last = state.messages.last;
+          if (last.role == MessageRole.assistant &&
+              (last.kind == ReplyKind.confirmation || last.kind == ReplyKind.clarification)) {
+            startListening();
+          }
+        }
       }
     });
   }
@@ -159,6 +168,11 @@ class AssistantNotifier extends Notifier<AssistantState> {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       await prefs.setBool(_prefKeyMuted, newMuted);
     } catch (_) {}
+  }
+
+  /// Toggles auto-listening after question.
+  void toggleAutoListen() {
+    state = state.copyWith(autoListenAfterQuestions: !state.autoListenAfterQuestions);
   }
 
   /// Central mic button tap handler.
@@ -344,6 +358,11 @@ class AssistantNotifier extends Notifier<AssistantState> {
         role: MessageRole.assistant,
         text: reply.text,
         createdAt: DateTime.now(),
+        kind: reply.kind,
+        actionButtons: reply.actionButtons,
+        parseTrace: reply.parseTrace,
+        isAiGenerated: reply.isAiGenerated,
+        aiBadgeText: reply.aiBadgeText,
       );
 
       final updatedMessages = [...state.messages, assistantMsg];

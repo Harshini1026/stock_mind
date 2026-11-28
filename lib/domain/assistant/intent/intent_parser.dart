@@ -8,10 +8,9 @@ import '../nlp/unit_parser.dart';
 import 'intent_models.dart';
 
 class IntentParser {
-  final List<Product> _products;
   final ProductMatcher _productMatcher;
 
-  IntentParser(this._products) : _productMatcher = ProductMatcher(_products);
+  IntentParser(List<Product> products) : _productMatcher = ProductMatcher(products);
 
   /// Parses raw speech transcript into structured ParseResult with intent and entities.
   ParseResult parse(String rawTranscript) {

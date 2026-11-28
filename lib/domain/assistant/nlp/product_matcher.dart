@@ -60,7 +60,6 @@ class ProductMatcher {
     }
 
     final normalizedQuery = TextNormalizer.normalize(rawQuery);
-    final phoneticQuery = TextNormalizer.toPhoneticCanonical(normalizedQuery);
     final rawTokens = normalizedQuery.split(RegExp(r'\s+'));
     final queryTokens = rawTokens
         .where((t) => !_stopWords.contains(t) && !RegExp(r'^\d+(\.\d+)?$').hasMatch(t))
@@ -85,7 +84,6 @@ class ProductMatcher {
         if (targetName.isEmpty) continue;
 
         final normalizedTarget = TextNormalizer.normalize(targetName);
-        final phoneticTarget = TextNormalizer.toPhoneticCanonical(normalizedTarget);
         final targetTokens = normalizedTarget.split(RegExp(r'\s+'));
 
         double score = 0.0;

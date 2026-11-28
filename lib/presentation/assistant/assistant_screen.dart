@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../domain/voice/voice.dart';
+import 'settings/assistant_settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/large_mic_button.dart';
 import 'widgets/suggestion_chips_bar.dart';
@@ -103,9 +104,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             onSelected: (val) {
               if (val == 'clear') {
                 notifier.clearChat();
+              } else if (val == 'settings') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AssistantSettingsScreen()),
+                );
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.settings_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('AI Settings'),
+                  ],
+                ),
+              ),
               const PopupMenuItem(
                 value: 'clear',
                 child: Row(
@@ -345,7 +360,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           (state.status == AssistantStatus.listening ? 1 : 0),
       itemBuilder: (context, index) {
         if (index < state.messages.length) {
-          return ChatBubble(message: state.messages[index]);
+          return ChatBubble(
+            message: state.messages[index],
+            onActionPressed: (actionText) {
+              notifier.processUserQuery(actionText);
+              _scrollToBottom();
+            },
+          );
         }
 
         // Live listening transcript bubble

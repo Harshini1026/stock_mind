@@ -14,17 +14,66 @@ enum MessageRole {
   assistant,
 }
 
+enum ReplyKind {
+  info,
+  confirmation,
+  success,
+  clarification,
+  error,
+}
+
+class AssistantActionButton {
+  final String label;
+  final String actionText;
+  final bool isPrimary;
+  final bool isDestructive;
+
+  const AssistantActionButton({
+    required this.label,
+    required this.actionText,
+    this.isPrimary = false,
+    this.isDestructive = false,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AssistantActionButton &&
+          runtimeType == other.runtimeType &&
+          label == other.label &&
+          actionText == other.actionText &&
+          isPrimary == other.isPrimary &&
+          isDestructive == other.isDestructive;
+
+  @override
+  int get hashCode =>
+      label.hashCode ^
+      actionText.hashCode ^
+      isPrimary.hashCode ^
+      isDestructive.hashCode;
+}
+
 class ChatMessage {
   final String id;
   final MessageRole role;
   final String text;
   final DateTime createdAt;
+  final ReplyKind? kind;
+  final List<AssistantActionButton> actionButtons;
+  final dynamic parseTrace; // ParseResult or GeminiTrace
+  final bool isAiGenerated;
+  final String? aiBadgeText;
 
   const ChatMessage({
     required this.id,
     required this.role,
     required this.text,
     required this.createdAt,
+    this.kind,
+    this.actionButtons = const [],
+    this.parseTrace,
+    this.isAiGenerated = false,
+    this.aiBadgeText,
   });
 
   @override
@@ -44,11 +93,21 @@ class AssistantReply {
   final String text;
   final String spokenText;
   final List<String> suggestedChips;
+  final ReplyKind kind;
+  final List<AssistantActionButton> actionButtons;
+  final dynamic parseTrace;
+  final bool isAiGenerated;
+  final String? aiBadgeText;
 
   AssistantReply({
     required this.text,
     String? spokenText,
     this.suggestedChips = const [],
+    this.kind = ReplyKind.info,
+    this.actionButtons = const [],
+    this.parseTrace,
+    this.isAiGenerated = false,
+    this.aiBadgeText,
   }) : spokenText = spokenText ?? text;
 }
 
@@ -81,6 +140,7 @@ class AssistantState {
   final String? localeWarning;
   final String? ttsWarning;
   final List<String> suggestedChips;
+  final bool autoListenAfterQuestions;
   final String? lastSpokenReply;
 
   const AssistantState({
@@ -100,6 +160,7 @@ class AssistantState {
       'Enna products order pannanum?',
       '10 sugar packets sell aayiduchu',
     ],
+    this.autoListenAfterQuestions = true,
     this.lastSpokenReply,
   });
 
@@ -118,6 +179,7 @@ class AssistantState {
     String? ttsWarning,
     bool clearTtsWarning = false,
     List<String>? suggestedChips,
+    bool? autoListenAfterQuestions,
     String? lastSpokenReply,
   }) {
     return AssistantState(
@@ -132,6 +194,7 @@ class AssistantState {
       localeWarning: clearLocaleWarning ? null : (localeWarning ?? this.localeWarning),
       ttsWarning: clearTtsWarning ? null : (ttsWarning ?? this.ttsWarning),
       suggestedChips: suggestedChips ?? this.suggestedChips,
+      autoListenAfterQuestions: autoListenAfterQuestions ?? this.autoListenAfterQuestions,
       lastSpokenReply: lastSpokenReply ?? this.lastSpokenReply,
     );
   }
