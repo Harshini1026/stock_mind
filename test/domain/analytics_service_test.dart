@@ -273,6 +273,8 @@ void main() {
       expect(report.estimatedProfit, equals(200.0));
       expect(report.explanation, contains('November 2026'));
       expect(report.explanation, contains('Laabam'));
+      expect(report.expenseBreakdown.length, equals(1));
+      expect(report.expenseBreakdown.first.category, equals('Rent'));
     });
 
     test('dailyReport includes products sold, expense share and low stock count', () {
@@ -302,6 +304,7 @@ void main() {
       expect(report.estimatedProfit, equals(50.0)); // 460 - 400 - 10 = 50
       expect(report.productsSold.length, equals(1));
       expect(report.productsSold.first.quantitySold, equals(10.0));
+      expect(report.billsCount, equals(1));
     });
 
     test('topGrowthProducts ranks products by forecast and positive trend', () {

@@ -93,6 +93,7 @@ class MonthlyReportResult {
   final double estimatedProfit;
   final List<BestSellerItem> topProducts;
   final String explanation;
+  final List<ExpenseCategorySummary> expenseBreakdown;
 
   const MonthlyReportResult({
     required this.year,
@@ -103,6 +104,7 @@ class MonthlyReportResult {
     required this.estimatedProfit,
     required this.topProducts,
     required this.explanation,
+    this.expenseBreakdown = const [],
   });
 }
 
@@ -134,6 +136,7 @@ class DailyReportResult {
   final List<Product> lowStockAlerts;
   final List<Product> expiringAlerts;
   final String explanation;
+  final int billsCount;
 
   const DailyReportResult({
     required this.date,
@@ -145,6 +148,7 @@ class DailyReportResult {
     required this.lowStockAlerts,
     required this.expiringAlerts,
     required this.explanation,
+    this.billsCount = 0,
   });
 }
 

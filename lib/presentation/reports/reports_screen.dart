@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../orders/orders_tab_view.dart';
+import 'reports_tab_view.dart';
 
 enum ReportsTabSelection {
   orders,
@@ -63,61 +64,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
       body: _currentTab == ReportsTabSelection.orders
           ? const OrdersTabView()
-          : const _ReportsPlaceholderView(),
-    );
-  }
-}
-
-class _ReportsPlaceholderView extends StatelessWidget {
-  const _ReportsPlaceholderView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.border),
-          ),
-          elevation: 0,
-          color: Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(32.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(
-                    Icons.bar_chart_rounded,
-                    size: 40,
-                    color: AppColors.primaryDark,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Sales & Profit Reports',
-                  style: AppTextStyles.headlineMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Monthly P&L, category expense breakdown, and CSV export coming in Phase 7.',
-                  style: AppTextStyles.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+          : const ReportsTabView(),
     );
   }
 }

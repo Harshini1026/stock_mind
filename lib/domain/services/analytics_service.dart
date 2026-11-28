@@ -351,6 +351,8 @@ class AnalyticsService {
         'COGS ${CurrencyFormatter.format(cogs)}, Expenses ${CurrencyFormatter.format(expensesTotal)}. '
         'Estimated Profit: ${CurrencyFormatter.format(estimatedProfit)} ($profitStatus).';
 
+    final breakdown = expenseSummary(monthExpenses);
+
     return MonthlyReportResult(
       year: year,
       month: month,
@@ -360,6 +362,7 @@ class AnalyticsService {
       estimatedProfit: estimatedProfit,
       topProducts: topProducts,
       explanation: explanation,
+      expenseBreakdown: breakdown,
     );
   }
 
@@ -438,6 +441,7 @@ class AnalyticsService {
       lowStockAlerts: lowStockAlerts,
       expiringAlerts: expiringAlerts,
       explanation: explanation,
+      billsCount: daySales.length,
     );
   }
 

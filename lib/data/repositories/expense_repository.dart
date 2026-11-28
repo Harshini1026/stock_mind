@@ -14,6 +14,10 @@ class ExpenseRepository {
     return _db.into(_db.expenses).insert(expense);
   }
 
+  Future<int> deleteExpense(int id) {
+    return (_db.delete(_db.expenses)..where((tbl) => tbl.id.equals(id))).go();
+  }
+
   Future<int> getExpensesCount() async {
     final countExp = _db.expenses.id.count();
     final query = _db.selectOnly(_db.expenses)..addColumns([countExp]);
