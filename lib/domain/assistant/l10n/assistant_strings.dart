@@ -404,13 +404,13 @@ class AssistantStrings {
       );
 
   static LocalizedText discountUnsafe(String product, int maxSafeDiscount, int currentPrice, int minPrice) => LocalizedText(
-        en: '$product margin is too low. Max safe discount is $maxSafeDiscount% (min price ₹$minPrice).',
-        ta: '$product லாப வரம்பு மிக குறைவு. அதிகபட்ச தள்ளுபடி $maxSafeDiscount% (குறைந்தபட்ச விலை ₹$minPrice).',
-        tanglish: '$product margin romba kammi. Max $maxSafeDiscount% discount dhaan safe (min price ₹$minPrice).',
+        en: '$product margin is too low. Max safe discount is $maxSafeDiscount% (current ₹$currentPrice, min price ₹$minPrice).',
+        ta: '$product லாப வரம்பு மிக குறைவு. அதிகபட்ச தள்ளுபடி $maxSafeDiscount% (தற்போதைய ₹$currentPrice, குறைந்தபட்ச விலை ₹$minPrice).',
+        tanglish: '$product margin romba kammi. Max $maxSafeDiscount% discount dhaan safe (current ₹$currentPrice, min price ₹$minPrice).',
       );
 
   static LocalizedText demandForecast(String product, int forecastUnits, String unit, int trendPercent) => LocalizedText(
-        en: '$product: Estimated $forecastUnits $unit needed over the next 7 days. Demand trend: $trendPercent%.',
+        en: '$product: In the next 7 days, approx $forecastUnits $unit needed. Demand trend: $trendPercent%.',
         ta: '$product: அடுத்த 7 நாட்களில் சுமார் $forecastUnits $unit தேவைப்படும். தேவை போக்கு: $trendPercent%.',
         tanglish: '$product: Next 7 days-la approx $forecastUnits $unit theva padum. Demand trend: $trendPercent%.',
       );
@@ -464,7 +464,7 @@ class AssistantStrings {
       );
 
   static LocalizedText bestSellersExplanation(int count, int days) => LocalizedText(
-        en: 'Top $count best selling products over the last $days days.',
+        en: 'In the last $days days, top $count best selling products.',
         ta: 'கடந்த $days நாட்களில் அதிகம் விற்பனையான $count சிறந்த பொருட்கள்.',
         tanglish: 'Kadandha $days days-la top $count best selling products.',
       );

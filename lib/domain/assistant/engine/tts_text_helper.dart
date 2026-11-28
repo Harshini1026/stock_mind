@@ -44,14 +44,17 @@ class TtsTextHelper {
     // 4. Common units and symbols for TTS
     if (isEnglish) {
       res = res.replaceAll(RegExp(r'\bkg\b', caseSensitive: false), 'kilo');
-      res = res.replaceAll(RegExp(r'\bpkts?\b', caseSensitive: false), 'packet');
+      res = res.replaceAll(RegExp(r'\b(pkts?|packets)\b', caseSensitive: false), 'packet');
       res = res.replaceAll(RegExp(r'\bltr\b', caseSensitive: false), 'litre');
     }
 
     // 5. Remove UI markdown formatting and symbols (e.g. **, _, #, bullets, quotes)
     res = res.replaceAll(RegExp(r'[*_#•\-"`~]'), ' ');
 
-    // 6. Collapse multiple spaces
+    // 6. Fix space before punctuation
+    res = res.replaceAllMapped(RegExp(r'\s+([:,!?])'), (m) => m.group(1)!);
+
+    // 7. Collapse multiple spaces
     res = res.replaceAll(RegExp(r'\s+'), ' ').trim();
 
     return res;

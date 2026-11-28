@@ -236,4 +236,65 @@ void main() {
       expect(reply.text, contains('Puriyala'));
     });
   });
+
+  group('Multilingual Trilingual Queries Tests', () {
+    test('same query produces same kind and data in all three languages', () async {
+      final replyEn = await engine.handle('today sales', language: AppLanguage.english);
+      final replyTa = await engine.handle('today sales', language: AppLanguage.tamil);
+      final replyTanglish = await engine.handle('today sales', language: AppLanguage.tanglish);
+
+      expect(replyEn.kind, equals(ReplyKind.info));
+      expect(replyTa.kind, equals(ReplyKind.info));
+      expect(replyTanglish.kind, equals(ReplyKind.info));
+
+      // English text contains English words
+      expect(replyEn.text, contains("Today's sales"));
+      expect(replyEn.text.contains(RegExp(r'[\u0B80-\u0BFF]')), isFalse);
+
+      // Tamil text contains Tamil script
+      expect(replyTa.text, contains('விற்பனை'));
+      expect(replyTa.text.contains(RegExp(r'[\u0B80-\u0BFF]')), isTrue);
+
+      // Tanglish text contains Tanglish words and no Tamil script
+      expect(replyTanglish.text, contains('Innaiku sales'));
+      expect(replyTanglish.text.contains(RegExp(r'[\u0B80-\u0BFF]')), isFalse);
+
+      // Numbers are identical across all three
+      final enNums = RegExp(r'\d+').allMatches(replyEn.text).map((m) => m.group(0)).toList();
+      final taNums = RegExp(r'\d+').allMatches(replyTa.text).map((m) => m.group(0)).toList();
+      final tanglishNums = RegExp(r'\d+').allMatches(replyTanglish.text).map((m) => m.group(0)).toList();
+
+      expect(taNums, equals(enNums));
+      expect(tanglishNums, equals(enNums));
+    });
+
+    test('action confirmation produces localized buttons and prompts across languages', () async {
+      // 1. English confirmation
+      final confirmEn = await engine.handle('10 sugar sold', language: AppLanguage.english);
+      expect(confirmEn.kind, equals(ReplyKind.confirmation));
+      expect(confirmEn.actionButtons.first.label, equals('Yes'));
+      expect(confirmEn.text, contains('Record sale of 10'));
+
+      // Cancel it
+      await engine.handle('cancel', language: AppLanguage.english);
+
+      // 2. Tamil confirmation
+      final confirmTa = await engine.handle('10 sugar sold', language: AppLanguage.tamil);
+      expect(confirmTa.kind, equals(ReplyKind.confirmation));
+      expect(confirmTa.actionButtons.first.label, equals('ஆம்'));
+      expect(confirmTa.text, contains('விற்பனை பதிவு செய்யவா?'));
+
+      // Cancel it
+      await engine.handle('cancel', language: AppLanguage.tamil);
+
+      // 3. Tanglish confirmation
+      final confirmTanglish = await engine.handle('10 sugar sold', language: AppLanguage.tanglish);
+      expect(confirmTanglish.kind, equals(ReplyKind.confirmation));
+      expect(confirmTanglish.actionButtons.first.label, equals('Aama'));
+      expect(confirmTanglish.text, contains('sale record pannava?'));
+
+      // Cancel it
+      await engine.handle('cancel', language: AppLanguage.tanglish);
+    });
+  });
 }
