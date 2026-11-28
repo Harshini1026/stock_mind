@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../data/database/database_seeder.dart';
+import '../../data/repositories/providers.dart';
 import '../../domain/assistant/nlp/multi_item_parser.dart';
 import '../../domain/voice/voice.dart';
 import '../billing/billing_screen.dart';
@@ -122,7 +124,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             onPressed: notifier.toggleMute,
           ),
-          // Clear chat menu
+          // More options menu
           PopupMenuButton<String>(
             tooltip: 'More options',
             icon: const Icon(Icons.more_vert_rounded),
@@ -133,6 +135,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AssistantSettingsScreen()),
                 );
+              } else if (val == 'reload_today') {
+                _confirmReloadToday();
+              } else if (val == 'reset_demo') {
+                _confirmResetDemo();
               }
             },
             itemBuilder: (context) => [
@@ -153,6 +159,27 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     Icon(Icons.delete_outline_rounded, size: 20),
                     SizedBox(width: 8),
                     Text('Clear Chat'),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'reload_today',
+                child: Row(
+                  children: [
+                    Icon(Icons.refresh_rounded, size: 20, color: AppColors.primaryGreen),
+                    SizedBox(width: 8),
+                    Text("Reload Today's Sales"),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'reset_demo',
+                child: Row(
+                  children: [
+                    Icon(Icons.restore_rounded, size: 20, color: AppColors.alertRed),
+                    SizedBox(width: 8),
+                    Text('Reset Demo Data'),
                   ],
                 ),
               ),
@@ -531,5 +558,78 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmResetDemo() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Demo Data?'),
+        content: const Text(
+          'This will drop all current shop data and restore the original 15 seeded products, 30-day sales history, and expenses for a clean demo repeat.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.alertRed),
+            child: const Text('Reset Demo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final db = ref.read(appDatabaseProvider);
+      await DatabaseSeeder(db).resetDatabase();
+      ref.read(assistantNotifierProvider.notifier).clearChat();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Demo data reset to original seed successfully.'),
+          backgroundColor: AppColors.primaryGreen,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmReloadToday() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Reload Today's Sales?"),
+        content: const Text(
+          "This will regenerate today's sales transactions to ensure today's sales are non-zero and slightly higher than yesterday.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            child: const Text('Reload'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final db = ref.read(appDatabaseProvider);
+      await DatabaseSeeder(db).reloadTodaySales();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Today's sales reloaded successfully."),
+          backgroundColor: AppColors.primaryGreen,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 }

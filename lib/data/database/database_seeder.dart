@@ -462,6 +462,168 @@ class DatabaseSeeder {
       }
     });
   }
+
+  /// Completely wipes the database and re-seeds deterministic data.
+  Future<void> resetDatabase() async {
+    await db.transaction(() async {
+      await db.delete(db.stockMovements).go();
+      await db.delete(db.saleItems).go();
+      await db.delete(db.sales).go();
+      await db.delete(db.purchaseDraftItems).go();
+      await db.delete(db.purchaseDrafts).go();
+      await db.delete(db.expenses).go();
+      await db.delete(db.products).go();
+    });
+    await seedDeterministic();
+  }
+
+  /// Reloads today's sales to ensure today's sales are non-zero and slightly higher than yesterday.
+  Future<void> reloadTodaySales() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final yesterday = today.subtract(const Duration(days: 1));
+
+    await db.transaction(() async {
+      // Find today's sales
+      final todaySales = await (db.select(db.sales)
+            ..where((s) => s.createdAt.isBiggerOrEqualValue(today) & s.createdAt.isSmallerThanValue(tomorrow)))
+          .get();
+      final todaySaleIds = {for (final s in todaySales) s.id};
+
+      if (todaySaleIds.isNotEmpty) {
+        await (db.delete(db.saleItems)..where((item) => item.saleId.isIn(todaySaleIds))).go();
+        await (db.delete(db.stockMovements)..where((sm) => sm.createdAt.isBiggerOrEqualValue(today) & sm.createdAt.isSmallerThanValue(tomorrow))).go();
+        await (db.delete(db.sales)..where((s) => s.id.isIn(todaySaleIds))).go();
+      }
+
+      // Calculate yesterday sales total
+      final yesterdaySales = await (db.select(db.sales)
+            ..where((s) => s.createdAt.isBiggerOrEqualValue(yesterday) & s.createdAt.isSmallerThanValue(today)))
+          .get();
+      final yesterdayTotal = yesterdaySales.fold<double>(0.0, (acc, s) => acc + s.totalAmount);
+
+      final random = Random(42);
+      final products = await db.select(db.products).get();
+      if (products.isEmpty) return;
+
+      final oilProduct = products.firstWhere(
+        (p) => p.name.contains('Sunflower Oil'),
+        orElse: () => products.first,
+      );
+      final regularProducts = products.where((p) => p.id != oilProduct.id).toList();
+
+      final baseTransactionCount = 8;
+      double currentDaySalesSum = 0.0;
+
+      for (int t = 0; t < baseTransactionCount; t++) {
+        final hour = 8 + (t * (13 / baseTransactionCount)).floor() + random.nextInt(2);
+        final minute = random.nextInt(60);
+        final saleTimestamp = DateTime(
+          today.year,
+          today.month,
+          today.day,
+          hour.clamp(8, 21),
+          minute,
+        );
+
+        final itemsCount = 1 + random.nextInt(2);
+        final selectedProducts = <Product>[];
+        if (random.nextDouble() < 0.6) {
+          selectedProducts.add(oilProduct);
+        }
+        while (selectedProducts.length < itemsCount) {
+          final pick = regularProducts[random.nextInt(regularProducts.length)];
+          if (!selectedProducts.contains(pick)) {
+            selectedProducts.add(pick);
+          }
+        }
+
+        final saleItems = <_SaleItemData>[];
+        double saleTotal = 0.0;
+
+        for (final product in selectedProducts) {
+          final qty = (1 + random.nextInt(3)).toDouble();
+          final lineTotal = qty * product.sellingPrice;
+          saleTotal += lineTotal;
+          saleItems.add(_SaleItemData(
+            productId: product.id,
+            quantity: qty,
+            unitPrice: product.sellingPrice,
+            unitCost: product.costPrice,
+          ));
+        }
+
+        currentDaySalesSum += saleTotal;
+
+        final saleId = await db.into(db.sales).insert(
+              SalesCompanion.insert(
+                createdAt: saleTimestamp,
+                totalAmount: saleTotal,
+                source: random.nextDouble() < 0.35 ? 'voice' : 'manual',
+              ),
+            );
+
+        for (final item in saleItems) {
+          await db.into(db.saleItems).insert(
+                SaleItemsCompanion.insert(
+                  saleId: saleId,
+                  productId: item.productId,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                  unitCost: item.unitCost,
+                ),
+              );
+          await db.into(db.stockMovements).insert(
+                StockMovementsCompanion.insert(
+                  productId: item.productId,
+                  type: 'sale',
+                  quantityChange: -item.quantity,
+                  stockAfter: 10.0,
+                  note: Value('Sale invoice #$saleId'),
+                  createdAt: saleTimestamp,
+                ),
+              );
+        }
+      }
+
+      // Boost if needed so today > yesterday
+      if (currentDaySalesSum <= yesterdayTotal || currentDaySalesSum == 0) {
+        final differenceNeeded = (yesterdayTotal - currentDaySalesSum) + 120.0;
+        final boostProduct = regularProducts.isNotEmpty ? regularProducts[random.nextInt(regularProducts.length)] : products.first;
+        final boostQty = (differenceNeeded / boostProduct.sellingPrice).ceilToDouble();
+        final boostTotal = boostQty * boostProduct.sellingPrice;
+
+        final extraSaleTime = DateTime(today.year, today.month, today.day, 19, 0);
+        final extraSaleId = await db.into(db.sales).insert(
+              SalesCompanion.insert(
+                createdAt: extraSaleTime,
+                totalAmount: boostTotal,
+                source: 'manual',
+              ),
+            );
+        await db.into(db.saleItems).insert(
+              SaleItemsCompanion.insert(
+                saleId: extraSaleId,
+                productId: boostProduct.id,
+                quantity: boostQty,
+                unitPrice: boostProduct.sellingPrice,
+                unitCost: boostProduct.costPrice,
+              ),
+            );
+        await db.into(db.stockMovements).insert(
+              StockMovementsCompanion.insert(
+                productId: boostProduct.id,
+                type: 'sale',
+                quantityChange: -boostQty,
+                stockAfter: 10.0,
+                note: Value('Sale invoice #$extraSaleId boost'),
+                createdAt: extraSaleTime,
+              ),
+            );
+      }
+    });
+  }
 }
 
 class _SaleItemData {

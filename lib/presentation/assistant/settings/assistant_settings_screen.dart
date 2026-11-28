@@ -5,6 +5,8 @@ import '../../../core/ai_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/ai/gemini_models.dart';
 import '../../../data/ai/gemini_providers.dart';
+import '../../../data/database/database_seeder.dart';
+import '../../../data/repositories/providers.dart';
 import '../../../domain/voice/voice_providers.dart';
 
 class AssistantSettingsScreen extends ConsumerStatefulWidget {
@@ -374,8 +376,145 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
               ),
             ),
           ),
+          const SizedBox(height: 16),
+
+          // 5. Demo Data Management Card
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            color: Colors.white,
+            elevation: 1,
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.dataset_rounded, color: AppColors.primaryGreen, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'Demo Data Management',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Reset to the original deterministic 15 products and 30-day history for judge evaluation, or reload today\'s sales.',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: const Text("Reload Today's"),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primaryGreen,
+                            side: const BorderSide(color: AppColors.primaryGreen),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: _handleReloadToday,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.restore_rounded, size: 16),
+                          label: const Text('Reset Demo'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.alertRed,
+                            side: const BorderSide(color: AppColors.alertRed),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: _handleResetDemo,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
+  }
+
+  Future<void> _handleResetDemo() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Demo Data?'),
+        content: const Text(
+          'This will drop all current data and restore the original deterministic 15 seeded grocery products, 30-day sales history, and operating expenses.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.alertRed),
+            child: const Text('Reset Demo'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final db = ref.read(appDatabaseProvider);
+      await DatabaseSeeder(db).resetDatabase();
+      ref.read(assistantNotifierProvider.notifier).clearChat();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Demo data reset to original seed successfully.'),
+          backgroundColor: AppColors.primaryGreen,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleReloadToday() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Reload Today's Sales?"),
+        content: const Text(
+          "This will re-generate today's transactions to ensure sales are non-zero and slightly higher than yesterday.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            child: const Text('Reload'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final db = ref.read(appDatabaseProvider);
+      await DatabaseSeeder(db).reloadTodaySales();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Today's sales reloaded successfully."),
+          backgroundColor: AppColors.primaryGreen,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 }
