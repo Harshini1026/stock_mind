@@ -7,11 +7,7 @@ class ChatBubble extends StatefulWidget {
   final ChatMessage message;
   final void Function(String actionText)? onActionPressed;
 
-  const ChatBubble({
-    super.key,
-    required this.message,
-    this.onActionPressed,
-  });
+  const ChatBubble({super.key, required this.message, this.onActionPressed});
 
   @override
   State<ChatBubble> createState() => _ChatBubbleState();
@@ -48,13 +44,12 @@ class _ChatBubbleState extends State<ChatBubble> {
                   color: AppColors.primaryLight.withValues(alpha: 0.3),
                   width: 1,
                 ),
-          boxShadow: [
-            BoxValues.subtleShadow,
-          ],
+          boxShadow: [BoxValues.subtleShadow],
         ),
         child: Column(
-          crossAxisAlignment:
-              isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isUser
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             // Header with Role & AI/Offline badge
             Row(
@@ -77,7 +72,10 @@ class _ChatBubbleState extends State<ChatBubble> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: message.isAiGenerated
                           ? AppColors.primaryGreen.withValues(alpha: 0.15)
@@ -85,11 +83,14 @@ class _ChatBubbleState extends State<ChatBubble> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      message.aiBadgeText ?? (message.isAiGenerated ? '✨ AI' : 'Offline mode'),
+                      message.aiBadgeText ??
+                          (message.isAiGenerated ? '✨ AI' : 'Offline mode'),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: message.isAiGenerated ? AppColors.primaryDark : AppColors.textMuted,
+                        color: message.isAiGenerated
+                            ? AppColors.primaryDark
+                            : AppColors.textMuted,
                       ),
                     ),
                   ),
@@ -129,10 +130,14 @@ class _ChatBubbleState extends State<ChatBubble> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: btn.isDestructive
                           ? Colors.red.shade50
-                          : (btn.isPrimary ? AppColors.primaryGreen : Colors.white),
+                          : (btn.isPrimary
+                                ? AppColors.primaryGreen
+                                : Colors.white),
                       foregroundColor: btn.isDestructive
                           ? Colors.red.shade800
-                          : (btn.isPrimary ? Colors.white : AppColors.primaryDark),
+                          : (btn.isPrimary
+                                ? Colors.white
+                                : AppColors.primaryDark),
                       elevation: 0,
                       side: BorderSide(
                         color: btn.isDestructive
@@ -140,16 +145,23 @@ class _ChatBubbleState extends State<ChatBubble> {
                             : AppColors.primaryGreen,
                         width: 1,
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       minimumSize: const Size(48, 36),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () => widget.onActionPressed?.call(btn.actionText),
+                    onPressed: () =>
+                        widget.onActionPressed?.call(btn.actionText),
                     child: Text(
                       btn.label,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -168,14 +180,20 @@ class _ChatBubbleState extends State<ChatBubble> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _showTrace ? Icons.expand_less_rounded : Icons.code_rounded,
+                        _showTrace
+                            ? Icons.expand_less_rounded
+                            : Icons.code_rounded,
                         size: 13,
                         color: AppColors.primaryDark,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _showTrace ? 'Hide Parse Trace' : 'Parse Trace',
-                        style: const TextStyle(fontSize: 10, color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -189,7 +207,9 @@ class _ChatBubbleState extends State<ChatBubble> {
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.black.withValues(alpha: 0.1)),
+                    border: Border.all(
+                      color: Colors.black.withValues(alpha: 0.1),
+                    ),
                   ),
                   child: Text(
                     message.parseTrace.toString(),

@@ -15,7 +15,8 @@ class ProductMatchCandidate {
   });
 
   @override
-  String toString() => '${product.name} (matched "$matchedNameOrAlias", score ${score.toStringAsFixed(2)})';
+  String toString() =>
+      '${product.name} (matched "$matchedNameOrAlias", score ${score.toStringAsFixed(2)})';
 }
 
 class ProductMatchResult {
@@ -38,19 +39,110 @@ class ProductMatcher {
   const ProductMatcher(this._products);
 
   static const Set<String> _stopWords = {
-    'sell', 'sold', 'vitten', 'vithachu', 'vithuten', 'sale', 'sales', 'bill',
-    'add', 'vandhuchu', 'vanginen', 'serthu', 'stock', 'update', 'set', 'reset',
-    'packet', 'packets', 'pkt', 'kg', 'kilo', 'litre', 'piece', 'nos',
-    'evlo', 'irukku', 'enna', 'innaiku', 'today', 'price', 'rate',
-    'only', 'please', 'ready', 'podu', 'aakku', 'maathu',
-    'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-    'weather', 'song', 'cricket', 'news', 'time', 'joke', 'hello', 'hi', 'vanakkam',
-    'how', 'what', 'is', 'it', 'to', 'the', 'a', 'an', 'of', 'for', 'buy', 'from',
-    'supplier', 'tell', 'me', 'which', 'item', 'items', 'product', 'products',
-    'collection', 'report', 'tips', 'margin', 'laabam', 'profit', 'fast', 'moving',
-    'slow', 'dead', 'shortage', 'soon', 'best', 'seller', 'top', 'suggestions',
-    'draft', 'order', 'purchase', 'powder', 'thool',
-    'who', 'prime', 'minister', 'date', 'release', 'cinema', 'chennai',
+    'sell',
+    'sold',
+    'vitten',
+    'vithachu',
+    'vithuten',
+    'sale',
+    'sales',
+    'bill',
+    'add',
+    'vandhuchu',
+    'vanginen',
+    'serthu',
+    'stock',
+    'update',
+    'set',
+    'reset',
+    'packet',
+    'packets',
+    'pkt',
+    'kg',
+    'kilo',
+    'litre',
+    'piece',
+    'nos',
+    'evlo',
+    'irukku',
+    'enna',
+    'innaiku',
+    'today',
+    'price',
+    'rate',
+    'only',
+    'please',
+    'ready',
+    'podu',
+    'aakku',
+    'maathu',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'weather',
+    'song',
+    'cricket',
+    'news',
+    'time',
+    'joke',
+    'hello',
+    'hi',
+    'vanakkam',
+    'how',
+    'what',
+    'is',
+    'it',
+    'to',
+    'the',
+    'a',
+    'an',
+    'of',
+    'for',
+    'buy',
+    'from',
+    'supplier',
+    'tell',
+    'me',
+    'which',
+    'item',
+    'items',
+    'product',
+    'products',
+    'collection',
+    'report',
+    'tips',
+    'margin',
+    'laabam',
+    'profit',
+    'fast',
+    'moving',
+    'slow',
+    'dead',
+    'shortage',
+    'soon',
+    'best',
+    'seller',
+    'top',
+    'suggestions',
+    'draft',
+    'order',
+    'purchase',
+    'powder',
+    'thool',
+    'who',
+    'prime',
+    'minister',
+    'date',
+    'release',
+    'cinema',
+    'chennai',
   };
 
   /// Matches query against product names and aliases.
@@ -62,7 +154,10 @@ class ProductMatcher {
     final normalizedQuery = TextNormalizer.normalize(rawQuery);
     final rawTokens = normalizedQuery.split(RegExp(r'\s+'));
     final queryTokens = rawTokens
-        .where((t) => !_stopWords.contains(t) && !RegExp(r'^\d+(\.\d+)?$').hasMatch(t))
+        .where(
+          (t) =>
+              !_stopWords.contains(t) && !RegExp(r'^\d+(\.\d+)?$').hasMatch(t),
+        )
         .toList();
 
     if (queryTokens.isEmpty) {
@@ -89,12 +184,15 @@ class ProductMatcher {
         double score = 0.0;
 
         // Exact token match in query tokens (e.g. "sakkarai" in ["10", "sakkarai", "vitten"])
-        if (queryTokens.contains(normalizedTarget) || rawTokens.contains(normalizedTarget)) {
+        if (queryTokens.contains(normalizedTarget) ||
+            rawTokens.contains(normalizedTarget)) {
           score = 1.0;
         } else if (normalizedQuery == normalizedTarget) {
           score = 1.0;
         } else {
-          final matchedCount = targetTokens.where((t) => queryTokens.contains(t)).length;
+          final matchedCount = targetTokens
+              .where((t) => queryTokens.contains(t))
+              .length;
           if (matchedCount > 0) {
             // Fraction of target matched
             final ratio = matchedCount / targetTokens.length;
@@ -134,11 +232,13 @@ class ProductMatcher {
 
       // Keep candidates above minimum threshold
       if (maxProductScore >= 0.78) {
-        candidateList.add(ProductMatchCandidate(
-          product: product,
-          matchedNameOrAlias: bestMatchedStr,
-          score: maxProductScore,
-        ));
+        candidateList.add(
+          ProductMatchCandidate(
+            product: product,
+            matchedNameOrAlias: bestMatchedStr,
+            score: maxProductScore,
+          ),
+        );
       }
     }
 

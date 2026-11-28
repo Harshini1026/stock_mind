@@ -10,7 +10,8 @@ import 'intent_models.dart';
 class IntentParser {
   final ProductMatcher _productMatcher;
 
-  IntentParser(List<Product> products) : _productMatcher = ProductMatcher(products);
+  IntentParser(List<Product> products)
+    : _productMatcher = ProductMatcher(products);
 
   /// Parses raw speech transcript into structured ParseResult with intent and entities.
   ParseResult parse(String rawTranscript) {
@@ -186,15 +187,26 @@ class IntentParser {
     if (tokens.isEmpty) return 0.0;
 
     if (norm == 'cancel' || norm == 'stop' || norm == 'abort') return 0.0;
-    if (norm.startsWith('dont') || tokens.contains('dont')) return isYes ? 0.0 : 0.98;
+    if (norm.startsWith('dont') || tokens.contains('dont'))
+      return isYes ? 0.0 : 0.98;
 
     final yesWords = {
-      'aama', 'aam', 'sari', 'seri', 'confirm', 'yes', 'okay', 'ok',
-      'podu', 'correct', 'kandippa', 'done', 'aamaa', 'right'
+      'aama',
+      'aam',
+      'sari',
+      'seri',
+      'confirm',
+      'yes',
+      'okay',
+      'ok',
+      'podu',
+      'correct',
+      'kandippa',
+      'done',
+      'aamaa',
+      'right',
     };
-    final noWords = {
-      'illa', 'illai', 'venaam', 'vendam', 'no', 'dont', 'not'
-    };
+    final noWords = {'illa', 'illai', 'venaam', 'vendam', 'no', 'dont', 'not'};
 
     final targetWords = isYes ? yesWords : noWords;
 
@@ -202,7 +214,8 @@ class IntentParser {
     if (tokens.length == 1) {
       if (targetWords.contains(tokens.first)) return 1.0;
       for (final w in targetWords) {
-        if (FuzzyMatcher.compositeSimilarity(tokens.first, w) >= 0.85) return 0.90;
+        if (FuzzyMatcher.compositeSimilarity(tokens.first, w) >= 0.85)
+          return 0.90;
       }
     }
 
@@ -219,8 +232,15 @@ class IntentParser {
   }
 
   double _scoreCancel(String norm, List<String> tokens) {
-    if (norm == 'cancel' || norm == 'stop' || norm == 'mudichu' || norm == 'abort') return 1.0;
-    if (tokens.contains('cancel') || tokens.contains('abort') || tokens.contains('stop')) return 0.98;
+    if (norm == 'cancel' ||
+        norm == 'stop' ||
+        norm == 'mudichu' ||
+        norm == 'abort')
+      return 1.0;
+    if (tokens.contains('cancel') ||
+        tokens.contains('abort') ||
+        tokens.contains('stop'))
+      return 0.98;
     return 0.0;
   }
 
@@ -235,7 +255,11 @@ class IntentParser {
     return 0.0;
   }
 
-  double _scoreTodaySales(String norm, List<String> tokens, ParsedEntities entities) {
+  double _scoreTodaySales(
+    String norm,
+    List<String> tokens,
+    ParsedEntities entities,
+  ) {
     if (norm.contains('evlo sales aachu') ||
         norm.contains('today sales') ||
         norm.contains('todays sales') ||
@@ -245,9 +269,12 @@ class IntentParser {
         norm.contains('innaiku collection') ||
         norm.contains('collection evlo') ||
         norm.contains('vasool') ||
-        (norm.contains('today') && (norm.contains('sale') || norm.contains('collection'))) ||
-        (norm.contains('todays') && (norm.contains('sale') || norm.contains('collection'))) ||
-        (norm.contains('innaiku') && (norm.contains('sale') || norm.contains('collection')))) {
+        (norm.contains('today') &&
+            (norm.contains('sale') || norm.contains('collection'))) ||
+        (norm.contains('todays') &&
+            (norm.contains('sale') || norm.contains('collection'))) ||
+        (norm.contains('innaiku') &&
+            (norm.contains('sale') || norm.contains('collection')))) {
       if (entities.product == null) {
         return 0.98;
       }
@@ -268,9 +295,14 @@ class IntentParser {
         norm.contains('maasa margin')) {
       return 0.98;
     }
-    if (norm.contains('profit') || norm.contains('laabam') || norm.contains('margin')) {
+    if (norm.contains('profit') ||
+        norm.contains('laabam') ||
+        norm.contains('margin')) {
       double score = 0.70;
-      if (norm.contains('month') || norm.contains('maasam') || norm.contains('maasa')) score += 0.28;
+      if (norm.contains('month') ||
+          norm.contains('maasam') ||
+          norm.contains('maasa'))
+        score += 0.28;
       return math.min(1.0, score);
     }
     return 0.0;
@@ -287,8 +319,12 @@ class IntentParser {
         norm.contains('fast moving')) {
       return 0.98;
     }
-    if ((norm.contains('best') || norm.contains('top') || norm.contains('adhigam')) &&
-        (norm.contains('sell') || norm.contains('item') || norm.contains('product'))) {
+    if ((norm.contains('best') ||
+            norm.contains('top') ||
+            norm.contains('adhigam')) &&
+        (norm.contains('sell') ||
+            norm.contains('item') ||
+            norm.contains('product'))) {
       return 0.95;
     }
     return 0.0;
@@ -304,7 +340,9 @@ class IntentParser {
         norm.contains('dead stock')) {
       return 0.98;
     }
-    if (norm.contains('slow') || norm.contains('vikkatha') || norm.contains('pogala')) {
+    if (norm.contains('slow') ||
+        norm.contains('vikkatha') ||
+        norm.contains('pogala')) {
       return 0.90;
     }
     return 0.0;
@@ -346,7 +384,12 @@ class IntentParser {
         norm.contains('buy from supplier')) {
       return 0.98;
     }
-    if (norm.contains('order') && (norm.contains('enna') || norm.contains('what') || norm.contains('pannanum') || norm.contains('items') || norm.contains('item'))) {
+    if (norm.contains('order') &&
+        (norm.contains('enna') ||
+            norm.contains('what') ||
+            norm.contains('pannanum') ||
+            norm.contains('items') ||
+            norm.contains('item'))) {
       return 0.95;
     }
     if (norm.contains('reorder') && !norm.contains('draft')) return 0.90;
@@ -389,7 +432,10 @@ class IntentParser {
         norm.contains('daily summary')) {
       return 0.98;
     }
-    if (norm.contains('report') && (norm.contains('today') || norm.contains('innaiku') || norm.contains('daily'))) {
+    if (norm.contains('report') &&
+        (norm.contains('today') ||
+            norm.contains('innaiku') ||
+            norm.contains('daily'))) {
       return 0.95;
     }
     return 0.0;
@@ -451,7 +497,8 @@ class IntentParser {
     }
 
     double score = 0.0;
-    final hasSaleVerb = norm.contains('sell') ||
+    final hasSaleVerb =
+        norm.contains('sell') ||
         norm.contains('sold') ||
         norm.contains('vitten') ||
         norm.contains('vithachu') ||
@@ -483,12 +530,15 @@ class IntentParser {
     ParsedEntities entities,
     ProductMatchResult productMatch,
   ) {
-    if (norm.contains('laabam') || norm.contains('profit') || norm.contains('margin')) {
+    if (norm.contains('laabam') ||
+        norm.contains('profit') ||
+        norm.contains('margin')) {
       return 0.0;
     }
 
     double score = 0.0;
-    final hasAddVerb = norm.contains('add') ||
+    final hasAddVerb =
+        norm.contains('add') ||
         norm.contains('vandhuchu') ||
         norm.contains('vanthuchu') ||
         norm.contains('vandhadhu') ||
@@ -513,7 +563,8 @@ class IntentParser {
     ProductMatchResult productMatch,
   ) {
     double score = 0.0;
-    final hasUpdateVerb = norm.contains('aakku') ||
+    final hasUpdateVerb =
+        norm.contains('aakku') ||
         norm.contains('maathu') ||
         norm.contains('set') ||
         norm.contains('update') ||
@@ -522,7 +573,9 @@ class IntentParser {
     if (hasUpdateVerb && norm.contains('stock')) {
       score = 0.95;
       if (entities.product != null || productMatch.isAmbiguous) score = 0.98;
-    } else if (hasUpdateVerb && entities.product != null && entities.quantity != null) {
+    } else if (hasUpdateVerb &&
+        entities.product != null &&
+        entities.quantity != null) {
       score = 0.90;
     }
 

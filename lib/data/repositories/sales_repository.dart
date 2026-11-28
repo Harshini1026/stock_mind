@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import '../../domain/billing/cart_models.dart';
 import '../database/app_database.dart';
 
 class SalesRepository {
@@ -102,6 +103,89 @@ class SalesRepository {
           note: const Value('Voice sale recorded'),
           createdAt: DateTime.now(),
         ),
+      );
+    });
+  }
+
+  /// Atomically records a full multi-item bill sale:
+  /// 1. Validates all line items against current stock (throws StateError if insufficient).
+  /// 2. Inserts sales record with paymentMode and source.
+  /// 3. For each line: decrements product stock, inserts sale_items, inserts stock_movements.
+  /// 4. Returns BillCheckoutResult with new stocks and IDs.
+  /// If any line fails, the entire transaction rolls back.
+  Future<BillCheckoutResult> recordBillSaleAtomic({
+    required List<CartItem> items,
+    required double totalAmount,
+    required String paymentMode,
+    String source = 'manual',
+  }) {
+    return _db.transaction(() async {
+      if (items.isEmpty) {
+        throw StateError('Cannot checkout an empty bill');
+      }
+
+      // Pre-check all stock to ensure full consistency before mutation
+      for (final item in items) {
+        final p = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(item.product.id))).getSingle();
+        if (p.stock < item.quantity) {
+          throw StateError('${p.name}-la ${p.stock.toInt()} dhaan irukku');
+        }
+      }
+
+      final saleId = await _db.into(_db.sales).insert(
+        SalesCompanion.insert(
+          createdAt: DateTime.now(),
+          totalAmount: totalAmount,
+          source: source,
+          paymentMode: Value(paymentMode),
+        ),
+      );
+
+      final newStockMap = <int, double>{};
+      double totalProfit = 0.0;
+
+      for (final item in items) {
+        final p = await (_db.select(_db.products)..where((tbl) => tbl.id.equals(item.product.id))).getSingle();
+        final newStock = p.stock - item.quantity;
+        newStockMap[p.id] = newStock;
+        totalProfit += item.estimatedProfit;
+
+        // Decrement stock
+        await (_db.update(_db.products)..where((tbl) => tbl.id.equals(p.id))).write(
+          ProductsCompanion(stock: Value(newStock)),
+        );
+
+        // Record sale item
+        await _db.into(_db.saleItems).insert(
+          SaleItemsCompanion.insert(
+            saleId: saleId,
+            productId: p.id,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            unitCost: item.unitCost,
+          ),
+        );
+
+        // Record stock movement
+        await _db.into(_db.stockMovements).insert(
+          StockMovementsCompanion.insert(
+            productId: p.id,
+            type: 'sale',
+            quantityChange: -item.quantity,
+            stockAfter: newStock,
+            note: Value('Bill #$saleId ($paymentMode, $source)'),
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+
+      return BillCheckoutResult(
+        saleId: saleId,
+        items: items,
+        totalAmount: totalAmount,
+        estimatedProfit: totalProfit,
+        paymentMode: paymentMode,
+        newStockMap: newStockMap,
       );
     });
   }

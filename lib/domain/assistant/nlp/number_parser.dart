@@ -178,6 +178,18 @@ class NumberParser {
     'thonnoothi': 90.0,
   };
 
+  /// Returns true if the token is a recognizable number or number prefix.
+  static bool isNumberToken(String token) {
+    final clean = token.toLowerCase().replaceAll(RegExp(r'[^\w\u0B80-\u0BFF]'), '');
+    if (clean.isEmpty) return false;
+    if (RegExp(r'^\d+(\.\d+)?$').hasMatch(clean)) return true;
+    if (_exactWordValues.containsKey(clean)) return true;
+    for (final prefix in _tamilTensPrefixes.keys) {
+      if (clean.startsWith(prefix)) return true;
+    }
+    return false;
+  }
+
   /// Parses the primary quantity from the text, returning null if none found.
   static double? parseQuantity(String text) {
     if (text.isEmpty) return null;

@@ -6,4 +6,5 @@ class Sales extends Table {
   DateTimeColumn get createdAt => dateTime()();
   RealColumn get totalAmount => real()();
   TextColumn get source => text()(); // 'voice', 'manual'
+  TextColumn get paymentMode => text().withDefault(const Constant('Cash'))(); // 'Cash', 'UPI'
 }

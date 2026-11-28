@@ -711,8 +711,26 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _paymentModeMeta = const VerificationMeta(
+    'paymentMode',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, createdAt, totalAmount, source];
+  late final GeneratedColumn<String> paymentMode = GeneratedColumn<String>(
+    'payment_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Cash'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    totalAmount,
+    source,
+    paymentMode,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -755,6 +773,15 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     } else if (isInserting) {
       context.missing(_sourceMeta);
     }
+    if (data.containsKey('payment_mode')) {
+      context.handle(
+        _paymentModeMeta,
+        paymentMode.isAcceptableOrUnknown(
+          data['payment_mode']!,
+          _paymentModeMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -780,6 +807,10 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      paymentMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_mode'],
+      )!,
     );
   }
 
@@ -794,11 +825,13 @@ class Sale extends DataClass implements Insertable<Sale> {
   final DateTime createdAt;
   final double totalAmount;
   final String source;
+  final String paymentMode;
   const Sale({
     required this.id,
     required this.createdAt,
     required this.totalAmount,
     required this.source,
+    required this.paymentMode,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -807,6 +840,7 @@ class Sale extends DataClass implements Insertable<Sale> {
     map['created_at'] = Variable<DateTime>(createdAt);
     map['total_amount'] = Variable<double>(totalAmount);
     map['source'] = Variable<String>(source);
+    map['payment_mode'] = Variable<String>(paymentMode);
     return map;
   }
 
@@ -816,6 +850,7 @@ class Sale extends DataClass implements Insertable<Sale> {
       createdAt: Value(createdAt),
       totalAmount: Value(totalAmount),
       source: Value(source),
+      paymentMode: Value(paymentMode),
     );
   }
 
@@ -829,6 +864,7 @@ class Sale extends DataClass implements Insertable<Sale> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       totalAmount: serializer.fromJson<double>(json['totalAmount']),
       source: serializer.fromJson<String>(json['source']),
+      paymentMode: serializer.fromJson<String>(json['paymentMode']),
     );
   }
   @override
@@ -839,6 +875,7 @@ class Sale extends DataClass implements Insertable<Sale> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'totalAmount': serializer.toJson<double>(totalAmount),
       'source': serializer.toJson<String>(source),
+      'paymentMode': serializer.toJson<String>(paymentMode),
     };
   }
 
@@ -847,11 +884,13 @@ class Sale extends DataClass implements Insertable<Sale> {
     DateTime? createdAt,
     double? totalAmount,
     String? source,
+    String? paymentMode,
   }) => Sale(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
     totalAmount: totalAmount ?? this.totalAmount,
     source: source ?? this.source,
+    paymentMode: paymentMode ?? this.paymentMode,
   );
   Sale copyWithCompanion(SalesCompanion data) {
     return Sale(
@@ -861,6 +900,9 @@ class Sale extends DataClass implements Insertable<Sale> {
           ? data.totalAmount.value
           : this.totalAmount,
       source: data.source.present ? data.source.value : this.source,
+      paymentMode: data.paymentMode.present
+          ? data.paymentMode.value
+          : this.paymentMode,
     );
   }
 
@@ -870,13 +912,15 @@ class Sale extends DataClass implements Insertable<Sale> {
           ..write('id: $id, ')
           ..write('createdAt: $createdAt, ')
           ..write('totalAmount: $totalAmount, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('paymentMode: $paymentMode')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, createdAt, totalAmount, source);
+  int get hashCode =>
+      Object.hash(id, createdAt, totalAmount, source, paymentMode);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -884,7 +928,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           other.id == this.id &&
           other.createdAt == this.createdAt &&
           other.totalAmount == this.totalAmount &&
-          other.source == this.source);
+          other.source == this.source &&
+          other.paymentMode == this.paymentMode);
 }
 
 class SalesCompanion extends UpdateCompanion<Sale> {
@@ -892,17 +937,20 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   final Value<DateTime> createdAt;
   final Value<double> totalAmount;
   final Value<String> source;
+  final Value<String> paymentMode;
   const SalesCompanion({
     this.id = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.totalAmount = const Value.absent(),
     this.source = const Value.absent(),
+    this.paymentMode = const Value.absent(),
   });
   SalesCompanion.insert({
     this.id = const Value.absent(),
     required DateTime createdAt,
     required double totalAmount,
     required String source,
+    this.paymentMode = const Value.absent(),
   }) : createdAt = Value(createdAt),
        totalAmount = Value(totalAmount),
        source = Value(source);
@@ -911,12 +959,14 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Expression<DateTime>? createdAt,
     Expression<double>? totalAmount,
     Expression<String>? source,
+    Expression<String>? paymentMode,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (createdAt != null) 'created_at': createdAt,
       if (totalAmount != null) 'total_amount': totalAmount,
       if (source != null) 'source': source,
+      if (paymentMode != null) 'payment_mode': paymentMode,
     });
   }
 
@@ -925,12 +975,14 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Value<DateTime>? createdAt,
     Value<double>? totalAmount,
     Value<String>? source,
+    Value<String>? paymentMode,
   }) {
     return SalesCompanion(
       id: id ?? this.id,
       createdAt: createdAt ?? this.createdAt,
       totalAmount: totalAmount ?? this.totalAmount,
       source: source ?? this.source,
+      paymentMode: paymentMode ?? this.paymentMode,
     );
   }
 
@@ -949,6 +1001,9 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (paymentMode.present) {
+      map['payment_mode'] = Variable<String>(paymentMode.value);
+    }
     return map;
   }
 
@@ -958,7 +1013,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
           ..write('id: $id, ')
           ..write('createdAt: $createdAt, ')
           ..write('totalAmount: $totalAmount, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('paymentMode: $paymentMode')
           ..write(')'))
         .toString();
   }
@@ -3420,6 +3476,7 @@ typedef $$SalesTableCreateCompanionBuilder =
       required DateTime createdAt,
       required double totalAmount,
       required String source,
+      Value<String> paymentMode,
     });
 typedef $$SalesTableUpdateCompanionBuilder =
     SalesCompanion Function({
@@ -3427,6 +3484,7 @@ typedef $$SalesTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<double> totalAmount,
       Value<String> source,
+      Value<String> paymentMode,
     });
 
 final class $$SalesTableReferences
@@ -3477,6 +3535,11 @@ class $$SalesTableFilterComposer extends Composer<_$AppDatabase, $SalesTable> {
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3534,6 +3597,11 @@ class $$SalesTableOrderingComposer
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SalesTableAnnotationComposer
@@ -3558,6 +3626,11 @@ class $$SalesTableAnnotationComposer
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
+    builder: (column) => column,
+  );
 
   Expression<T> saleItemsRefs<T extends Object>(
     Expression<T> Function($$SaleItemsTableAnnotationComposer a) f,
@@ -3617,11 +3690,13 @@ class $$SalesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<double> totalAmount = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> paymentMode = const Value.absent(),
               }) => SalesCompanion(
                 id: id,
                 createdAt: createdAt,
                 totalAmount: totalAmount,
                 source: source,
+                paymentMode: paymentMode,
               ),
           createCompanionCallback:
               ({
@@ -3629,11 +3704,13 @@ class $$SalesTableTableManager
                 required DateTime createdAt,
                 required double totalAmount,
                 required String source,
+                Value<String> paymentMode = const Value.absent(),
               }) => SalesCompanion.insert(
                 id: id,
                 createdAt: createdAt,
                 totalAmount: totalAmount,
                 source: source,
+                paymentMode: paymentMode,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -19,7 +19,9 @@ final speechOutputServiceProvider = Provider<SpeechOutputService>((ref) {
   return TtsSpeechOutputService();
 });
 
-final ruleBasedAssistantEngineProvider = Provider<RuleBasedAssistantEngine>((ref) {
+final ruleBasedAssistantEngineProvider = Provider<RuleBasedAssistantEngine>((
+  ref,
+) {
   final productRepo = ref.watch(productRepositoryProvider);
   final salesRepo = ref.watch(salesRepositoryProvider);
   final expenseRepo = ref.watch(expenseRepositoryProvider);
@@ -54,9 +56,10 @@ final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) {
 });
 
 /// Flag to signal the Assistant tab to auto-start listening when navigated from Home screen mic
-final autoStartVoiceOnAssistantTabProvider = NotifierProvider<AutoStartVoiceNotifier, bool>(() {
-  return AutoStartVoiceNotifier();
-});
+final autoStartVoiceOnAssistantTabProvider =
+    NotifierProvider<AutoStartVoiceNotifier, bool>(() {
+      return AutoStartVoiceNotifier();
+    });
 
 /// Optional configuration flag: auto-start listening when navigating from Home screen floating mic (default off)
 final autoStartVoiceOnHomeMicTapProvider = Provider<bool>((ref) => false);
@@ -69,6 +72,7 @@ class AutoStartVoiceNotifier extends Notifier<bool> {
   void consume() => state = false;
 }
 
-final assistantNotifierProvider = NotifierProvider<AssistantNotifier, AssistantState>(() {
-  return AssistantNotifier();
-});
+final assistantNotifierProvider =
+    NotifierProvider<AssistantNotifier, AssistantState>(() {
+      return AssistantNotifier();
+    });
