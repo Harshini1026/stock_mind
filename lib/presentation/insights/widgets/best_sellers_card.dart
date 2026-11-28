@@ -17,13 +17,16 @@ class BestSellersCard extends ConsumerWidget {
     final selectedDays = ref.watch(insightsBestSellerDaysProvider);
     final analytics = ref.watch(analyticsServiceProvider);
 
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -34,21 +37,21 @@ class BestSellersCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: context.semanticColors.warningContainer,
+                    color: semantics.warningContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.emoji_events_rounded,
-                    color: context.semanticColors.warning,
+                    color: semantics.warning,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Best Sellers',
                         style: AppTextStyles.titleMedium,
                       ),
@@ -56,7 +59,7 @@ class BestSellersCard extends ConsumerWidget {
                         'Top 5 ranking products',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -84,7 +87,7 @@ class BestSellersCard extends ConsumerWidget {
             // Toggle Units vs Revenue
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceCardAlt,
+                color: colors.surfaceContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
               padding: const EdgeInsets.all(3),
@@ -103,12 +106,12 @@ class BestSellersCard extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         decoration: BoxDecoration(
-                          color: !byRevenue ? Colors.white : Colors.transparent,
+                          color: !byRevenue ? colors.primaryContainer : null,
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: !byRevenue
                               ? [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
+                                    color: colors.shadow.withValues(alpha: 0.05),
                                     blurRadius: 4,
                                     offset: const Offset(0, 2),
                                   )
@@ -124,8 +127,8 @@ class BestSellersCard extends ConsumerWidget {
                                 ? FontWeight.bold
                                 : FontWeight.normal,
                             color: !byRevenue
-                                ? AppColors.primaryGreen
-                                : AppColors.textSecondary,
+                                ? colors.onPrimaryContainer
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -144,12 +147,12 @@ class BestSellersCard extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         decoration: BoxDecoration(
-                          color: byRevenue ? Colors.white : Colors.transparent,
+                          color: byRevenue ? colors.primaryContainer : null,
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: byRevenue
                               ? [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
+                                    color: colors.shadow.withValues(alpha: 0.05),
                                     blurRadius: 4,
                                     offset: const Offset(0, 2),
                                   )
@@ -165,8 +168,8 @@ class BestSellersCard extends ConsumerWidget {
                                 ? FontWeight.bold
                                 : FontWeight.normal,
                             color: byRevenue
-                                ? AppColors.primaryGreen
-                                : AppColors.textSecondary,
+                                ? colors.onPrimaryContainer
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -185,7 +188,7 @@ class BestSellersCard extends ConsumerWidget {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: const TextStyle(color: AppColors.alertRed)),
+                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (items) {
                 if (items.isEmpty) {
@@ -203,7 +206,7 @@ class BestSellersCard extends ConsumerWidget {
                 return Column(
                   children: [
                     for (int i = 0; i < items.length; i++)
-                      _buildBarItem(items[i], i + 1, maxVal, byRevenue),
+                      _buildBarItem(context, items[i], i + 1, maxVal, byRevenue),
                   ],
                 );
               },
@@ -215,11 +218,13 @@ class BestSellersCard extends ConsumerWidget {
   }
 
   Widget _buildBarItem(
+    BuildContext context,
     BestSellerItem item,
     int rank,
     double maxVal,
     bool byRevenue,
   ) {
+    final colors = Theme.of(context).colorScheme;
     final value = byRevenue ? item.revenue : item.unitsSold;
     final ratio = maxVal > 0 ? (value / maxVal).clamp(0.05, 1.0) : 0.05;
     final displayValue = byRevenue
@@ -242,8 +247,8 @@ class BestSellersCard extends ConsumerWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: rank <= 3
-                          ? AppColors.surfaceGreenContainer
-                          : AppColors.surfaceCardAlt,
+                          ? colors.primaryContainer
+                          : colors.surfaceContainerHigh,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
@@ -252,28 +257,28 @@ class BestSellersCard extends ConsumerWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: rank <= 3
-                            ? AppColors.primaryGreen
-                            : AppColors.textSecondary,
+                            ? colors.onPrimaryContainer
+                            : colors.onSurfaceVariant,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     item.product.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
                 ],
               ),
               Text(
                 displayValue,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                 ),
               ),
             ],
@@ -285,15 +290,15 @@ class BestSellersCard extends ConsumerWidget {
             child: Container(
               height: 8,
               width: double.infinity,
-              color: AppColors.surfaceCardAlt,
+              color: colors.surfaceContainerHigh,
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: ratio,
                 child: Container(
                   decoration: BoxDecoration(
                     color: rank == 1
-                        ? AppColors.primaryGreen
-                        : AppColors.primaryGreen.withValues(alpha: 0.75),
+                        ? colors.primary
+                        : colors.secondary,
                     borderRadius: BorderRadius.circular(6),
                   ),
                 ),

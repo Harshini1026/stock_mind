@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Reusable Card component with 20dp border radius, theme-aware border/surface,
@@ -27,10 +26,11 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final cardTheme = theme.cardTheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveColor = color ?? cardTheme.color ?? (isDark ? AppColors.navy : Colors.white);
+    final effectiveColor = color ?? cardTheme.color ?? (isDark ? colors.surfaceContainer : colors.surface);
     final effectiveBorderSide = BorderSide(
       color: borderColor ?? theme.colorScheme.outline.withValues(alpha: isDark ? 0.3 : 0.4),
       width: 1,
@@ -48,7 +48,7 @@ class AppCard extends StatelessWidget {
 
     if (onTap != null) {
       content = Material(
-        color: Colors.transparent,
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppTheme.cardRadius),
@@ -62,7 +62,7 @@ class AppCard extends StatelessWidget {
       child: Material(
         color: effectiveColor,
         elevation: elevation ?? (isDark ? 0 : 1),
-        shadowColor: cardTheme.shadowColor ?? Colors.black.withValues(alpha: 0.08),
+        shadowColor: cardTheme.shadowColor ?? colors.shadow.withValues(alpha: 0.08),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: content,

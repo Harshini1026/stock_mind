@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
+import '../../data/repositories/providers.dart';
 import '../../domain/assistant/nlp/multi_item_parser.dart';
-import '../../domain/services/metrics_service.dart';
 import 'bill_receipt_screen.dart';
 import 'cart_notifier.dart';
 import 'widgets/cart_item_tile.dart';
@@ -14,13 +14,8 @@ import 'widgets/voice_item_entry_sheet.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
   final List<ParsedBillItem>? initialItems;
-  final bool autoStartVoice;
 
-  const BillingScreen({
-    super.key,
-    this.initialItems,
-    this.autoStartVoice = false,
-  });
+  const BillingScreen({super.key, this.initialItems});
 
   @override
   ConsumerState<BillingScreen> createState() => _BillingScreenState();
@@ -35,12 +30,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _applyInitialItems();
-      if (widget.autoStartVoice) {
-        final products = ref.read(allProductsStreamProvider).value ?? [];
-        if (products.isNotEmpty && mounted) {
-          VoiceItemEntrySheet.show(context, products);
-        }
-      }
     });
   }
 
@@ -52,6 +41,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   void _applyInitialItems() {
     if (widget.initialItems == null || widget.initialItems!.isEmpty) return;
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     final cartNotifier = ref.read(cartNotifierProvider.notifier);
     String? stockError;
     int added = 0;
@@ -71,14 +62,14 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(stockError),
-          backgroundColor: AppColors.alertRed,
+          backgroundColor: semantics.error,
         ),
       );
     } else if (added > 0 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$added items prefilled into bill!'),
-          backgroundColor: AppColors.primaryGreen,
+          backgroundColor: colors.primary,
         ),
       );
     }
@@ -95,16 +86,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   }
 
   void _handleConfirmBill(CartState cartState) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: SafeArea(
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,26 +106,29 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: colors.outline.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Confirm Bill Checkout', style: AppTextStyles.titleMedium),
+              Text(
+                'Confirm Bill Checkout',
+                style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+              ),
               const SizedBox(height: 12),
               Text(
                 'Total ${cartState.itemCount} items (${cartState.totalUnits.toStringAsFixed(0)} units)',
-                style: AppTextStyles.bodyMedium,
+                style: AppTextStyles.bodyMedium.copyWith(color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Payment Mode:'),
+                  Text('Payment Mode:', style: TextStyle(color: colors.onSurfaceVariant)),
                   Text(
                     cartState.paymentMode,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: colors.onSurface),
                   ),
                 ],
               ),
@@ -141,13 +136,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Grand Total:'),
+                  Text('Grand Total:', style: TextStyle(color: colors.onSurfaceVariant)),
                   Text(
                     formatRupees(cartState.totalAmount),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primaryGreen,
+                      color: colors.primary,
                     ),
                   ),
                 ],
@@ -185,15 +180,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 content: Text(
                                   e.toString().replaceFirst('Bad state: ', ''),
                                 ),
-                                backgroundColor: AppColors.alertRed,
+                                backgroundColor: semantics.error,
                               ),
                             );
                           }
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
                       ),
                       child: const Text('Confirm & Print'),
                     ),
@@ -209,6 +204,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final productsAsync = ref.watch(allProductsStreamProvider);
     final cartState = ref.watch(cartNotifierProvider);
     final cartNotifier = ref.read(cartNotifierProvider.notifier);
@@ -216,12 +213,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('New Bill', style: AppTextStyles.titleMedium),
-        backgroundColor: Colors.white,
         elevation: 0,
         actions: [
           if (!cartState.isEmpty)
             IconButton(
-              icon: const Icon(Icons.delete_sweep_rounded, color: AppColors.alertRed),
+              icon: Icon(Icons.delete_sweep_rounded, color: semantics.error),
               tooltip: 'Clear Cart',
               onPressed: () {
                 showDialog(
@@ -239,7 +235,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           cartNotifier.clear();
                           Navigator.pop(ctx);
                         },
-                        child: const Text('Clear', style: TextStyle(color: AppColors.alertRed)),
+                        child: Text('Clear', style: TextStyle(color: semantics.error)),
                       ),
                     ],
                   ),
@@ -248,9 +244,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             ),
         ],
       ),
-      backgroundColor: AppColors.surfaceCardAlt,
       body: productsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
         error: (err, stack) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -271,7 +266,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             children: [
               // Search & Voice Entry Bar
               Container(
-                color: Colors.white,
+                color: colors.surface,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Row(
                   children: [
@@ -285,7 +280,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         },
                         decoration: InputDecoration(
                           hintText: 'Search items by name or alias...',
-                          prefixIcon: const Icon(Icons.search_rounded),
+                          prefixIcon: Icon(Icons.search_rounded, color: colors.onSurfaceVariant),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded),
@@ -300,23 +295,23 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
                           ),
                           filled: true,
-                          fillColor: AppColors.surfaceCardAlt,
+                          fillColor: colors.surfaceContainer,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
                       onPressed: () => VoiceItemEntrySheet.show(context, products),
-                      icon: const Icon(Icons.mic_rounded, color: Colors.white),
+                      icon: Icon(Icons.mic_rounded, color: colors.onPrimary),
                       style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
+                        backgroundColor: colors.primary,
                         padding: const EdgeInsets.all(12),
                       ),
                       tooltip: 'Voice Item Entry',
@@ -328,10 +323,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               // Horizontal Product Quick-Pick Carousel
               Container(
                 height: 125,
-                color: Colors.white,
+                color: colors.surface,
                 child: filteredProducts.isEmpty
-                    ? const Center(
-                        child: Text('No products match search', style: AppTextStyles.bodySmall),
+                    ? Center(
+                        child: Text(
+                          'No products match search',
+                          style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                        ),
                       )
                     : ListView.builder(
                         scrollDirection: Axis.horizontal,
@@ -353,7 +351,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                       content: Text(
                                         e.toString().replaceFirst('Bad state: ', ''),
                                       ),
-                                      backgroundColor: AppColors.alertRed,
+                                      backgroundColor: semantics.error,
                                       duration: const Duration(seconds: 2),
                                     ),
                                   );
@@ -365,7 +363,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                       ),
               ),
 
-              const Divider(height: 1),
+              Divider(height: 1, color: colors.outline.withValues(alpha: 0.2)),
 
               // Cart Items List
               Expanded(
@@ -377,21 +375,21 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             Icon(
                               Icons.shopping_cart_outlined,
                               size: 56,
-                              color: Colors.grey.shade400,
+                              color: colors.outline.withValues(alpha: 0.5),
                             ),
                             const SizedBox(height: 12),
-                            const Text(
+                            Text(
                               'Bill is empty',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textSecondary,
+                                color: colors.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               'Tap products above or use mic to add items.',
-                              style: AppTextStyles.bodySmall,
+                              style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -412,7 +410,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                     content: Text(
                                       e.toString().replaceFirst('Bad state: ', ''),
                                     ),
-                                    backgroundColor: AppColors.alertRed,
+                                    backgroundColor: semantics.error,
                                     duration: const Duration(seconds: 2),
                                   ),
                                 );
@@ -428,10 +426,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               // Sticky Checkout Bottom Bar
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
+                      color: colors.shadow.withValues(alpha: 0.08),
                       blurRadius: 8,
                       offset: const Offset(0, -2),
                     ),
@@ -454,14 +452,14 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             children: [
                               Text(
                                 '${cartState.itemCount} items • ${cartState.totalUnits.toStringAsFixed(0)} units',
-                                style: AppTextStyles.bodySmall,
+                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                               ),
                               Text(
                                 formatRupees(cartState.totalAmount),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primaryGreen,
+                                  color: colors.primary,
                                 ),
                               ),
                             ],
@@ -475,11 +473,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 onSelected: (sel) {
                                   if (sel) cartNotifier.setPaymentMode('Cash');
                                 },
-                                selectedColor: AppColors.surfaceGreenContainer,
+                                selectedColor: colors.primaryContainer,
                                 labelStyle: TextStyle(
                                   color: cartState.paymentMode == 'Cash'
-                                      ? AppColors.primaryGreen
-                                      : AppColors.textSecondary,
+                                      ? colors.onPrimaryContainer
+                                      : colors.onSurfaceVariant,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -490,11 +488,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 onSelected: (sel) {
                                   if (sel) cartNotifier.setPaymentMode('UPI');
                                 },
-                                selectedColor: Colors.blue.withValues(alpha: 0.15),
+                                selectedColor: colors.secondaryContainer,
                                 labelStyle: TextStyle(
                                   color: cartState.paymentMode == 'UPI'
-                                      ? Colors.blue.shade800
-                                      : AppColors.textSecondary,
+                                      ? colors.onSecondaryContainer
+                                      : colors.onSurfaceVariant,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -513,8 +511,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               ? null
                               : () => _handleConfirmBill(cartState),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryGreen,
-                            foregroundColor: Colors.white,
+                            backgroundColor: colors.primary,
+                            foregroundColor: colors.onPrimary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),

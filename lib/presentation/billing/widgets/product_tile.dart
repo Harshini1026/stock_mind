@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 
@@ -15,11 +15,13 @@ class ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final isOutOfStock = product.stock <= 0;
     final isLowStock = product.stock > 0 && product.stock <= product.safetyStock;
 
     return Material(
-      color: isOutOfStock ? Colors.grey.shade100 : Colors.white,
+      color: isOutOfStock ? colors.surfaceContainerLow : colors.surface,
       borderRadius: BorderRadius.circular(12),
       elevation: isOutOfStock ? 0 : 1,
       child: InkWell(
@@ -30,7 +32,9 @@ class ProductTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isOutOfStock ? Colors.grey.shade300 : AppColors.border,
+              color: isOutOfStock
+                  ? colors.outline.withValues(alpha: 0.15)
+                  : colors.outline.withValues(alpha: 0.3),
             ),
           ),
           child: Column(
@@ -45,7 +49,9 @@ class ProductTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isOutOfStock ? Colors.grey : AppColors.textPrimary,
+                  color: isOutOfStock
+                      ? colors.onSurfaceVariant.withValues(alpha: 0.5)
+                      : colors.onSurface,
                   height: 1.2,
                 ),
               ),
@@ -58,8 +64,8 @@ class ProductTile extends StatelessWidget {
                     height: 7,
                     decoration: BoxDecoration(
                       color: isOutOfStock
-                          ? AppColors.alertRed
-                          : (isLowStock ? Colors.orange : AppColors.primaryGreen),
+                          ? semantics.error
+                          : (isLowStock ? semantics.warning : semantics.success),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -74,8 +80,8 @@ class ProductTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         color: isOutOfStock
-                            ? AppColors.alertRed
-                            : (isLowStock ? Colors.orange.shade800 : AppColors.textSecondary),
+                            ? semantics.error
+                            : (isLowStock ? semantics.warning : colors.onSurfaceVariant),
                         fontWeight: isOutOfStock || isLowStock ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
@@ -95,7 +101,9 @@ class ProductTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isOutOfStock ? Colors.grey : AppColors.primaryGreen,
+                        color: isOutOfStock
+                            ? colors.onSurfaceVariant.withValues(alpha: 0.5)
+                            : colors.primary,
                       ),
                     ),
                   ),
@@ -103,13 +111,17 @@ class ProductTile extends StatelessWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: isOutOfStock ? Colors.grey.shade300 : AppColors.surfaceGreenContainer,
+                      color: isOutOfStock
+                          ? colors.surfaceContainer
+                          : colors.primaryContainer,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.add_rounded,
                       size: 18,
-                      color: isOutOfStock ? Colors.grey.shade500 : AppColors.primaryGreen,
+                      color: isOutOfStock
+                          ? colors.onSurfaceVariant.withValues(alpha: 0.5)
+                          : colors.onPrimaryContainer,
                     ),
                   ),
                 ],

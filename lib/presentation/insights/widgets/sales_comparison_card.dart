@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../../../domain/services/domain_providers.dart';
@@ -13,14 +12,16 @@ class SalesComparisonCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final comparisonAsync = ref.watch(salesComparisonProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -31,12 +32,12 @@ class SalesComparisonCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.compare_arrows_rounded,
-                    color: AppColors.primaryGreen,
+                    color: colors.onPrimaryContainer,
                     size: 20,
                   ),
                 ),
@@ -71,7 +72,7 @@ class SalesComparisonCard extends ConsumerWidget {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: const TextStyle(color: AppColors.alertRed)),
+                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (comp) {
                 return LayoutBuilder(
@@ -80,6 +81,7 @@ class SalesComparisonCard extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: _buildTile(
+                            context: context,
                             title: 'Today',
                             sub: 'vs yesterday',
                             result: comp.todayVsYesterday,
@@ -88,6 +90,7 @@ class SalesComparisonCard extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildTile(
+                            context: context,
                             title: 'This Week',
                             sub: 'vs last week',
                             result: comp.thisWeekVsLastWeek,
@@ -96,6 +99,7 @@ class SalesComparisonCard extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildTile(
+                            context: context,
                             title: 'This Month',
                             sub: 'vs last month',
                             result: comp.thisMonthVsLastMonth,
@@ -114,15 +118,20 @@ class SalesComparisonCard extends ConsumerWidget {
   }
 
   Widget _buildTile({
+    required BuildContext context,
     required String title,
     required String sub,
     required SalesComparisonResult result,
   }) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final isUp = result.isUp;
     final isNeutral = result.isNeutral;
     final color = isNeutral
-        ? AppColors.textSecondary
-        : (isUp ? AppColors.primaryGreen : AppColors.alertRed);
+        ? colors.onSurfaceVariant
+        : (isUp ? semantics.success : semantics.error);
 
     final icon = isNeutral
         ? Icons.remove_rounded
@@ -134,28 +143,28 @@ class SalesComparisonCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCardAlt,
+        color: isDark ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             formatRupees(result.currentAmount),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -182,9 +191,9 @@ class SalesComparisonCard extends ConsumerWidget {
           const SizedBox(height: 2),
           Text(
             sub,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: AppColors.textSecondary,
+              color: colors.onSurfaceVariant,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

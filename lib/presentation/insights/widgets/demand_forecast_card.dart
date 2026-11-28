@@ -12,14 +12,16 @@ class DemandForecastCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final forecastsAsync = ref.watch(demandForecastsProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -30,21 +32,21 @@ class DemandForecastCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_graph_rounded,
-                    color: AppColors.primaryGreen,
+                    color: colors.onPrimaryContainer,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Next-Week Demand Forecast',
                         style: AppTextStyles.titleMedium,
                       ),
@@ -52,7 +54,7 @@ class DemandForecastCard extends ConsumerWidget {
                         'Top 6 products by anticipated sales',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -83,7 +85,7 @@ class DemandForecastCard extends ConsumerWidget {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: const TextStyle(color: AppColors.alertRed)),
+                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (items) {
                 if (items.isEmpty) {
@@ -110,9 +112,11 @@ class DemandForecastCard extends ConsumerWidget {
   }
 
   Widget _buildForecastItem(BuildContext context, ProductDemandForecast item) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final p = item.product;
     final isUp = item.trendPercent >= 0;
-    final trendColor = isUp ? AppColors.primaryGreen : AppColors.alertRed;
+    final trendColor = isUp ? semantics.success : semantics.error;
     final trendIcon = isUp ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded;
     final trendSign = isUp ? '+' : '';
 
@@ -137,10 +141,10 @@ class DemandForecastCard extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       p.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: colors.onSurface,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -162,8 +166,8 @@ class DemandForecastCard extends ConsumerWidget {
                 'Current: ${p.stock.toInt()} ${p.unit} • $stockLeftStr',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: item.daysOfStockLeft <= p.supplierDeliveryDays
-                      ? AppColors.alertRed
-                      : AppColors.textSecondary,
+                      ? semantics.error
+                      : colors.onSurfaceVariant,
                   fontWeight: item.daysOfStockLeft <= p.supplierDeliveryDays
                       ? FontWeight.bold
                       : FontWeight.normal,
@@ -177,10 +181,10 @@ class DemandForecastCard extends ConsumerWidget {
           children: [
             Text(
               '${item.forecastUnits} ${p.unit}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(height: 2),

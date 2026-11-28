@@ -91,40 +91,42 @@ class _LargeMicButtonState extends State<LargeMicButton>
     }
   }
 
-  Widget _buildIcon() {
+  Widget _buildIcon(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     switch (widget.status) {
       case AssistantStatus.listening:
-        return const Icon(
+        return Icon(
           Icons.mic_rounded,
           size: 42,
-          color: Colors.white,
+          color: semantics.onError,
         );
       case AssistantStatus.processing:
-        return const SizedBox(
+        return SizedBox(
           width: 36,
           height: 36,
           child: CircularProgressIndicator(
             strokeWidth: 3.5,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            valueColor: AlwaysStoppedAnimation<Color>(colors.onSecondary),
           ),
         );
       case AssistantStatus.speaking:
-        return const Icon(
+        return Icon(
           Icons.volume_up_rounded,
           size: 42,
-          color: Colors.white,
+          color: colors.onPrimary,
         );
       case AssistantStatus.error:
-        return const Icon(
+        return Icon(
           Icons.refresh_rounded,
           size: 42,
-          color: Colors.white,
+          color: semantics.onWarning,
         );
       case AssistantStatus.idle:
-        return const Icon(
+        return Icon(
           Icons.mic_rounded,
           size: 42,
-          color: Colors.white,
+          color: colors.onPrimary,
         );
     }
   }
@@ -150,7 +152,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
             button: true,
             label: _statusLabel,
             child: Material(
-              color: Colors.transparent,
+              type: MaterialType.transparency,
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: widget.onTap,
@@ -171,7 +173,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
                     ],
                   ),
                   child: Center(
-                    child: _buildIcon(),
+                    child: _buildIcon(context),
                   ),
                 ),
               ),

@@ -2,8 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -22,7 +21,9 @@ class AddExpenseBottomSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) => const AddExpenseBottomSheet(),
     );
   }
@@ -70,6 +71,8 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
     if (amount == null || amount <= 0) return;
 
     setState(() => _isSubmitting = true);
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
 
     try {
       final noteText = _noteController.text.trim();
@@ -89,7 +92,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
             content: Text(
               'Added $_selectedCategory expense of ₹${amount.toStringAsFixed(0)}',
             ),
-            backgroundColor: AppColors.primaryGreen,
+            backgroundColor: colors.primary,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -99,7 +102,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error adding expense: $e'),
-            backgroundColor: AppColors.alertRed,
+            backgroundColor: semantics.error,
           ),
         );
       }
@@ -114,11 +117,13 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final dateFormatter = DateFormat('dd MMM yyyy');
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
       child: Form(
@@ -160,11 +165,11 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                         setState(() => _selectedCategory = category);
                       }
                     },
-                    selectedColor: AppColors.surfaceGreenContainer,
+                    selectedColor: colors.primaryContainer,
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? AppColors.primaryGreen
-                          : AppColors.textPrimary,
+                          ? colors.onPrimaryContainer
+                          : colors.onSurface,
                       fontWeight:
                           isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
@@ -180,7 +185,8 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Amount (₹)',
-                  prefixText: '₹ ',
+                  hintText: 'e.g. 500',
+                  prefixIcon: const Icon(Icons.currency_rupee_rounded),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -189,18 +195,20 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
-                    return 'Please enter an amount';
+                    return 'Please enter amount';
                   }
                   final parsed = double.tryParse(val.trim());
                   if (parsed == null || parsed <= 0) {
-                    return 'Please enter a valid positive number';
+                    return 'Enter a valid amount';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
 
-              // Date Selector
+              // Date selector row
+              const Text('Date', style: AppTextStyles.labelMedium),
+              const SizedBox(height: 8),
               InkWell(
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(12),
@@ -208,7 +216,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -216,8 +224,8 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.calendar_today_rounded,
-                              size: 18, color: AppColors.textSecondary),
+                          Icon(Icons.calendar_today_rounded,
+                              size: 18, color: colors.onSurfaceVariant),
                           const SizedBox(width: 10),
                           Text(
                             dateFormatter.format(_selectedDate),
@@ -225,10 +233,10 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                           ),
                         ],
                       ),
-                      const Text(
+                      Text(
                         'Change',
                         style: TextStyle(
-                          color: AppColors.primaryGreen,
+                          color: colors.primary,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -258,20 +266,20 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               ElevatedButton(
                 onPressed: _isSubmitting ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: colors.onPrimary,
                         ),
                       )
                     : const Text(

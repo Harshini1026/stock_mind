@@ -40,6 +40,7 @@ class InventoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
     final allProductsAsync = ref.watch(allProductsStreamProvider);
     final searchQuery = ref.watch(inventorySearchProvider).trim().toLowerCase();
     final currentFilter = ref.watch(inventoryFilterProvider);
@@ -78,8 +79,8 @@ class InventoryScreen extends ConsumerWidget {
           // 3. Product List
           Expanded(
             child: allProductsAsync.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryGreen),
+              loading: () => Center(
+                child: CircularProgressIndicator(color: colors.primary),
               ),
               error: (err, _) => Center(
                 child: Text('Error loading inventory: $err'),
@@ -126,8 +127,8 @@ class InventoryScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openAddProductSheet(context),
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Product', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
@@ -214,13 +215,14 @@ class _SearchBarState extends State<_SearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return TextField(
       controller: _controller,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
         hintText: 'Search product or Tamil alias (e.g. sakkarai)...',
-        hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
-        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primaryDark),
+        hintStyle: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+        prefixIcon: Icon(Icons.search_rounded, color: colors.primary),
         suffixIcon: _controller.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.clear_rounded, size: 20),
@@ -231,19 +233,19 @@ class _SearchBarState extends State<_SearchBar> {
               )
             : null,
         filled: true,
-        fillColor: AppColors.surfaceLightGreen,
+        fillColor: colors.surfaceContainer,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primaryGreen, width: 1.5),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
       ),
     );
@@ -277,6 +279,7 @@ class _FilterChipsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -294,15 +297,15 @@ class _FilterChipsBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.textPrimary,
+                color: isSelected ? colors.onPrimaryContainer : colors.onSurface,
               ),
             ),
             selected: isSelected,
-            selectedColor: AppColors.primaryGreen,
-            backgroundColor: AppColors.surfaceLightGreen,
-            checkmarkColor: Colors.white,
+            selectedColor: colors.primaryContainer,
+            backgroundColor: colors.surfaceContainer,
+            checkmarkColor: colors.onPrimaryContainer,
             side: BorderSide(
-              color: isSelected ? AppColors.primaryGreen : AppColors.border,
+              color: isSelected ? colors.primary : colors.outline.withValues(alpha: 0.3),
             ),
             onSelected: (_) => onSelectFilter(filter['id']!),
           );
@@ -323,6 +326,8 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final now = DateTime.now();
     final isLowStock = MetricsService.isLowStock(product);
     final isExpiring = MetricsService.isExpiringSoon(product, now);
@@ -349,12 +354,18 @@ class _ProductCard extends StatelessWidget {
                       children: [
                         Text(
                           product.name,
-                          style: AppTextStyles.titleMedium.copyWith(fontSize: 16),
+                          style: AppTextStyles.titleMedium.copyWith(
+                            fontSize: 16,
+                            color: colors.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${product.category} • ${product.aliases}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: colors.onSurfaceVariant,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -367,7 +378,7 @@ class _ProductCard extends StatelessWidget {
                     product.sellingPrice.toInr(),
                     style: AppTextStyles.titleMedium.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primaryDark,
+                      color: colors.primary,
                     ),
                   ),
                 ],
@@ -382,24 +393,30 @@ class _ProductCard extends StatelessWidget {
                   // Stock with unit
                   Row(
                     children: [
-                      const Icon(Icons.inventory_2_outlined, size: 16, color: AppColors.textSecondary),
+                      Icon(Icons.inventory_2_outlined,
+                          size: 16, color: colors.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Text(
                         'Stock: ',
-                        style: AppTextStyles.bodySmall,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       Text(
                         '${product.stock} ${product.unit}',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: isLowStock ? AppColors.alertRed : AppColors.textPrimary,
+                          color: isLowStock ? semantics.error : colors.onSurface,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Text(
                         'Cost: ${product.costPrice.toInr()}',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -445,6 +462,7 @@ class _EmptyInventoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32.0),
@@ -454,23 +472,24 @@ class _EmptyInventoryView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surfaceGreenContainer,
+                color: colors.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.search_off_rounded, size: 36, color: AppColors.primaryDark),
+              child: Icon(Icons.search_off_rounded,
+                  size: 36, color: colors.onPrimaryContainer),
             ),
             const SizedBox(height: 16),
             Text(
               searchQuery.isNotEmpty
                   ? 'No products matching "$searchQuery"'
                   : 'No products in this category',
-              style: AppTextStyles.titleMedium,
+              style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Try adjusting your search terms or reset filters.',
-              style: AppTextStyles.bodySmall,
+              style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

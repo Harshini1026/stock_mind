@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
 import '../insights_voice_notifier.dart';
 
 class VoiceExplainButton extends ConsumerWidget {
@@ -17,6 +16,8 @@ class VoiceExplainButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final voiceState = ref.watch(insightsVoiceNotifierProvider);
     final isThisCardSpeaking =
         voiceState.isSpeaking && voiceState.activeCardId == cardId;
@@ -27,18 +28,18 @@ class VoiceExplainButton extends ConsumerWidget {
           ? Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.primaryGreen.withValues(alpha: 0.15),
+                color: colors.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.volume_up_rounded,
-                color: AppColors.primaryGreen,
+                color: colors.primary,
                 size: 20,
               ),
             )
-          : const Icon(
+          : Icon(
               Icons.volume_up_outlined,
-              color: AppColors.textSecondary,
+              color: colors.onSurfaceVariant,
               size: 20,
             ),
       onPressed: () {

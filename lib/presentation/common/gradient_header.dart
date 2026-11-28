@@ -26,11 +26,13 @@ class GradientHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     final gradientColors = isDark
-        ? const [AppColors.midnight, AppColors.navy]
-        : const [AppColors.navy, AppColors.deepBlue];
+        ? [colors.surfaceContainerLowest, colors.surfaceContainer]
+        : [colors.onPrimaryContainer, colors.primary];
 
     return Container(
       width: double.infinity,
@@ -43,7 +45,7 @@ class GradientHeader extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: AppColors.midnight.withValues(alpha: isDark ? 0.35 : 0.15),
+            color: colors.shadow.withValues(alpha: isDark ? 0.35 : 0.15),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -72,7 +74,7 @@ class GradientHeader extends StatelessWidget {
                         Text(
                           title,
                           style: AppTextStyles.headlineMedium.copyWith(
-                            color: Colors.white,
+                            color: colors.onPrimary,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -81,7 +83,7 @@ class GradientHeader extends StatelessWidget {
                           Text(
                             subtitle!,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.sky.withValues(alpha: 0.9),
+                              color: colors.onPrimary.withValues(alpha: 0.85),
                             ),
                           ),
                         ],

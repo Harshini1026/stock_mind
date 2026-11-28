@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/domain_providers.dart';
@@ -12,48 +11,54 @@ import 'orders_providers.dart';
 class OrdersTabView extends ConsumerWidget {
   const OrdersTabView({super.key});
 
-  Color _getStatusColor(String status) {
+  Color _getStatusColor(BuildContext context, String status) {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     switch (status.toLowerCase()) {
       case 'draft':
-        return Colors.orange.shade700;
+        return semantics.warning;
       case 'approved':
-        return Colors.blue.shade700;
+        return semantics.info;
       case 'received':
-        return AppColors.primaryGreen;
+        return semantics.success;
       case 'discarded':
-        return Colors.grey.shade600;
+        return colors.onSurfaceVariant;
       default:
-        return AppColors.textSecondary;
+        return colors.onSurfaceVariant;
     }
   }
 
-  Color _getStatusBgColor(String status) {
+  Color _getStatusBgColor(BuildContext context, String status) {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     switch (status.toLowerCase()) {
       case 'draft':
-        return Colors.orange.withValues(alpha: 0.12);
+        return semantics.warningContainer;
       case 'approved':
-        return Colors.blue.withValues(alpha: 0.12);
+        return semantics.infoContainer;
       case 'received':
-        return AppColors.surfaceGreenContainer;
+        return semantics.successContainer;
       case 'discarded':
-        return Colors.grey.withValues(alpha: 0.15);
+        return colors.surfaceContainerHigh;
       default:
-        return Colors.grey.shade100;
+        return colors.surfaceContainerHigh;
     }
   }
 
   Future<void> _generateDraftFromSuggestions(
       BuildContext context, WidgetRef ref) async {
     final draftService = ref.read(purchaseDraftServiceProvider);
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
 
     try {
       final draftId = await draftService.createFromSuggestions();
       if (draftId == null) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No products need ordering right now! Stock is healthy.'),
-              backgroundColor: AppColors.primaryGreen,
+            SnackBar(
+              content: const Text('No products need ordering right now! Stock is healthy.'),
+              backgroundColor: colors.primary,
             ),
           );
         }
@@ -63,7 +68,7 @@ class OrdersTabView extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Draft #$draftId created with reorder suggestions!'),
-              backgroundColor: AppColors.primaryGreen,
+              backgroundColor: colors.primary,
             ),
           );
           Navigator.push(
@@ -79,7 +84,7 @@ class OrdersTabView extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error generating draft: $e'),
-            backgroundColor: AppColors.alertRed,
+            backgroundColor: semantics.error,
           ),
         );
       }
@@ -89,12 +94,13 @@ class OrdersTabView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final draftsAsync = ref.watch(allPurchaseDraftsProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Column(
       children: [
         // Action Bar with "Generate from low stock"
         Container(
-          color: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
@@ -107,8 +113,8 @@ class OrdersTabView extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -138,7 +144,7 @@ class OrdersTabView extends ConsumerWidget {
                         Icon(
                           Icons.assignment_outlined,
                           size: 64,
-                          color: Colors.grey.shade400,
+                          color: colors.onSurfaceVariant.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
                         const Text(
@@ -168,8 +174,8 @@ class OrdersTabView extends ConsumerWidget {
                   return _DraftCard(
                     draft: draft,
                     formattedDate: formattedDate,
-                    statusColor: _getStatusColor(draft.status),
-                    statusBgColor: _getStatusBgColor(draft.status),
+                    statusColor: _getStatusColor(ctx, draft.status),
+                    statusBgColor: _getStatusBgColor(ctx, draft.status),
                     onTap: () {
                       Navigator.push(
                         ctx,
@@ -207,15 +213,16 @@ class _DraftCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(purchaseDraftDetailProvider(draft.id));
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
       elevation: 0,
-      color: Colors.white,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -233,22 +240,22 @@ class _DraftCard extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceGreenContainer,
+                          color: colors.primaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.receipt_long_rounded,
                           size: 18,
-                          color: AppColors.primaryGreen,
+                          color: colors.onPrimaryContainer,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Draft #${draft.id}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: colors.onSurface,
                         ),
                       ),
                     ],
@@ -272,7 +279,10 @@ class _DraftCard extends ConsumerWidget {
               ),
 
               const SizedBox(height: 8),
-              Text(formattedDate, style: AppTextStyles.bodySmall),
+              Text(
+                formattedDate,
+                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+              ),
 
               const SizedBox(height: 12),
               const Divider(height: 1),
@@ -289,18 +299,18 @@ class _DraftCard extends ConsumerWidget {
                     children: [
                       Text(
                         '${detail.itemCount} items',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
                         'Est. Total: ${formatRupees(detail.totalEstimatedCost)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primaryGreen,
+                          color: colors.primary,
                         ),
                       ),
                     ],

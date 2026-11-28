@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../reports_providers.dart';
@@ -13,19 +12,20 @@ class MonthlyReportCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final voiceState = ref.watch(reportsVoiceNotifierProvider);
     final reportKey = 'monthly_${report.year}_${report.month}';
     final isSpeaking = voiceState.isSpeaking && voiceState.activeReportId == reportKey;
 
     final isProfitPositive = report.estimatedProfit >= 0;
-    final profitColor = isProfitPositive ? AppColors.successGreen : AppColors.alertRed;
+    final profitColor = isProfitPositive ? semantics.success : semantics.error;
 
     return Card(
       elevation: 0,
-      color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -39,12 +39,17 @@ class MonthlyReportCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Monthly P&L', style: AppTextStyles.titleMedium),
+                    Text(
+                      'Monthly P&L',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${_monthName(report.month)} ${report.year}',
                       style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
+                          .copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -72,8 +77,8 @@ class MonthlyReportCard extends ConsumerWidget {
                         : Icons.volume_up_outlined,
                     size: 18,
                     color: isSpeaking
-                        ? AppColors.primaryGreen
-                        : AppColors.textSecondary,
+                        ? colors.onPrimaryContainer
+                        : colors.onSurfaceVariant,
                   ),
                   label: Text(
                     isSpeaking ? 'Speaking...' : 'Read aloud',
@@ -81,14 +86,14 @@ class MonthlyReportCard extends ConsumerWidget {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: isSpeaking
-                          ? AppColors.primaryGreen
-                          : AppColors.textSecondary,
+                          ? colors.onPrimaryContainer
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                   style: TextButton.styleFrom(
                     backgroundColor: isSpeaking
-                        ? AppColors.surfaceGreenContainer
-                        : AppColors.surfaceCardAlt,
+                        ? colors.primaryContainer
+                        : colors.surfaceContainer,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     shape: RoundedRectangleBorder(
@@ -105,13 +110,13 @@ class MonthlyReportCard extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isProfitPositive
-                    ? AppColors.surfaceGreenContainer.withValues(alpha: 0.5)
-                    : AppColors.alertRedLight.withValues(alpha: 0.5),
+                    ? semantics.successContainer.withValues(alpha: 0.5)
+                    : semantics.errorContainer.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isProfitPositive
-                      ? AppColors.primaryGreen.withValues(alpha: 0.3)
-                      : AppColors.alertRed.withValues(alpha: 0.3),
+                      ? semantics.success.withValues(alpha: 0.3)
+                      : semantics.error.withValues(alpha: 0.3),
                 ),
               ),
               child: Column(
@@ -121,8 +126,8 @@ class MonthlyReportCard extends ConsumerWidget {
                     'Net Profit',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: isProfitPositive
-                          ? AppColors.primaryDark
-                          : AppColors.alertRed,
+                          ? semantics.onSuccessContainer
+                          : semantics.onErrorContainer,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -161,28 +166,31 @@ class MonthlyReportCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _metricBox(
+                    context: context,
                     label: 'Revenue',
                     value: CurrencyFormatter.format(report.revenue),
                     icon: Icons.payments_outlined,
-                    iconColor: AppColors.primaryGreen,
+                    iconColor: colors.primary,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _metricBox(
+                    context: context,
                     label: 'COGS',
                     value: CurrencyFormatter.format(report.cogs),
                     icon: Icons.inventory_2_outlined,
-                    iconColor: AppColors.textSecondary,
+                    iconColor: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _metricBox(
+                    context: context,
                     label: 'Operating Exp',
                     value: CurrencyFormatter.format(report.expensesTotal),
                     icon: Icons.receipt_outlined,
-                    iconColor: AppColors.warningOrange,
+                    iconColor: semantics.warning,
                   ),
                 ),
               ],
@@ -192,18 +200,27 @@ class MonthlyReportCard extends ConsumerWidget {
             // Top 5 Products Section
             Row(
               children: [
-                const Icon(Icons.star_rounded,
-                    size: 18, color: AppColors.warningOrange),
+                Icon(Icons.star_rounded,
+                    size: 18, color: semantics.warning),
                 const SizedBox(width: 6),
-                const Text('Top 5 Products', style: AppTextStyles.titleMedium),
+                Text(
+                  'Top 5 Products',
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
             if (report.topProducts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Text('No sales recorded for this month',
-                    style: AppTextStyles.bodySmall),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Text(
+                  'No sales recorded for this month',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               )
             else
               ...report.topProducts.asMap().entries.map((entry) {
@@ -214,7 +231,7 @@ class MonthlyReportCard extends ConsumerWidget {
                       const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                   margin: const EdgeInsets.only(bottom: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceCardAlt,
+                    color: colors.surfaceContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -224,15 +241,17 @@ class MonthlyReportCard extends ConsumerWidget {
                         height: 22,
                         decoration: BoxDecoration(
                           color: index <= 3
-                              ? AppColors.primaryGreen
-                              : AppColors.textSecondary,
+                              ? colors.primary
+                              : colors.surfaceContainerHigh,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           '$index',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: index <= 3
+                                ? colors.onPrimary
+                                : colors.onSurfaceVariant,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
@@ -242,10 +261,10 @@ class MonthlyReportCard extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           item.product.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -253,18 +272,18 @@ class MonthlyReportCard extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         '${item.unitsSold.toStringAsFixed(item.unitsSold == item.unitsSold.roundToDouble() ? 0 : 1)} ${item.product.unit}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Text(
                         CurrencyFormatter.format(item.revenue),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: colors.onSurface,
                         ),
                       ),
                     ],
@@ -276,18 +295,27 @@ class MonthlyReportCard extends ConsumerWidget {
             // Expense Breakdown by Category (Plain rows, no charts)
             Row(
               children: [
-                const Icon(Icons.pie_chart_outline_rounded,
-                    size: 18, color: AppColors.primaryDark),
+                Icon(Icons.pie_chart_outline_rounded,
+                    size: 18, color: colors.primary),
                 const SizedBox(width: 6),
-                const Text('Expense Breakdown', style: AppTextStyles.titleMedium),
+                Text(
+                  'Expense Breakdown',
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
             if (report.expenseBreakdown.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Text('No expenses recorded for this month',
-                    style: AppTextStyles.bodySmall),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Text(
+                  'No expenses recorded for this month',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               )
             else
               ...report.expenseBreakdown.map((cat) {
@@ -299,7 +327,7 @@ class MonthlyReportCard extends ConsumerWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: _categoryColor(cat.category),
+                          color: _categoryColor(context, cat.category),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -307,27 +335,27 @@ class MonthlyReportCard extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           cat.category,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                       Text(
                         '${cat.percentOfTotal.toStringAsFixed(1)}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Text(
                         CurrencyFormatter.format(cat.amount),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: colors.onSurface,
                         ),
                       ),
                     ],
@@ -340,20 +368,20 @@ class MonthlyReportCard extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceGreenContainer.withValues(alpha: 0.35),
+                color: colors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded,
-                      size: 16, color: AppColors.primaryDark),
+                  Icon(Icons.info_outline_rounded,
+                      size: 16, color: colors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       report.explanation,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.primaryDark,
+                        color: colors.onSurface,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -368,17 +396,19 @@ class MonthlyReportCard extends ConsumerWidget {
   }
 
   Widget _metricBox({
+    required BuildContext context,
     required String label,
     required String value,
     required IconData icon,
     required Color iconColor,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCardAlt,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,7 +421,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 child: Text(
                   label,
                   style: AppTextStyles.bodySmall
-                      .copyWith(color: AppColors.textSecondary),
+                      .copyWith(color: colors.onSurfaceVariant),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -400,10 +430,10 @@ class MonthlyReportCard extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -412,18 +442,20 @@ class MonthlyReportCard extends ConsumerWidget {
     );
   }
 
-  Color _categoryColor(String category) {
+  Color _categoryColor(BuildContext context, String category) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     switch (category.toLowerCase()) {
       case 'rent':
-        return Colors.indigo;
+        return colors.primary;
       case 'electricity':
-        return Colors.amber.shade800;
+        return semantics.warning;
       case 'transport':
-        return Colors.teal;
+        return colors.secondary;
       case 'wages':
-        return Colors.deepPurple;
+        return colors.tertiary;
       default:
-        return Colors.blueGrey;
+        return colors.outline;
     }
   }
 

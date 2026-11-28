@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -169,6 +168,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -315,21 +316,21 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.warningOrangeLight,
+                    color: semantics.warningContainer,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.warningOrange.withAlpha(100)),
+                    border: Border.all(color: semantics.warning.withValues(alpha: 0.4)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: AppColors.warningOrange, size: 20),
-                      SizedBox(width: 8),
+                      Icon(Icons.warning_amber_rounded, color: semantics.onWarningContainer, size: 20),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Warning: Selling price is below cost price (negative margin).',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.warningOrange,
+                            color: semantics.onWarningContainer,
                           ),
                         ),
                       ),
@@ -420,8 +421,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                           style: TextStyle(
                             fontSize: 13,
                             color: _selectedExpiryDate != null
-                                ? AppColors.textPrimary
-                                : AppColors.textMuted,
+                                ? colors.onSurface
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -438,10 +439,10 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 child: FilledButton(
                   onPressed: _isSaving ? null : _save,
                   child: _isSaving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: colors.onPrimary, strokeWidth: 2),
                         )
                       : Text(_isEditing ? 'Save Changes' : 'Add to Inventory'),
                 ),

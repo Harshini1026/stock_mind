@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme.dart';
 
 class SuggestionChipsBar extends StatelessWidget {
   final List<String> chips;
@@ -14,6 +14,7 @@ class SuggestionChipsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (chips.isEmpty) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
 
     return SizedBox(
       height: 48,
@@ -27,22 +28,22 @@ class SuggestionChipsBar extends StatelessWidget {
           final chip = chips[index];
           return ActionChip(
             onPressed: () => onChipSelected(chip),
-            avatar: const Icon(
+            avatar: Icon(
               Icons.chat_bubble_outline_rounded,
               size: 16,
-              color: AppColors.primaryDark,
+              color: colors.primary,
             ),
             label: Text(
               chip,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryDark,
+                color: colors.onSurface,
               ),
             ),
-            backgroundColor: AppColors.surfaceLightGreen,
+            backgroundColor: colors.surfaceContainer,
             side: BorderSide(
-              color: AppColors.primaryGreen.withValues(alpha: 0.35),
+              color: colors.outline.withValues(alpha: 0.3),
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),

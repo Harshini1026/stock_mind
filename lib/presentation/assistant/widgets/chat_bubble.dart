@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme.dart';
 import '../../../domain/voice/voice_models.dart';
 
 class ChatBubble extends StatefulWidget {
@@ -19,6 +19,8 @@ class _ChatBubbleState extends State<ChatBubble> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final message = widget.message;
     final isUser = message.role == MessageRole.user;
     final timeStr = DateFormat('hh:mm a').format(message.createdAt);
@@ -32,7 +34,7 @@ class _ChatBubbleState extends State<ChatBubble> {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.primaryGreen : AppColors.surfaceLightGreen,
+          color: isUser ? colors.primary : colors.surfaceContainer,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(18),
             topRight: const Radius.circular(18),
@@ -42,10 +44,16 @@ class _ChatBubbleState extends State<ChatBubble> {
           border: isUser
               ? null
               : Border.all(
-                  color: AppColors.primaryLight.withValues(alpha: 0.3),
+                  color: colors.outline.withValues(alpha: 0.2),
                   width: 1,
                 ),
-          boxShadow: [BoxValues.subtleShadow],
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow.withValues(alpha: 0.04),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: isUser
@@ -57,18 +65,18 @@ class _ChatBubbleState extends State<ChatBubble> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!isUser) ...[
-                  const Icon(
+                  Icon(
                     Icons.auto_awesome_rounded,
                     size: 15,
-                    color: AppColors.primaryDark,
+                    color: colors.primary,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     'StockMind AI',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primaryDark,
+                      color: colors.primary,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -78,9 +86,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: message.isAiGenerated
-                          ? AppColors.primaryGreen.withValues(alpha: 0.15)
-                          : Colors.grey.withValues(alpha: 0.15),
+                      color: colors.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -89,19 +95,17 @@ class _ChatBubbleState extends State<ChatBubble> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: message.isAiGenerated
-                            ? AppColors.primaryDark
-                            : AppColors.textMuted,
+                        color: colors.onPrimaryContainer,
                       ),
                     ),
                   ),
                 ] else ...[
-                  const Text(
+                  Text(
                     'You',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white70,
+                      color: colors.onPrimary.withValues(alpha: 0.85),
                     ),
                   ),
                 ],
@@ -116,7 +120,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                 fontSize: 15,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
-                color: isUser ? Colors.white : AppColors.textPrimary,
+                color: isUser ? colors.onPrimary : colors.onSurface,
               ),
             ),
 
@@ -130,20 +134,20 @@ class _ChatBubbleState extends State<ChatBubble> {
                   return ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: btn.isDestructive
-                          ? Colors.red.shade50
+                          ? semantics.errorContainer
                           : (btn.isPrimary
-                                ? AppColors.primaryGreen
-                                : Colors.white),
+                                ? colors.primary
+                                : colors.surface),
                       foregroundColor: btn.isDestructive
-                          ? Colors.red.shade800
+                          ? semantics.onErrorContainer
                           : (btn.isPrimary
-                                ? Colors.white
-                                : AppColors.primaryDark),
+                                ? colors.onPrimary
+                                : colors.onSurface),
                       elevation: 0,
                       side: BorderSide(
                         color: btn.isDestructive
-                            ? Colors.red.shade300
-                            : AppColors.primaryGreen,
+                            ? semantics.error
+                            : (btn.isPrimary ? colors.primary : colors.outline.withValues(alpha: 0.4)),
                         width: 1,
                       ),
                       padding: const EdgeInsets.symmetric(
@@ -185,14 +189,14 @@ class _ChatBubbleState extends State<ChatBubble> {
                             ? Icons.expand_less_rounded
                             : Icons.code_rounded,
                         size: 13,
-                        color: AppColors.primaryDark,
+                        color: colors.primary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _showTrace ? 'Hide Parse Trace' : 'Parse Trace',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
-                          color: AppColors.primaryDark,
+                          color: colors.primary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -206,18 +210,18 @@ class _ChatBubbleState extends State<ChatBubble> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: colors.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.1),
+                      color: colors.outline.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Text(
                     message.parseTrace.toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 11,
-                      color: AppColors.textPrimary,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
@@ -229,7 +233,9 @@ class _ChatBubbleState extends State<ChatBubble> {
               timeStr,
               style: TextStyle(
                 fontSize: 10,
-                color: isUser ? Colors.white70 : AppColors.textMuted,
+                color: isUser
+                    ? colors.onPrimary.withValues(alpha: 0.75)
+                    : colors.onSurfaceVariant,
               ),
             ),
           ],
@@ -237,12 +243,4 @@ class _ChatBubbleState extends State<ChatBubble> {
       ),
     );
   }
-}
-
-class BoxValues {
-  static final subtleShadow = BoxShadow(
-    color: Colors.black.withValues(alpha: 0.04),
-    blurRadius: 4,
-    offset: const Offset(0, 2),
-  );
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/billing/cart_models.dart';
 
@@ -20,15 +19,16 @@ class CartItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final qtyFormatted = item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -41,16 +41,18 @@ class CartItemTile extends StatelessWidget {
                   item.product.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '₹${item.unitPrice.toStringAsFixed(0)} / ${item.product.unit}',
-                  style: AppTextStyles.bodySmall,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -61,7 +63,7 @@ class CartItemTile extends StatelessWidget {
             children: [
               IconButton(
                 icon: const Icon(Icons.remove_circle_outline_rounded, size: 24),
-                color: Colors.grey.shade700,
+                color: colors.onSurfaceVariant,
                 onPressed: onDecrease,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 padding: EdgeInsets.zero,
@@ -71,16 +73,16 @@ class CartItemTile extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   qtyFormatted,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.add_circle_outline_rounded, size: 24),
-                color: AppColors.primaryGreen,
+                color: colors.primary,
                 onPressed: onIncrease,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 padding: EdgeInsets.zero,
@@ -96,10 +98,10 @@ class CartItemTile extends StatelessWidget {
             child: Text(
               formatRupees(item.lineTotal),
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primaryGreen,
+                color: colors.primary,
               ),
             ),
           ),
@@ -107,7 +109,7 @@ class CartItemTile extends StatelessWidget {
           // Delete button
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded, size: 20),
-            color: Colors.grey.shade400,
+            color: colors.onSurfaceVariant,
             onPressed: onRemove,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             padding: EdgeInsets.zero,

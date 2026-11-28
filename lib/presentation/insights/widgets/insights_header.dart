@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../domain/services/domain_providers.dart';
 import '../insights_voice_notifier.dart';
 
@@ -10,6 +9,9 @@ class InsightsHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
     final selectedDays = ref.watch(insightsBestSellerDaysProvider);
     final voiceState = ref.watch(insightsVoiceNotifierProvider);
     final suggestionsAsync = ref.watch(businessSuggestionsProvider);
@@ -34,7 +36,7 @@ class InsightsHeader extends ConsumerWidget {
                 Text(
                   'Live shop performance & forecasts',
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -89,10 +91,10 @@ class InsightsHeader extends ConsumerWidget {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isSpeakingAll
-                    ? AppColors.alertRed
-                    : AppColors.surfaceGreenContainer,
+                    ? semantics.error
+                    : colors.primaryContainer,
                 foregroundColor:
-                    isSpeakingAll ? Colors.white : AppColors.primaryGreen,
+                    isSpeakingAll ? semantics.onError : colors.onPrimaryContainer,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(
@@ -111,20 +113,20 @@ class InsightsHeader extends ConsumerWidget {
               'Best Sellers Period:',
               style: AppTextStyles.bodySmall.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
               ),
             ),
             const SizedBox(width: 8),
             ChoiceChip(
               label: const Text('7 Days'),
               selected: selectedDays == 7,
-              selectedColor: AppColors.surfaceGreenContainer,
+              selectedColor: colors.primaryContainer,
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: selectedDays == 7
-                    ? AppColors.primaryGreen
-                    : AppColors.textSecondary,
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -141,13 +143,13 @@ class InsightsHeader extends ConsumerWidget {
             ChoiceChip(
               label: const Text('30 Days'),
               selected: selectedDays == 30,
-              selectedColor: AppColors.surfaceGreenContainer,
+              selectedColor: colors.primaryContainer,
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: selectedDays == 30
-                    ? AppColors.primaryGreen
-                    : AppColors.textSecondary,
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),

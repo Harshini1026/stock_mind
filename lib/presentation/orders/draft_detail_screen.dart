@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/domain_providers.dart';
 import '../../domain/services/metrics_service.dart';
@@ -19,37 +18,43 @@ class DraftDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
-  Color _getStatusColor(String status) {
+  Color _getStatusColor(BuildContext context, String status) {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     switch (status.toLowerCase()) {
       case 'draft':
-        return Colors.orange.shade700;
+        return semantics.warning;
       case 'approved':
-        return Colors.blue.shade700;
+        return semantics.info;
       case 'received':
-        return AppColors.primaryGreen;
+        return semantics.success;
       case 'discarded':
-        return Colors.grey.shade600;
+        return colors.onSurfaceVariant;
       default:
-        return AppColors.textSecondary;
+        return colors.onSurfaceVariant;
     }
   }
 
-  Color _getStatusBgColor(String status) {
+  Color _getStatusBgColor(BuildContext context, String status) {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     switch (status.toLowerCase()) {
       case 'draft':
-        return Colors.orange.withValues(alpha: 0.12);
+        return semantics.warningContainer;
       case 'approved':
-        return Colors.blue.withValues(alpha: 0.12);
+        return semantics.infoContainer;
       case 'received':
-        return AppColors.surfaceGreenContainer;
+        return semantics.successContainer;
       case 'discarded':
-        return Colors.grey.withValues(alpha: 0.15);
+        return colors.surfaceContainerHigh;
       default:
-        return Colors.grey.shade100;
+        return colors.surfaceContainerHigh;
     }
   }
 
   void _confirmApprove(PurchaseDraftWithItems detail) {
+    final colors = Theme.of(context).colorScheme;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -71,15 +76,15 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               ref.invalidate(allPurchaseDraftsProvider);
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Order approved! Ready to receive when goods arrive.'),
-                  backgroundColor: AppColors.primaryGreen,
+                SnackBar(
+                  content: const Text('Order approved! Ready to receive when goods arrive.'),
+                  backgroundColor: colors.primary,
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
             ),
             child: const Text('Approve'),
           ),
@@ -89,6 +94,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
   }
 
   void _confirmDiscard(PurchaseDraftWithItems detail) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -110,13 +118,13 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               ref.invalidate(allPurchaseDraftsProvider);
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Draft discarded.'),
-                  backgroundColor: Colors.grey,
+                SnackBar(
+                  content: const Text('Draft discarded.'),
+                  backgroundColor: colors.onSurfaceVariant,
                 ),
               );
             },
-            child: const Text('Discard', style: TextStyle(color: AppColors.alertRed)),
+            child: Text('Discard', style: TextStyle(color: semantics.error)),
           ),
         ],
       ),
@@ -124,6 +132,8 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
   }
 
   void _confirmMarkReceived(PurchaseDraftWithItems detail) {
+    final colors = Theme.of(context).colorScheme;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -148,15 +158,15 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               ref.invalidate(dashboardMetricsProvider);
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Items received! Inventory stocks have been updated.'),
-                  backgroundColor: AppColors.primaryGreen,
+                SnackBar(
+                  content: const Text('Items received! Inventory stocks have been updated.'),
+                  backgroundColor: colors.primary,
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
             ),
             child: const Text('Confirm Received'),
           ),
@@ -169,14 +179,15 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
   Widget build(BuildContext context) {
     final detailAsync = ref.watch(purchaseDraftDetailProvider(widget.draftId));
     final draftService = ref.read(purchaseDraftServiceProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('Purchase Draft #${widget.draftId}', style: AppTextStyles.titleMedium),
-        backgroundColor: Colors.white,
         elevation: 0,
       ),
-      backgroundColor: AppColors.surfaceCardAlt,
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('Error: $err')),
@@ -197,7 +208,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
             children: [
               // Header Card
               Container(
-                color: Colors.white,
+                color: colors.surface,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,12 +218,12 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       children: [
                         Text(
                           'Created: $formattedDate',
-                          style: AppTextStyles.bodySmall,
+                          style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: _getStatusBgColor(status),
+                            color: _getStatusBgColor(context, status),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -220,7 +231,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: _getStatusColor(status),
+                              color: _getStatusColor(context, status),
                             ),
                           ),
                         ),
@@ -236,10 +247,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                         ),
                         Text(
                           formatRupees(detail.totalEstimatedCost),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primaryGreen,
+                            color: colors.primary,
                           ),
                         ),
                       ],
@@ -250,16 +261,16 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
 
               if (isApproved)
                 Container(
-                  color: Colors.blue.withValues(alpha: 0.1),
+                  color: semantics.infoContainer,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.info_outline, size: 18, color: Colors.blue),
-                      SizedBox(width: 8),
+                      Icon(Icons.info_outline, size: 18, color: semantics.onInfoContainer),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Order is approved. When items physically arrive, tap "Mark Received" below.',
-                          style: TextStyle(fontSize: 12, color: Colors.blue),
+                          style: TextStyle(fontSize: 12, color: semantics.onInfoContainer),
                         ),
                       ),
                     ],
@@ -268,16 +279,16 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
 
               if (isReceived)
                 Container(
-                  color: AppColors.surfaceGreenContainer,
+                  color: semantics.successContainer,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.check_circle_outline, size: 18, color: AppColors.primaryGreen),
-                      SizedBox(width: 8),
+                      Icon(Icons.check_circle_outline, size: 18, color: semantics.onSuccessContainer),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Stock arriving simulation complete: all items added to inventory stock.',
-                          style: TextStyle(fontSize: 12, color: AppColors.primaryGreen),
+                          style: TextStyle(fontSize: 12, color: semantics.onSuccessContainer),
                         ),
                       ),
                     ],
@@ -300,9 +311,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,18 +324,19 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                               Expanded(
                                 child: Text(
                                   product.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15,
+                                    color: colors.onSurface,
                                   ),
                                 ),
                               ),
                               Text(
                                 formatRupees(itemDetail.lineTotal),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 15,
-                                  color: AppColors.primaryGreen,
+                                  color: colors.primary,
                                 ),
                               ),
                             ],
@@ -336,7 +348,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             children: [
                               Text(
                                 'Current: ${product.stock.toInt()} ${product.unit} • Daily Avg: ${itemDetail.dailyAverageSales.toStringAsFixed(1)} • Delivery: ${itemDetail.deliveryDays}d',
-                                style: AppTextStyles.bodySmall,
+                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -346,19 +358,19 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceCardAlt,
+                              color: colors.surfaceContainerHigh,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.lightbulb_outline, size: 16, color: Colors.orange),
+                                Icon(Icons.lightbulb_outline, size: 16, color: semantics.warning),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     itemDetail.suggestionReason,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                      color: colors.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
@@ -374,7 +386,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             children: [
                               Text(
                                 'Cost: ₹${item.unitCost.toStringAsFixed(0)} / ${product.unit}',
-                                style: AppTextStyles.bodySmall,
+                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                               ),
                               if (isDraft)
                                 Row(
@@ -393,14 +405,15 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                     ),
                                     Text(
                                       '${item.quantity.toInt()} ${product.unit}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
+                                        color: colors.onSurface,
                                       ),
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.add_circle_outline),
-                                      color: AppColors.primaryGreen,
+                                      color: colors.primary,
                                       onPressed: () async {
                                         await draftService.editItemQuantity(
                                           item.id,
@@ -416,9 +429,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                               else
                                 Text(
                                   'Ordered: ${item.quantity.toInt()} ${product.unit}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
+                                    color: colors.onSurface,
                                   ),
                                 ),
                             ],
@@ -433,7 +447,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               // Bottom Actions Bar
               if (isDraft || isApproved)
                 Container(
-                  color: Colors.white,
+                  color: colors.surface,
                   padding: const EdgeInsets.all(16),
                   child: SafeArea(
                     top: false,
@@ -445,7 +459,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                   onPressed: () => _confirmDiscard(detail),
                                   style: OutlinedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(vertical: 14),
-                                    foregroundColor: AppColors.alertRed,
+                                    foregroundColor: semantics.error,
                                   ),
                                   child: const Text('Discard'),
                                 ),
@@ -456,8 +470,8 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                 child: ElevatedButton(
                                   onPressed: () => _confirmApprove(detail),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryGreen,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: colors.primary,
+                                    foregroundColor: colors.onPrimary,
                                     padding: const EdgeInsets.symmetric(vertical: 14),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
@@ -475,8 +489,8 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                               icon: const Icon(Icons.inventory_rounded),
                               label: const Text('Mark Received (Simulate Arrival)'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryGreen,
-                                foregroundColor: Colors.white,
+                                backgroundColor: colors.primary,
+                                foregroundColor: colors.onPrimary,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),

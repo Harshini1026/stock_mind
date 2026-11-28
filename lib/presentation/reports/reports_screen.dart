@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../orders/orders_tab_view.dart';
 import 'reports_tab_view.dart';
@@ -21,16 +20,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.surfaceCardAlt,
       appBar: AppBar(
         title: const Text('Orders & Reports', style: AppTextStyles.titleMedium),
-        backgroundColor: Colors.white,
         elevation: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
-          child: Container(
-            color: Colors.white,
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: SizedBox(
               width: double.infinity,
@@ -54,8 +53,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   });
                 },
                 style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: AppColors.surfaceGreenContainer,
-                  selectedForegroundColor: AppColors.primaryGreen,
+                  selectedBackgroundColor: colors.primaryContainer,
+                  selectedForegroundColor: colors.onPrimaryContainer,
                 ),
               ),
             ),

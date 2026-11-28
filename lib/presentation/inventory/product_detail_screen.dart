@@ -20,14 +20,16 @@ class ProductDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final allProductsAsync = ref.watch(allProductsStreamProvider);
     final movementsAsync = ref.watch(
       _productMovementsStreamProvider(productId),
     );
 
     return allProductsAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: AppColors.primaryGreen)),
+      loading: () => Scaffold(
+        body: Center(child: CircularProgressIndicator(color: colors.primary)),
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(),
@@ -77,7 +79,9 @@ class ProductDetailScreen extends ConsumerWidget {
             children: [
               // Product Hero & Stock Overview Card
               Card(
-                color: isLowStock ? AppColors.alertRedLight : AppColors.surfaceLightGreen,
+                color: isLowStock
+                    ? semantics.errorContainer.withValues(alpha: 0.4)
+                    : colors.surfaceContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(20.0),
                   child: Column(
@@ -89,15 +93,15 @@ class ProductDetailScreen extends ConsumerWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceGreenContainer,
+                              color: colors.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               product.category,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primaryDark,
+                                color: colors.onPrimaryContainer,
                               ),
                             ),
                           ),
@@ -107,19 +111,22 @@ class ProductDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       Text(
                         product.name,
-                        style: AppTextStyles.headlineLarge.copyWith(fontSize: 24),
+                        style: AppTextStyles.headlineLarge.copyWith(
+                          fontSize: 24,
+                          color: colors.onSurface,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Tamil/Voice Aliases: ${product.aliases}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                           fontStyle: FontStyle.italic,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Divider(),
+                      Divider(color: colors.outline.withValues(alpha: 0.2)),
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -127,14 +134,19 @@ class ProductDetailScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Current Stock', style: AppTextStyles.bodySmall),
+                              Text(
+                                'Current Stock',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 '${product.stock} ${product.unit}',
                                 style: AppTextStyles.headlineMedium.copyWith(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
-                                  color: isLowStock ? AppColors.alertRed : AppColors.primaryDark,
+                                  color: isLowStock ? semantics.error : colors.primary,
                                 ),
                               ),
                             ],
@@ -142,11 +154,19 @@ class ProductDetailScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text('Safety Stock Threshold', style: AppTextStyles.bodySmall),
+                              Text(
+                                'Safety Stock Threshold',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 '${product.safetyStock} ${product.unit}',
-                                style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.w700),
+                                style: AppTextStyles.titleMedium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.onSurface,
+                                ),
                               ),
                             ],
                           ),
@@ -169,7 +189,8 @@ class ProductDetailScreen extends ConsumerWidget {
                 },
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  backgroundColor: AppColors.primaryGreen,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.tune_rounded),
@@ -188,9 +209,12 @@ class ProductDetailScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Pricing & Supply Chain', style: AppTextStyles.titleMedium),
+                      Text(
+                        'Pricing & Supply Chain',
+                        style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                      ),
                       const SizedBox(height: 12),
-                      const Divider(),
+                      Divider(color: colors.outline.withValues(alpha: 0.2)),
                       const SizedBox(height: 8),
                       _detailRow('Selling Price', product.sellingPrice.toInr()),
                       _detailRow('Cost Price', product.costPrice.toInr()),
@@ -216,11 +240,14 @@ class ProductDetailScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Stock Movement Ledger', style: AppTextStyles.titleMedium),
+                  Text(
+                    'Stock Movement Ledger',
+                    style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                  ),
                   movementsAsync.when(
                     data: (list) => Text(
                       '${list.length} movements',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                     ),
                     loading: () => const SizedBox.shrink(),
                     error: (_, _) => const SizedBox.shrink(),
@@ -230,22 +257,24 @@ class ProductDetailScreen extends ConsumerWidget {
               const SizedBox(height: 8),
 
               movementsAsync.when(
-                loading: () => const Center(
+                loading: () => Center(
                   child: Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: CircularProgressIndicator(color: AppColors.primaryGreen),
+                    padding: const EdgeInsets.all(16.0),
+                    child: CircularProgressIndicator(color: colors.primary),
                   ),
                 ),
                 error: (err, _) => Center(child: Text('Error loading history: $err')),
                 data: (movements) {
                   if (movements.isEmpty) {
-                    return const Card(
+                    return Card(
                       child: Padding(
-                        padding: EdgeInsets.all(24.0),
+                        padding: const EdgeInsets.all(24.0),
                         child: Center(
                           child: Text(
                             'No stock movements recorded yet for this product.',
-                            style: AppTextStyles.bodyMedium,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -257,7 +286,10 @@ class ProductDetailScreen extends ConsumerWidget {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: movements.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        color: colors.outline.withValues(alpha: 0.2),
+                      ),
                       itemBuilder: (context, index) {
                         final m = movements[index];
                         final isAddition = m.quantityChange > 0;
@@ -269,17 +301,17 @@ class ProductDetailScreen extends ConsumerWidget {
 
                         if (m.type == 'purchase') {
                           icon = Icons.add_circle_outline_rounded;
-                          iconColor = AppColors.successGreen;
-                          iconBg = AppColors.surfaceGreenContainer;
+                          iconColor = semantics.success;
+                          iconBg = semantics.successContainer;
                         } else if (m.type == 'sale') {
                           icon = Icons.shopping_cart_outlined;
-                          iconColor = AppColors.secondary;
-                          iconBg = AppColors.surfaceLightGreen;
+                          iconColor = colors.primary;
+                          iconBg = colors.primaryContainer;
                         } else {
                           // manual
                           icon = Icons.edit_note_rounded;
-                          iconColor = AppColors.warningOrange;
-                          iconBg = AppColors.warningOrangeLight;
+                          iconColor = semantics.warning;
+                          iconBg = semantics.warningContainer;
                         }
 
                         final formattedChange = '${isAddition ? '+' : ''}${m.quantityChange} ${product.unit}';
@@ -304,13 +336,17 @@ class ProductDetailScreen extends ConsumerWidget {
                                 style: AppTextStyles.titleMedium.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: isAddition
-                                      ? AppColors.successGreen
-                                      : (isDeduction ? AppColors.alertRed : AppColors.textPrimary),
+                                      ? semantics.success
+                                      : (isDeduction ? semantics.error : colors.onSurface),
                                 ),
                               ),
                               Text(
                                 'Stock after: ${m.stockAfter}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -320,11 +356,11 @@ class ProductDetailScreen extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 m.note ?? m.type.toUpperCase(),
-                                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
+                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurface),
                               ),
                               Text(
                                 '$formattedTime • Type: ${m.type}',
-                                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
                               ),
                             ],
                           ),

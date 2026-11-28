@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_colors.dart';
 import '../../domain/services/domain_providers.dart';
 import '../../domain/services/metrics_service.dart';
 import 'insights_voice_notifier.dart';
@@ -17,22 +16,22 @@ class InsightsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: AppColors.surfaceCardAlt,
       appBar: AppBar(
         title: const Text('Business Insights'),
-        backgroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
             tooltip: 'Refresh data',
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.textPrimary),
+            icon: const Icon(Icons.refresh_rounded),
             onPressed: () => _refreshAll(ref),
           ),
         ],
       ),
       body: RefreshIndicator(
-        color: AppColors.primaryGreen,
+        color: theme.colorScheme.primary,
         onRefresh: () async {
           _refreshAll(ref);
         },

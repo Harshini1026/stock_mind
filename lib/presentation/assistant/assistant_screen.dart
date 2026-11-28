@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/theme.dart';
+import '../../core/theme/theme_mode_notifier.dart';
+import '../../data/database/app_database.dart';
 import '../../data/database/database_seeder.dart';
-import '../../data/repositories/providers.dart';
-import '../../domain/assistant/nlp/multi_item_parser.dart';
 import '../../domain/voice/voice.dart';
-import '../billing/billing_screen.dart';
 import 'settings/assistant_settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/large_mic_button.dart';
@@ -24,27 +24,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final FocusNode _focusNode = FocusNode();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAutoStartListening();
-    });
-  }
-
-  @override
   void dispose() {
     _textController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
     super.dispose();
-  }
-
-  void _checkAutoStartListening() {
-    final shouldAutoStart = ref.read(autoStartVoiceOnAssistantTabProvider);
-    if (shouldAutoStart) {
-      ref.read(autoStartVoiceOnAssistantTabProvider.notifier).consume();
-      ref.read(assistantNotifierProvider.notifier).startListening();
-    }
   }
 
   void _scrollToBottom() {
@@ -63,35 +47,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
+    final notifier = ref.read(assistantNotifierProvider.notifier);
+    notifier.processUserQuery(text);
+
     _textController.clear();
-    _focusNode.unfocus();
-    ref.read(assistantNotifierProvider.notifier).processUserQuery(text);
     _scrollToBottom();
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final state = ref.watch(assistantNotifierProvider);
     final notifier = ref.read(assistantNotifierProvider.notifier);
 
-    // Auto-scroll when new messages arrive and handle navigation events
+    // Auto-scroll when messages length changes or active listening begins
     ref.listen(assistantNotifierProvider, (prev, next) {
       if (prev?.messages.length != next.messages.length ||
-          prev?.status != next.status) {
+          (prev?.status != AssistantStatus.listening &&
+              next.status == AssistantStatus.listening)) {
         _scrollToBottom();
-      }
-      if (next.pendingNavigation != null) {
-        final nav = next.pendingNavigation!;
-        notifier.consumePendingNavigation();
-        if (nav.target == 'billing') {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BillingScreen(
-                initialItems: nav.args as List<ParsedBillItem>?,
-              ),
-            ),
-          );
-        }
       }
     });
 
@@ -99,69 +74,59 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       appBar: AppBar(
         title: const Text('Assistant'),
         actions: [
-          // New Bill Action
+          // Mute / Unmute TTS Toggle
           IconButton(
-            tooltip: 'New Bill',
-            icon: Icon(Icons.point_of_sale_rounded, color: Theme.of(context).colorScheme.primary),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const BillingScreen()),
-              );
-            },
-          ),
-          // Language toggle popup or segmented button
-          _buildLanguageSelector(state, notifier),
-          // Mute toggle
-          IconButton(
-            tooltip: state.isMuted ? 'Unmute Voice Reply' : 'Mute Voice Reply',
+            tooltip: state.isMuted ? 'Unmute voice' : 'Mute voice',
             icon: Icon(
               state.isMuted
                   ? Icons.volume_off_rounded
                   : Icons.volume_up_rounded,
-              color: state.isMuted
-                  ? Theme.of(context).colorScheme.onSurfaceVariant
-                  : Theme.of(context).colorScheme.primary,
             ),
             onPressed: notifier.toggleMute,
           ),
-          // More options menu
+
+          // Language Selector Chip (Tamil vs English/Tanglish)
+          _buildLanguageSelector(state, notifier),
+
+          // Menu popup
           PopupMenuButton<String>(
-            tooltip: 'More options',
             icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (val) {
-              if (val == 'theme') {
-                _showThemeSelector(context);
-              } else if (val == 'clear') {
-                notifier.clearChat();
-              } else if (val == 'settings') {
+            onSelected: (value) {
+              if (value == 'settings') {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AssistantSettingsScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const AssistantSettingsScreen(),
+                  ),
                 );
-              } else if (val == 'reload_today') {
+              } else if (value == 'theme') {
+                _showThemeSelector(context);
+              } else if (value == 'clear') {
+                notifier.clearChat();
+              } else if (value == 'reload_today') {
                 _confirmReloadToday();
-              } else if (val == 'reset_demo') {
+              } else if (value == 'reset_demo') {
                 _confirmResetDemo();
               }
             },
-            itemBuilder: (context) {
-              return <PopupMenuEntry<String>>[
+            itemBuilder: (ctx) {
+              return [
+                const PopupMenuItem<String>(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      Icon(Icons.tune_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text('AI Settings'),
+                    ],
+                  ),
+                ),
                 const PopupMenuItem<String>(
                   value: 'theme',
                   child: Row(
                     children: [
                       Icon(Icons.palette_outlined, size: 20),
                       SizedBox(width: 8),
-                      Text('Appearance (Theme)'),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem<String>(
-                  value: 'settings',
-                  child: Row(
-                    children: [
-                      Icon(Icons.settings_rounded, size: 20),
-                      SizedBox(width: 8),
-                      Text('AI Settings'),
+                      Text('Appearance'),
                     ],
                   ),
                 ),
@@ -176,23 +141,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                 ),
                 const PopupMenuDivider(),
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'reload_today',
                   child: Row(
                     children: [
-                      Icon(Icons.refresh_rounded, size: 20, color: AppColors.primaryGreen),
-                      SizedBox(width: 8),
-                      Text("Reload Today's Sales"),
+                      Icon(Icons.refresh_rounded, size: 20, color: colors.primary),
+                      const SizedBox(width: 8),
+                      const Text("Reload Today's Sales"),
                     ],
                   ),
                 ),
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'reset_demo',
                   child: Row(
                     children: [
-                      Icon(Icons.restore_rounded, size: 20, color: AppColors.alertRed),
-                      SizedBox(width: 8),
-                      Text('Reset Demo Data'),
+                      Icon(Icons.restore_rounded, size: 20, color: semantics.error),
+                      const SizedBox(width: 8),
+                      const Text('Reset Demo Data'),
                     ],
                   ),
                 ),
@@ -243,6 +208,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Widget _buildLanguageSelector(
       AssistantState state, AssistantNotifier notifier) {
+    final colors = Theme.of(context).colorScheme;
     final isTamil = state.currentLanguage == VoiceLanguage.tamil;
 
     return Padding(
@@ -251,19 +217,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         avatar: Icon(
           Icons.translate_rounded,
           size: 16,
-          color: isTamil ? Colors.white : AppColors.primaryDark,
+          color: isTamil ? colors.onPrimaryContainer : colors.onSurface,
         ),
         label: Text(
           isTamil ? 'தமிழ்' : 'Tanglish',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isTamil ? Colors.white : AppColors.primaryDark,
+            color: isTamil ? colors.onPrimaryContainer : colors.onSurface,
           ),
         ),
         backgroundColor:
-            isTamil ? AppColors.primaryGreen : AppColors.surfaceLightGreen,
-        side: const BorderSide(color: AppColors.primaryGreen, width: 1),
+            isTamil ? colors.primaryContainer : colors.surfaceContainer,
+        side: BorderSide(
+          color: isTamil ? colors.primary : colors.outline.withValues(alpha: 0.3),
+          width: 1,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         onPressed: () {
           final nextLang = isTamil
@@ -276,22 +245,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _buildWarningBanner(AssistantState state) {
+    final semantics = context.semanticColors;
     final msg = state.localeWarning ?? state.ttsWarning ?? '';
     return Container(
       width: double.infinity,
-      color: AppColors.warningOrangeLight,
+      color: semantics.warningContainer,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded,
-              color: AppColors.warningOrange, size: 18),
+          Icon(Icons.info_outline_rounded,
+              color: semantics.onWarningContainer, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               msg,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textPrimary,
+                color: semantics.onWarningContainer,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -303,6 +273,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Widget _buildErrorBanner(
       AssistantState state, AssistantNotifier notifier) {
+    final semantics = context.semanticColors;
     final reason = state.errorReason;
     final isPermDenied = reason == AssistantErrorReason.permissionDenied;
     final isPermPermanent =
@@ -312,25 +283,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: context.semanticColors.errorContainer,
+        color: semantics.errorContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.semanticColors.error.withValues(alpha: 0.3)),
+        border: Border.all(color: semantics.error.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.error_outline_rounded,
-                  color: AppColors.alertRed, size: 20),
+              Icon(Icons.error_outline_rounded,
+                  color: semantics.error, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   state.errorMessage ?? 'Unexpected error occurred',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.alertRed,
+                    color: semantics.onErrorContainer,
                   ),
                 ),
               ),
@@ -344,8 +315,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 if (isPermDenied)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.alertRed,
-                      foregroundColor: Colors.white,
+                      backgroundColor: semantics.error,
+                      foregroundColor: semantics.onError,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
                     ),
@@ -356,8 +327,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 if (isPermPermanent)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.alertRed,
-                      foregroundColor: Colors.white,
+                      backgroundColor: semantics.error,
+                      foregroundColor: semantics.onError,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
                     ),
@@ -374,6 +345,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _buildEmptyStateHero(AssistantNotifier notifier) {
+    final colors = Theme.of(context).colorScheme;
     const examples = [
       (
         label: 'Tanglish Stock Check',
@@ -404,35 +376,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 80,
-              height: 80,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: AppColors.surfaceGreenContainer,
+                color: colors.primaryContainer,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primaryGreen.withValues(alpha: 0.15),
+                    color: colors.primary.withValues(alpha: 0.15),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.mic_none_rounded,
-                size: 44,
-                color: AppColors.primaryDark,
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: 36,
+                color: colors.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Pesunga, naan kekkuren',
-              style: AppTextStyles.headlineMedium,
+              style: AppTextStyles.headlineMedium.copyWith(color: colors.onSurface),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Sales, stock, billing pathi ethuvum kelunga.\nMic-ah thottu pesalam, illana try an example below:',
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(color: colors.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
@@ -447,14 +419,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: colors.outline.withValues(alpha: 0.25)),
                       ),
                       child: Row(
                         children: [
                           Icon(ex.icon,
-                              size: 18, color: AppColors.primaryGreen),
+                              size: 18, color: colors.primary),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -462,25 +434,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                               children: [
                                 Text(
                                   ex.query,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: colors.onSurface,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   ex.label,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
-                                    color: AppColors.textSecondary,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_ios_rounded,
-                              size: 12, color: AppColors.textSecondary),
+                          Icon(Icons.arrow_forward_ios_rounded,
+                              size: 12, color: colors.onSurfaceVariant),
                         ],
                       ),
                     ),
@@ -493,6 +465,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Widget _buildChatList(AssistantState state, AssistantNotifier notifier) {
+    final colors = Theme.of(context).colorScheme;
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(vertical: 12.0),
@@ -517,23 +490,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             padding:
                 const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight.withValues(alpha: 0.15),
+              color: colors.primaryContainer.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.primaryGreen,
+                color: colors.primary,
                 width: 1.5,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.primary),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -542,18 +514,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     state.currentPartialTranscript.isEmpty
                         ? 'Kettukitu irukken... (Pesunga)'
                         : state.currentPartialTranscript,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontStyle: FontStyle.italic,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryDark,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Cancel listening',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: Icon(Icons.close_rounded, size: 18, color: colors.onSurfaceVariant),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: notifier.cancelListening,
@@ -568,16 +540,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Widget _buildBottomControls(
       AssistantState state, AssistantNotifier notifier) {
+    final colors = Theme.of(context).colorScheme;
     final canReplay = state.lastSpokenReply != null &&
         state.lastSpokenReply!.trim().isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: colors.shadow.withValues(alpha: 0.05),
             offset: const Offset(0, -2),
             blurRadius: 8,
           ),
@@ -602,7 +575,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               IconButton(
                 tooltip: 'Replay last answer',
                 icon: const Icon(Icons.replay_rounded),
-                color: canReplay ? AppColors.primaryDark : AppColors.textMuted,
+                color: canReplay ? colors.primary : colors.outline,
                 onPressed: canReplay ? notifier.replayLastAnswer : null,
               ),
 
@@ -615,12 +588,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   onSubmitted: (_) => _handleSubmitText(),
                   decoration: InputDecoration(
                     hintText: 'Type your message (or use mic)...',
-                    hintStyle: const TextStyle(
-                        fontSize: 13, color: AppColors.textMuted),
+                    hintStyle: TextStyle(
+                        fontSize: 13, color: colors.onSurfaceVariant),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     filled: true,
-                    fillColor: AppColors.surfaceLightGreen,
+                    fillColor: colors.surfaceContainer,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(24),
                       borderSide: BorderSide.none,
@@ -633,10 +606,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               // Send button
               IconButton.filled(
                 tooltip: 'Send message',
-                icon: const Icon(Icons.send_rounded, size: 20),
+                icon: Icon(Icons.send_rounded, size: 20, color: colors.onPrimary),
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
                   minimumSize: const Size(48, 48),
                 ),
                 onPressed: _handleSubmitText,
@@ -649,6 +621,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _confirmResetDemo() async {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -663,7 +637,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.alertRed),
+            style: TextButton.styleFrom(foregroundColor: semantics.error),
             child: const Text('Reset Demo'),
           ),
         ],
@@ -676,16 +650,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ref.read(assistantNotifierProvider.notifier).clearChat();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Demo data reset to original seed successfully.'),
-          backgroundColor: AppColors.primaryGreen,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text('Demo data reset to original seed successfully.'),
+          backgroundColor: colors.primary,
+          duration: const Duration(seconds: 2),
         ),
       );
     }
   }
 
   Future<void> _confirmReloadToday() async {
+    final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -700,7 +675,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            style: TextButton.styleFrom(foregroundColor: colors.primary),
             child: const Text('Reload'),
           ),
         ],
@@ -712,10 +687,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       await DatabaseSeeder(db).reloadTodaySales();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Today's sales reloaded successfully."),
-          backgroundColor: AppColors.primaryGreen,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text("Today's sales reloaded successfully."),
+          backgroundColor: colors.primary,
+          duration: const Duration(seconds: 2),
         ),
       );
     }

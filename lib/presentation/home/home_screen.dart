@@ -18,6 +18,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metricsAsync = ref.watch(dashboardMetricsProvider);
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
@@ -39,8 +40,8 @@ class HomeScreen extends ConsumerWidget {
           // Switch to AI Assistant tab (index 2)
           ref.read(selectedTabProvider.notifier).setTab(2);
         },
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
         elevation: 4,
         icon: const Icon(Icons.mic_rounded, size: 28),
         label: const Text(
@@ -62,8 +63,11 @@ class _HomeDashboardContent extends StatelessWidget {
     final now = DateTime.now();
     final formattedDate = DateFormat('EEEE, d MMMM yyyy').format(now);
 
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
         // 1. Greeting Header with App Name and Today's Date
         _GreetingHeader(appName: appName, dateString: formattedDate),
@@ -87,8 +91,8 @@ class _HomeDashboardContent extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -138,6 +142,10 @@ class _GreetingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -145,12 +153,12 @@ class _GreetingHeader extends StatelessWidget {
           width: 50,
           height: 50,
           decoration: BoxDecoration(
-            color: AppColors.surfaceGreenContainer,
+            color: colors.primaryContainer,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.storefront_rounded,
-            color: AppColors.primaryDark,
+            color: colors.onPrimaryContainer,
             size: 28,
           ),
         ),
@@ -163,14 +171,14 @@ class _GreetingHeader extends StatelessWidget {
                 appName,
                 style: AppTextStyles.headlineLarge.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppColors.primaryDark,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 dateString,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                  color: colors.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -180,9 +188,9 @@ class _GreetingHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.surfaceLightGreen,
+            color: colors.surfaceContainer,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -190,18 +198,18 @@ class _GreetingHeader extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
-                  color: AppColors.successGreen,
+                decoration: BoxDecoration(
+                  color: semantics.success,
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 6),
-              const Text(
+              Text(
                 'Offline Store',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDark,
+                  color: colors.onSurface,
                 ),
               ),
             ],
@@ -225,11 +233,11 @@ class _AiSummaryCard extends StatelessWidget {
 
     return Card(
       elevation: 0,
-      color: isDark ? AppColors.navy : AppColors.lightSurfaceContainer,
+      color: isDark ? colors.surfaceContainer : colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: isDark ? AppColors.deepBlue : AppColors.sky,
+          color: isDark ? colors.primaryContainer : colors.primary.withValues(alpha: 0.3),
           width: 1.5,
         ),
       ),
@@ -243,12 +251,12 @@ class _AiSummaryCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.deepBlue : AppColors.sky,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     Icons.auto_awesome_rounded,
-                    color: isDark ? AppColors.sky : AppColors.deepBlue,
+                    color: colors.onPrimaryContainer,
                     size: 18,
                   ),
                 ),
@@ -295,8 +303,8 @@ class _MetricsGrid extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final containerBg = isDark
-        ? AppColors.navy
-        : AppColors.sky.withValues(alpha: 0.4);
+        ? colors.surfaceContainerHigh
+        : colors.primaryContainer.withValues(alpha: 0.45);
 
     return Column(
       children: [
@@ -512,7 +520,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.deepBlue : AppColors.sky,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -520,7 +528,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? AppColors.sky : AppColors.navy,
+                      color: colors.onPrimaryContainer,
                     ),
                   ),
                 ),
@@ -537,13 +545,13 @@ class _WeeklySalesChartCard extends StatelessWidget {
                   barTouchData: BarTouchData(
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (group) => isDark ? AppColors.darkSurfaceContainerHigh : AppColors.navy,
+                      getTooltipColor: (group) => isDark ? colors.surfaceContainerHighest : colors.inverseSurface,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final point = salesPoints[groupIndex];
                         return BarTooltipItem(
                           '${point.dayLabel}\n${point.amount.toInrCompact()}',
-                          const TextStyle(
-                            color: Colors.white,
+                          TextStyle(
+                            color: colors.onInverseSurface,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -636,13 +644,16 @@ class _RecentTransactionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     if (transactions.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             children: [
-              Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.textMuted.withAlpha(100)),
+              Icon(Icons.receipt_long_outlined, size: 40, color: colors.onSurfaceVariant.withValues(alpha: 0.4)),
               const SizedBox(height: 8),
               const Text(
                 'No transactions recorded yet',
@@ -672,7 +683,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                 ),
                 Text(
                   'Latest ${transactions.length}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                 ),
               ],
             ),
@@ -698,12 +709,12 @@ class _RecentTransactionsSection extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: isVoice ? AppColors.surfaceGreenContainer : AppColors.surfaceLightGreen,
+                      color: isVoice ? colors.primaryContainer : colors.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       isVoice ? Icons.mic_rounded : Icons.receipt_rounded,
-                      color: AppColors.primaryDark,
+                      color: isVoice ? colors.primary : colors.onSurfaceVariant,
                       size: 22,
                     ),
                   ),
@@ -718,7 +729,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                   trailing: Text(
                     item.sale.totalAmount.toInr(),
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: AppColors.primaryDark,
+                      color: colors.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -737,13 +748,13 @@ class _HomeLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: AppColors.primaryGreen),
-          SizedBox(height: 16),
-          Text('Loading store metrics...', style: AppTextStyles.bodyMedium),
+          CircularProgressIndicator(color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 16),
+          const Text('Loading store metrics...', style: AppTextStyles.bodyMedium),
         ],
       ),
     );
@@ -764,7 +775,7 @@ class _HomeErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.alertRed),
+            Icon(Icons.error_outline_rounded, size: 48, color: context.semanticColors.error),
             const SizedBox(height: 12),
             const Text('Failed to load store metrics', style: AppTextStyles.headlineMedium),
             const SizedBox(height: 8),

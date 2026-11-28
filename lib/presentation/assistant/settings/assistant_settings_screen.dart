@@ -1,13 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/ai_config.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../data/ai/gemini_models.dart';
-import '../../../data/ai/gemini_providers.dart';
+import '../../../core/theme/theme.dart';
+import '../../../data/database/app_database.dart';
 import '../../../data/database/database_seeder.dart';
-import '../../../data/repositories/providers.dart';
-import '../../../domain/voice/voice_providers.dart';
+import '../../../domain/assistant/assistant_notifier.dart';
+import '../../../domain/assistant/gemini_service.dart';
+
+final geminiEnabledProvider = NotifierProvider<GeminiEnabledNotifier, bool>(
+  GeminiEnabledNotifier.new,
+);
+
+class GeminiEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref.watch(geminiServiceProvider).isAvailable;
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    final gemini = ref.read(geminiServiceProvider);
+    await gemini.setEnabled(enabled);
+    state = enabled;
+  }
+}
 
 class AssistantSettingsScreen extends ConsumerStatefulWidget {
   const AssistantSettingsScreen({super.key});
@@ -17,7 +34,7 @@ class AssistantSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScreen> {
-  final TextEditingController _apiKeyController = TextEditingController();
+  late TextEditingController _apiKeyController;
   bool _obscureKey = true;
   bool _isTesting = false;
   String? _testSuccessMessage;
@@ -26,7 +43,18 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
   @override
   void initState() {
     super.initState();
+    _apiKeyController = TextEditingController();
     _loadKey();
+  }
+
+  Future<void> _loadKey() async {
+    final gemini = ref.read(geminiServiceProvider);
+    final key = await gemini.getApiKey();
+    if (mounted) {
+      setState(() {
+        _apiKeyController.text = key ?? '';
+      });
+    }
   }
 
   @override
@@ -35,40 +63,49 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
     super.dispose();
   }
 
-  Future<void> _loadKey() async {
-    final storage = ref.read(secureStorageProvider);
-    final key = await storage.read(key: AiConfig.secureStorageApiKey);
-    if (key != null && key.isNotEmpty) {
-      setState(() {
-        _apiKeyController.text = key;
-      });
-    } else if (AiConfig.envApiKey.isNotEmpty) {
-      setState(() {
-        _apiKeyController.text = AiConfig.envApiKey;
-      });
+  Future<void> _saveKey(String value) async {
+    final gemini = ref.read(geminiServiceProvider);
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      await gemini.setApiKey(null);
+    } else {
+      await gemini.setApiKey(trimmed);
     }
   }
 
-  Future<void> _saveKey(String value) async {
-    final storage = ref.read(secureStorageProvider);
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      await storage.delete(key: AiConfig.secureStorageApiKey);
-    } else {
-      await storage.write(key: AiConfig.secureStorageApiKey, value: trimmed);
+  Future<void> _handlePaste() async {
+    final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = clipboardData?.text?.trim() ?? '';
+    if (text.isNotEmpty && mounted) {
+      _apiKeyController.text = text;
+      await _saveKey(text);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('API Key pasted and saved securely.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleClear() async {
+    _apiKeyController.clear();
+    await _saveKey('');
+    if (mounted) {
+      setState(() {
+        _testSuccessMessage = null;
+        _testErrorMessage = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('API Key cleared.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
     }
   }
 
   Future<void> _handleTestConnection() async {
-    final key = _apiKeyController.text.trim();
-    if (key.isEmpty) {
-      setState(() {
-        _testErrorMessage = 'Please enter an API key first.';
-        _testSuccessMessage = null;
-      });
-      return;
-    }
-
     setState(() {
       _isTesting = true;
       _testSuccessMessage = null;
@@ -76,70 +113,49 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
     });
 
     try {
-      final client = ref.read(geminiClientProvider);
-      final ok = await client.testConnection(key);
-      if (ok && mounted) {
-        await _saveKey(key);
+      final gemini = ref.read(geminiServiceProvider);
+      final key = _apiKeyController.text.trim();
+      if (key.isEmpty) {
         setState(() {
-          _testSuccessMessage = 'Connection successful! Gemini Flash is active.';
-          _testErrorMessage = null;
+          _isTesting = false;
+          _testErrorMessage = 'Please enter an API key first.';
+        });
+        return;
+      }
+
+      await gemini.setApiKey(key);
+      final isSuccess = await gemini.testConnection();
+
+      if (mounted) {
+        setState(() {
+          _isTesting = false;
+          if (isSuccess) {
+            _testSuccessMessage = 'Connected to Gemini ($kDefaultGeminiModel) successfully!';
+          } else {
+            _testErrorMessage = 'Failed to connect. Please verify your API key and network.';
+          }
         });
       }
     } catch (e) {
       if (mounted) {
-        String msg = 'Connection failed: $e';
-        if (e is GeminiException) {
-          if (e.type == GeminiErrorType.quotaExceeded) {
-            msg = 'Quota exceeded (HTTP 429). The app will run in offline mode.';
-          } else if (e.type == GeminiErrorType.offline) {
-            msg = 'Device is offline. Please check your internet connection.';
-          } else if (e.type == GeminiErrorType.badResponse) {
-            msg = 'Invalid API key or bad response from Google AI Studio.';
-          }
-        }
-        setState(() {
-          _testErrorMessage = msg;
-          _testSuccessMessage = null;
-        });
-      }
-    } finally {
-      if (mounted) {
         setState(() {
           _isTesting = false;
+          _testErrorMessage = 'Connection error: ${e.toString()}';
         });
       }
     }
-  }
-
-  Future<void> _handlePaste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data != null && data.text != null) {
-      final text = data.text!.trim();
-      setState(() {
-        _apiKeyController.text = text;
-      });
-      await _saveKey(text);
-    }
-  }
-
-  Future<void> _handleClear() async {
-    setState(() {
-      _apiKeyController.clear();
-      _testSuccessMessage = null;
-      _testErrorMessage = null;
-    });
-    await _saveKey('');
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final geminiEnabled = ref.watch(geminiEnabledProvider);
     final geminiNotifier = ref.read(geminiEnabledProvider.notifier);
     final assistantState = ref.watch(assistantNotifierProvider);
     final assistantNotifier = ref.read(assistantNotifierProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCardAlt,
       appBar: AppBar(
         title: const Text('Assistant & AI Settings'),
       ),
@@ -149,28 +165,27 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           // 1. Gemini AI Switch Card
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            color: Colors.white,
             elevation: 1,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.primaryGreen,
-                title: const Row(
+                activeThumbColor: colors.primary,
+                title: Row(
                   children: [
-                    Icon(Icons.auto_awesome_rounded, color: AppColors.primaryGreen),
-                    SizedBox(width: 8),
-                    Text(
+                    Icon(Icons.auto_awesome_rounded, color: colors.primary),
+                    const SizedBox(width: 8),
+                    const Text(
                       'Use Gemini AI',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                   ],
                 ),
-                subtitle: const Padding(
-                  padding: EdgeInsets.only(top: 4.0),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
                     'Optional hybrid assistant layer for natural voice understanding and advice. When off, app runs 100% offline.',
-                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
                   ),
                 ),
                 value: geminiEnabled,
@@ -185,7 +200,6 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           // 2. API Key Configuration Card
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            color: Colors.white,
             elevation: 1,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
@@ -197,9 +211,9 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Stored securely on device with hardware encryption. Never printed in logs or sent anywhere else.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -243,16 +257,16 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: _isTesting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary),
                             )
                           : const Icon(Icons.cable_rounded, size: 18),
                       label: Text(_isTesting ? 'Testing Connection...' : 'Test Connection'),
@@ -266,18 +280,22 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceLightGreen,
+                        color: semantics.successContainer,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.primaryGreen),
+                        border: Border.all(color: semantics.success),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, color: AppColors.primaryGreen, size: 18),
+                          Icon(Icons.check_circle_rounded, color: semantics.success, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _testSuccessMessage!,
-                              style: const TextStyle(fontSize: 13, color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: semantics.onSuccessContainer,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
@@ -289,18 +307,18 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade50,
+                        color: semantics.errorContainer,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red.shade300),
+                        border: Border.all(color: semantics.error),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline_rounded, color: Colors.red.shade700, size: 18),
+                          Icon(Icons.error_outline_rounded, color: semantics.error, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _testErrorMessage!,
-                              style: TextStyle(fontSize: 13, color: Colors.red.shade800),
+                              style: TextStyle(fontSize: 13, color: semantics.onErrorContainer),
                             ),
                           ),
                         ],
@@ -309,9 +327,9 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                   ],
 
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Tip: You can obtain a free API key at aistudio.google.com with no credit card required.',
-                    style: TextStyle(fontSize: 12, color: AppColors.primaryDark, fontStyle: FontStyle.italic),
+                    style: TextStyle(fontSize: 12, color: colors.primary, fontStyle: FontStyle.italic),
                   ),
                 ],
               ),
@@ -322,20 +340,19 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           // 3. Behavior Settings Card (Auto-listen after questions)
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            color: Colors.white,
             elevation: 1,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.primaryGreen,
+                activeThumbColor: colors.primary,
                 title: const Text(
                   'Auto-listen after questions',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Automatically opens microphone after the assistant asks for confirmation or clarification.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                 ),
                 value: assistantState.autoListenAfterQuestions,
                 onChanged: (_) => assistantNotifier.toggleAutoListen(),
@@ -347,30 +364,29 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           // 4. Privacy & Offline Guarantee Card
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            color: Colors.white,
             elevation: 1,
-            child: const Padding(
-              padding: EdgeInsets.all(16.0),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.security_rounded, color: AppColors.primaryGreen, size: 20),
-                      SizedBox(width: 8),
-                      Text(
+                      Icon(Icons.security_rounded, color: colors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Data Privacy & Local Guarantee',
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
                     '• All business calculations and stock operations happen 100% offline.\n'
                     '• Only item names and shop summary numbers are shared with Gemini.\n'
                     '• Customer names, phone numbers, and debts are NEVER sent.\n'
                     '• All inventory modifications require your verbal or on-screen confirmation.',
-                    style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 13, height: 1.45, color: colors.onSurface),
                   ),
                 ],
               ),
@@ -381,27 +397,26 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           // 5. Demo Data Management Card
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            color: Colors.white,
             elevation: 1,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.dataset_rounded, color: AppColors.primaryGreen, size: 20),
-                      SizedBox(width: 8),
-                      Text(
+                      Icon(Icons.dataset_rounded, color: colors.primary, size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Demo Data Management',
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Reset to the original deterministic 15 products and 30-day history for judge evaluation, or reload today\'s sales.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                    style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant, height: 1.4),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -411,8 +426,8 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                           icon: const Icon(Icons.refresh_rounded, size: 16),
                           label: const Text("Reload Today's"),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.primaryGreen,
-                            side: const BorderSide(color: AppColors.primaryGreen),
+                            foregroundColor: colors.primary,
+                            side: BorderSide(color: colors.primary),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
@@ -425,8 +440,8 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
                           icon: const Icon(Icons.restore_rounded, size: 16),
                           label: const Text('Reset Demo'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.alertRed,
-                            side: const BorderSide(color: AppColors.alertRed),
+                            foregroundColor: semantics.error,
+                            side: BorderSide(color: semantics.error),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
@@ -446,6 +461,8 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
   }
 
   Future<void> _handleResetDemo() async {
+    final semantics = context.semanticColors;
+    final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -460,7 +477,7 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.alertRed),
+            style: TextButton.styleFrom(foregroundColor: semantics.error),
             child: const Text('Reset Demo'),
           ),
         ],
@@ -473,16 +490,17 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
       ref.read(assistantNotifierProvider.notifier).clearChat();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Demo data reset to original seed successfully.'),
-          backgroundColor: AppColors.primaryGreen,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text('Demo data reset to original seed successfully.'),
+          backgroundColor: colors.primary,
+          duration: const Duration(seconds: 2),
         ),
       );
     }
   }
 
   Future<void> _handleReloadToday() async {
+    final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -497,7 +515,7 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.primaryGreen),
+            style: TextButton.styleFrom(foregroundColor: colors.primary),
             child: const Text('Reload'),
           ),
         ],
@@ -509,10 +527,10 @@ class _AssistantSettingsScreenState extends ConsumerState<AssistantSettingsScree
       await DatabaseSeeder(db).reloadTodaySales();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Today's sales reloaded successfully."),
-          backgroundColor: AppColors.primaryGreen,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text("Today's sales reloaded successfully."),
+          backgroundColor: colors.primary,
+          duration: const Duration(seconds: 2),
         ),
       );
     }

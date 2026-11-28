@@ -71,17 +71,19 @@ class _MicButtonState extends State<MicButton>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     final gradientColors = widget.isListening
         ? const [Color(0xFFE65100), Color(0xFFFFB74D)] // Listening amber/orange pulse
         : (isDark
-            ? const [AppColors.deepBlue, AppColors.lightBlue]
-            : const [AppColors.navy, AppColors.deepBlue]);
+            ? [colors.primaryContainer, colors.primary]
+            : [colors.onPrimaryContainer, colors.primary]);
 
     final glowColor = widget.isListening
         ? const Color(0xFFE65100)
-        : (isDark ? AppColors.lightBlue : AppColors.deepBlue);
+        : colors.primary;
 
     return AnimatedBuilder(
       animation: _pulseController,
@@ -111,7 +113,7 @@ class _MicButtonState extends State<MicButton>
               ],
             ),
             child: Material(
-              color: Colors.transparent,
+              type: MaterialType.transparency,
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: widget.onPressed,
@@ -119,7 +121,7 @@ class _MicButtonState extends State<MicButton>
                 child: Center(
                   child: Icon(
                     widget.isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                    color: Colors.white,
+                    color: colors.onPrimary,
                     size: widget.size * 0.48,
                   ),
                 ),

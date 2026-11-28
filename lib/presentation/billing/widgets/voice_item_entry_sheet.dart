@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/assistant/nlp/multi_item_parser.dart';
 import '../../../domain/voice/voice.dart';
@@ -16,7 +15,9 @@ class VoiceItemEntrySheet extends ConsumerStatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (_) => VoiceItemEntrySheet(products: products),
     );
   }
@@ -162,6 +163,7 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
   }
 
   void _addAllToCart() {
+    final semantics = context.semanticColors;
     final cartNotifier = ref.read(cartNotifierProvider.notifier);
     int addedCount = 0;
     String? stockError;
@@ -183,14 +185,14 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(stockError),
-          backgroundColor: AppColors.alertRed,
+          backgroundColor: semantics.error,
         ),
       );
     } else if (addedCount > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$addedCount items added to bill!'),
-          backgroundColor: AppColors.primaryGreen,
+          backgroundColor: semantics.success,
         ),
       );
     }
@@ -198,10 +200,13 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         top: 20,
@@ -219,7 +224,7 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: colors.outline.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -230,15 +235,18 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.mic_rounded, color: AppColors.primaryGreen, size: 24),
-                  SizedBox(width: 8),
-                  Text('Voice Item Entry', style: AppTextStyles.titleMedium),
+                  Icon(Icons.mic_rounded, color: colors.primary, size: 24),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Voice Item Entry',
+                    style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                  ),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: Icon(Icons.close_rounded, color: colors.onSurfaceVariant),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -250,14 +258,14 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
             controller: _textController,
             decoration: InputDecoration(
               hintText: 'Speak or type: e.g. "2 sugar, 1 oil, 3 biscuit"',
-              prefixIcon: const Icon(Icons.keyboard_alt_outlined),
+              prefixIcon: Icon(Icons.keyboard_alt_outlined, color: colors.onSurfaceVariant),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.search_rounded),
+                icon: Icon(Icons.search_rounded, color: colors.primary),
                 onPressed: () => _parseText(_textController.text),
               ),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               filled: true,
-              fillColor: AppColors.surfaceCardAlt,
+              fillColor: colors.surfaceContainer,
             ),
             onSubmitted: _parseText,
           ),
@@ -270,10 +278,10 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
                 onPressed: _isListening ? _stopListening : _startListening,
                 icon: Icon(
                   _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: Colors.white,
+                  color: colors.onPrimary,
                 ),
                 style: IconButton.styleFrom(
-                  backgroundColor: _isListening ? AppColors.alertRed : AppColors.primaryGreen,
+                  backgroundColor: _isListening ? semantics.error : colors.primary,
                   padding: const EdgeInsets.all(12),
                 ),
               ),
@@ -286,7 +294,7 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
                           : 'Tap mic to speak items, or type above.'),
                   style: TextStyle(
                     fontSize: 13,
-                    color: _isListening ? AppColors.primaryGreen : AppColors.textSecondary,
+                    color: _isListening ? colors.primary : colors.onSurfaceVariant,
                     fontWeight: _isListening ? FontWeight.bold : FontWeight.normal,
                   ),
                 ),
@@ -297,7 +305,10 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
           // Parsed Items Chips
           if (_parsedItems.isNotEmpty || _unresolvedFragments.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Text('Parsed Items:', style: AppTextStyles.bodySmall),
+            Text(
+              'Parsed Items:',
+              style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -310,13 +321,17 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
                     avatar: Icon(
                       item.hasResolvedProduct ? Icons.check_circle_rounded : Icons.help_outline_rounded,
                       size: 16,
-                      color: item.hasResolvedProduct ? AppColors.primaryGreen : Colors.orange,
+                      color: item.hasResolvedProduct ? semantics.success : semantics.warning,
                     ),
                     label: Text(
                       '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} ${item.unit ?? ""} ${item.product?.name ?? item.rawFragment}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
                     ),
-                    deleteIcon: const Icon(Icons.close_rounded, size: 16),
+                    deleteIcon: Icon(Icons.close_rounded, size: 16, color: colors.onSurfaceVariant),
                     onDeleted: () {
                       setState(() {
                         _parsedItems.removeAt(idx);
@@ -328,11 +343,12 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
                   final idx = entry.key;
                   final frag = entry.value;
                   return ActionChip(
-                    avatar: const Icon(Icons.warning_amber_rounded, size: 16, color: Colors.orange),
+                    avatar: Icon(Icons.warning_amber_rounded, size: 16, color: semantics.warning),
                     label: Text(
                       'Unknown: "$frag" (Pick)',
-                      style: const TextStyle(fontSize: 12, color: Colors.deepOrange),
+                      style: TextStyle(fontSize: 12, color: semantics.onWarningContainer),
                     ),
+                    backgroundColor: semantics.warningContainer,
                     onPressed: () => _showProductPickerForFragment(idx, frag),
                   );
                 }),
@@ -350,8 +366,8 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
               'Add ${_parsedItems.where((i) => i.hasResolvedProduct).length} Items to Bill',
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

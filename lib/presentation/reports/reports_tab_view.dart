@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme.dart';
 import '../../domain/services/metrics_service.dart';
 import 'reports_providers.dart';
 import 'widgets/daily_report_card.dart';
@@ -16,8 +16,12 @@ class ReportsTabView extends ConsumerWidget {
     final periodType = ref.watch(reportPeriodTypeProvider);
     final dailySelection = ref.watch(dailyPeriodSelectionProvider);
     final selectedMonth = ref.watch(selectedMonthProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return RefreshIndicator(
+      color: colors.primary,
       onRefresh: () async {
         ref.invalidate(allProductsStreamProvider);
         ref.invalidate(allSalesStreamProvider);
@@ -53,8 +57,8 @@ class ReportsTabView extends ConsumerWidget {
                       .select(set.first);
                 },
                 style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: AppColors.surfaceGreenContainer,
-                  selectedForegroundColor: AppColors.primaryGreen,
+                  selectedBackgroundColor: colors.primaryContainer,
+                  selectedForegroundColor: colors.onPrimaryContainer,
                   textStyle: const TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w600),
                 ),
@@ -85,8 +89,8 @@ class ReportsTabView extends ConsumerWidget {
                   },
                   style: SegmentedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    selectedBackgroundColor: AppColors.primaryGreen,
-                    selectedForegroundColor: Colors.white,
+                    selectedBackgroundColor: colors.primary,
+                    selectedForegroundColor: colors.onPrimary,
                     textStyle: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600),
                   ),
@@ -98,9 +102,9 @@ class ReportsTabView extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -123,20 +127,20 @@ class ReportsTabView extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_today_rounded,
-                                size: 16, color: AppColors.primaryDark),
+                            Icon(Icons.calendar_today_rounded,
+                                size: 16, color: colors.primary),
                             const SizedBox(width: 8),
                             Text(
                               DateFormat('MMMM yyyy').format(selectedMonth),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
+                                color: colors.onSurface,
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.arrow_drop_down,
-                                size: 20, color: AppColors.textSecondary),
+                            Icon(Icons.arrow_drop_down,
+                                size: 20, color: colors.onSurfaceVariant),
                           ],
                         ),
                       ),
@@ -164,10 +168,13 @@ class ReportsTabView extends ConsumerWidget {
                       ),
                     ),
                     error: (err, stack) => Card(
-                      color: AppColors.alertRedLight,
+                      color: semantics.errorContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(16.0),
-                        child: Text('Error generating daily report: $err'),
+                        child: Text(
+                          'Error generating daily report: $err',
+                          style: TextStyle(color: semantics.onErrorContainer),
+                        ),
                       ),
                     ),
                     data: (report) => DailyReportCard(report: report),
@@ -181,10 +188,13 @@ class ReportsTabView extends ConsumerWidget {
                       ),
                     ),
                     error: (err, stack) => Card(
-                      color: AppColors.alertRedLight,
+                      color: semantics.errorContainer,
                       child: Padding(
                         padding: const EdgeInsets.all(16.0),
-                        child: Text('Error generating monthly report: $err'),
+                        child: Text(
+                          'Error generating monthly report: $err',
+                          style: TextStyle(color: semantics.onErrorContainer),
+                        ),
                       ),
                     ),
                     data: (report) => MonthlyReportCard(report: report),

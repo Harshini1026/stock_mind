@@ -104,7 +104,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                 padding: const EdgeInsets.all(12.0),
                 child: Text(
                   'Error loading suggestions: $err',
-                  style: const TextStyle(color: AppColors.alertRed),
+                  style: TextStyle(color: context.semanticColors.error),
                 ),
               ),
               data: (suggestions) {
@@ -115,7 +115,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                       child: Text(
                         'No urgent suggestions. Business operations healthy!',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -140,6 +140,8 @@ class TopSuggestionsCard extends ConsumerWidget {
   }
 
   Widget _buildSuggestionItem(BuildContext context, BusinessSuggestion s) {
+    final colors = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -149,10 +151,10 @@ class TopSuggestionsCard extends ConsumerWidget {
             Expanded(
               child: Text(
                 s.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: colors.onSurface,
                 ),
               ),
             ),
@@ -177,7 +179,7 @@ class TopSuggestionsCard extends ConsumerWidget {
         Text(
           s.explanation,
           style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+            color: colors.onSurfaceVariant,
             height: 1.35,
           ),
         ),

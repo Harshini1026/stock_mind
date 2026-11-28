@@ -14,14 +14,16 @@ class SlowMoversCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final discountSummaryAsync = ref.watch(slowMoverDiscountsProvider);
     final analytics = ref.watch(analyticsServiceProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -32,21 +34,21 @@ class SlowMoversCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: context.semanticColors.warningContainer,
+                    color: semantics.warningContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.timelapse_rounded,
-                    color: context.semanticColors.warning,
+                    color: semantics.warning,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Slow Movers & Discounts',
                         style: AppTextStyles.titleMedium,
                       ),
@@ -54,7 +56,7 @@ class SlowMoversCard extends ConsumerWidget {
                         'Weekly sales < 10% of stock',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -81,7 +83,7 @@ class SlowMoversCard extends ConsumerWidget {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: const TextStyle(color: AppColors.alertRed)),
+                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (summary) {
                 if (summary.items.isEmpty) {
@@ -91,7 +93,7 @@ class SlowMoversCard extends ConsumerWidget {
                       child: Text(
                         'All products moving normally. No dead stock identified.',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -104,7 +106,7 @@ class SlowMoversCard extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceCardAlt,
+                        color: colors.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -120,7 +122,7 @@ class SlowMoversCard extends ConsumerWidget {
                             'Locked: ${formatRupees(summary.totalValueLocked)}',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: Colors.deepOrange,
+                              color: semantics.warning,
                             ),
                           ),
                         ],
@@ -153,10 +155,10 @@ class SlowMoversCard extends ConsumerWidget {
             Expanded(
               child: Text(
                 p.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

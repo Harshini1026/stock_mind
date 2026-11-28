@@ -2,8 +2,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../../../domain/services/domain_providers.dart';
@@ -15,14 +14,16 @@ class SalesTrendCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trendAsync = ref.watch(sevenDaySalesTrendProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -33,21 +34,21 @@ class SalesTrendCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.show_chart_rounded,
-                    color: AppColors.primaryGreen,
+                    color: colors.onPrimaryContainer,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         '7-Day Sales Trend',
                         style: AppTextStyles.titleMedium,
                       ),
@@ -55,7 +56,7 @@ class SalesTrendCard extends ConsumerWidget {
                         'Daily collection & today\'s pulse',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -79,7 +80,7 @@ class SalesTrendCard extends ConsumerWidget {
               ),
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: const TextStyle(color: AppColors.alertRed)),
+                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (trend) {
                 if (trend.points.isEmpty) {
@@ -97,18 +98,18 @@ class SalesTrendCard extends ConsumerWidget {
                       children: [
                         Text(
                           'Total: ${formatRupees(trend.totalSales)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                           ),
                         ),
                         Text(
                           'Avg: ${formatRupees(trend.averageDailySales)}/day',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -157,7 +158,7 @@ class SalesTrendCard extends ConsumerWidget {
         lineTouchData: LineTouchData(
           handleBuiltInTouches: true,
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => isDark ? AppColors.darkSurfaceContainerHigh : AppColors.navy,
+            getTooltipColor: (_) => isDark ? colors.surfaceContainerHighest : colors.inverseSurface,
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((spot) {
                 final idx = spot.x.toInt();
@@ -165,8 +166,8 @@ class SalesTrendCard extends ConsumerWidget {
                 final isTodayLabel = pt.isToday ? ' (Today)' : '';
                 return LineTooltipItem(
                   '${pt.dayLabel}$isTodayLabel\n${formatRupees(spot.y)}',
-                  const TextStyle(
-                    color: Colors.white,
+                  TextStyle(
+                    color: colors.onInverseSurface,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),

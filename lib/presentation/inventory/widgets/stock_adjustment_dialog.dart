@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -146,6 +145,8 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
@@ -155,20 +156,23 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.surfaceGreenContainer,
+              color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.tune_rounded, color: AppColors.primaryDark, size: 22),
+            child: Icon(Icons.tune_rounded, color: colors.onPrimaryContainer, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Adjust Stock', style: AppTextStyles.titleLarge),
+                Text(
+                  'Adjust Stock',
+                  style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
+                ),
                 Text(
                   '${widget.product.name} (Current: $_currentStock ${widget.product.unit})',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                 ),
               ],
             ),
@@ -180,7 +184,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Divider(),
+            Divider(color: colors.outline.withValues(alpha: 0.2)),
             const SizedBox(height: 8),
 
             // Mode Selector Segmented Buttons
@@ -238,7 +242,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                 return ActionChip(
                   label: Text('+$val'),
                   onPressed: () => _applyQuickAdd(val.toDouble()),
-                  backgroundColor: AppColors.surfaceLightGreen,
+                  backgroundColor: colors.surfaceContainer,
                 );
               }).toList(),
             ),
@@ -249,9 +253,9 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceLightGreen,
+                color: colors.surfaceContainer,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -259,15 +263,18 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Stock After Update:', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                      Text(
+                        'Stock After Update:',
+                        style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         '$_computedStockAfter ${widget.product.unit}',
                         style: AppTextStyles.titleMedium.copyWith(
                           fontWeight: FontWeight.w700,
                           color: _computedStockAfter <= widget.product.safetyStock
-                              ? AppColors.alertRed
-                              : AppColors.primaryDark,
+                              ? semantics.error
+                              : colors.onSurface,
                         ),
                       ),
                     ],
@@ -276,8 +283,8 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: _computedQuantityChange >= 0
-                          ? AppColors.surfaceGreenContainer
-                          : AppColors.alertRedLight,
+                          ? semantics.successContainer
+                          : semantics.errorContainer,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -286,8 +293,8 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: _computedQuantityChange >= 0
-                            ? AppColors.primaryDark
-                            : AppColors.alertRed,
+                            ? semantics.onSuccessContainer
+                            : semantics.onErrorContainer,
                       ),
                     ),
                   ),
@@ -318,14 +325,15 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
         FilledButton(
           onPressed: _isSaving ? null : _submitAdjustment,
           child: _isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  child: CircularProgressIndicator(color: colors.onPrimary, strokeWidth: 2),
                 )
               : const Text('Confirm Adjustment'),
         ),
       ],
     );
+  }
   }
 }

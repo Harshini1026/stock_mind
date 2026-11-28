@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
@@ -14,14 +13,15 @@ class ExpensesListCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     final expensesAsync = ref.watch(filteredExpensesProvider);
 
     return Card(
       elevation: 0,
-      color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -35,7 +35,12 @@ class ExpensesListCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Expenses', style: AppTextStyles.titleMedium),
+                    Text(
+                      'Expenses',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     expensesAsync.maybeWhen(
                       data: (expenses) {
@@ -44,7 +49,7 @@ class ExpensesListCard extends ConsumerWidget {
                         return Text(
                           '${expenses.length} records • Total: ${CurrencyFormatter.format(total)}',
                           style: AppTextStyles.bodySmall
-                              .copyWith(color: AppColors.textSecondary),
+                              .copyWith(color: colors.onSurfaceVariant),
                         );
                       },
                       orElse: () => const SizedBox.shrink(),
@@ -56,8 +61,8 @@ class ExpensesListCard extends ConsumerWidget {
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Add Expense'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 8),
                     textStyle: const TextStyle(
@@ -75,17 +80,17 @@ class ExpensesListCard extends ConsumerWidget {
 
             // Content
             expensesAsync.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24.0),
-                  child: CircularProgressIndicator(),
+                  padding: const EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(color: colors.primary),
                 ),
               ),
               error: (err, stack) => Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
                   'Failed to load expenses: $err',
-                  style: const TextStyle(color: AppColors.alertRed),
+                  style: TextStyle(color: semantics.error),
                 ),
               ),
               data: (expenses) {
@@ -95,18 +100,24 @@ class ExpensesListCard extends ConsumerWidget {
                     alignment: Alignment.center,
                     child: Column(
                       children: [
-                        Icon(Icons.receipt_long_outlined,
-                            size: 40,
-                            color: AppColors.textSecondary.withValues(alpha: 0.5)),
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 40,
+                          color: colors.onSurfaceVariant.withValues(alpha: 0.5),
+                        ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'No expenses recorded for this period',
-                          style: AppTextStyles.bodyMedium,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: colors.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Tap "+ Add Expense" to record a cost.',
-                          style: AppTextStyles.bodySmall,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -119,8 +130,10 @@ class ExpensesListCard extends ConsumerWidget {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: expenses.length,
-                  separatorBuilder: (ctx, idx) =>
-                      const Divider(height: 1, color: AppColors.border),
+                  separatorBuilder: (ctx, idx) => Divider(
+                    height: 1,
+                    color: colors.outline.withValues(alpha: 0.2),
+                  ),
                   itemBuilder: (ctx, idx) {
                     final expense = expenses[idx];
                     return _ExpenseItemRow(
@@ -140,6 +153,7 @@ class ExpensesListCard extends ConsumerWidget {
 
   Future<void> _confirmDelete(
       BuildContext context, WidgetRef ref, Expense expense) async {
+    final semantics = context.semanticColors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -154,7 +168,7 @@ class ExpensesListCard extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.alertRed),
+            style: TextButton.styleFrom(foregroundColor: semantics.error),
             child: const Text('Delete'),
           ),
         ],
@@ -190,6 +204,7 @@ class _ExpenseItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -199,13 +214,13 @@ class _ExpenseItemRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.surfaceGreenContainer,
+              color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               _categoryIcon(expense.category),
               size: 20,
-              color: AppColors.primaryDark,
+              color: colors.onPrimaryContainer,
             ),
           ),
           const SizedBox(width: 12),
@@ -217,10 +232,10 @@ class _ExpenseItemRow extends StatelessWidget {
               children: [
                 Text(
                   expense.category,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -229,7 +244,7 @@ class _ExpenseItemRow extends StatelessWidget {
                       ? '$dateStr • ${expense.note}'
                       : dateStr,
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colors.onSurfaceVariant,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -240,18 +255,18 @@ class _ExpenseItemRow extends StatelessWidget {
           // Amount
           Text(
             CurrencyFormatter.format(expense.amount),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: colors.onSurface,
             ),
           ),
           const SizedBox(width: 8),
 
           // Delete button
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded,
-                size: 20, color: AppColors.textSecondary),
+            icon: Icon(Icons.delete_outline_rounded,
+                size: 20, color: colors.onSurfaceVariant),
             tooltip: 'Delete expense',
             onPressed: onDelete,
             visualDensity: VisualDensity.compact,
