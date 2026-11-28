@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/services/metrics_service.dart';
+import '../common/common.dart';
 import 'widgets/add_edit_product_sheet.dart';
 import 'widgets/stock_adjustment_dialog.dart';
 
@@ -344,57 +344,17 @@ class ProductDetailScreen extends ConsumerWidget {
 
   Widget _buildStatusBadge(bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
     if (isExpired) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade300,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: const Text(
-          'Expired',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black87),
-        ),
-      );
+      return StatusChip.expired();
     }
     if (isExpiring) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.warningOrangeLight,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.warningOrange),
-        ),
-        child: Text(
-          'Expiring in $daysUntilExp days',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.warningOrange),
-        ),
+      return StatusChip.expiring(
+        label: 'Expiring in $daysUntilExp days',
       );
     }
     if (isLowStock) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.alertRedLight,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.alertRed),
-        ),
-        child: const Text(
-          'Low stock',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.alertRed),
-        ),
-      );
+      return StatusChip.lowStock();
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGreenContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: const Text(
-        'Healthy Stock',
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-      ),
-    );
+    return StatusChip.ok(label: 'Healthy Stock');
   }
 
   Widget _detailRow(String label, String value) {

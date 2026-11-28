@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/metrics_service.dart';
+import '../common/common.dart';
 import 'product_detail_screen.dart';
 import 'widgets/add_edit_product_sheet.dart';
 
@@ -417,45 +417,16 @@ class _ProductCard extends StatelessWidget {
 
   Widget _buildBadge(bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
     if (isExpired) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade300,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: const Text(
-          'Expired',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.black87),
-        ),
-      );
+      return StatusChip.expired(isCompact: true);
     }
     if (isExpiring) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.warningOrangeLight,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.warningOrange),
-        ),
-        child: Text(
-          'Expiring in $daysUntilExp d',
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.warningOrange),
-        ),
+      return StatusChip.expiring(
+        label: 'Expiring in $daysUntilExp d',
+        isCompact: true,
       );
     }
     if (isLowStock) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.alertRedLight,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: AppColors.alertRed),
-        ),
-        child: const Text(
-          'Low stock',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.alertRed),
-        ),
-      );
+      return StatusChip.lowStock(isCompact: true);
     }
     return const SizedBox.shrink();
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 
 /// Lightweight animated skeleton loader widget without external package dependencies.
 class SkeletonLoader extends StatefulWidget {
@@ -47,7 +48,7 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final baseColor = isDark ? const Color(0xFF1B3554) : const Color(0xFFC0E6FD);
+    final baseColor = isDark ? AppColors.navy : AppColors.sky;
 
     return AnimatedBuilder(
       animation: _animation,

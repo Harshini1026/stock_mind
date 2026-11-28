@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/services/domain_providers.dart';
 import 'voice_explain_button.dart';
@@ -9,25 +8,25 @@ import 'voice_explain_button.dart';
 class TopSuggestionsCard extends ConsumerWidget {
   const TopSuggestionsCard({super.key});
 
-  Color _getPriorityBg(SuggestionPriority p) {
+  Color _getPriorityBg(BuildContext context, SuggestionPriority p) {
     switch (p) {
       case SuggestionPriority.high:
-        return AppColors.alertRedLight;
+        return context.semanticColors.errorContainer;
       case SuggestionPriority.medium:
-        return const Color(0xFFFFF3E0);
+        return context.semanticColors.warningContainer;
       case SuggestionPriority.low:
-        return AppColors.surfaceGreenContainer;
+        return context.semanticColors.infoContainer;
     }
   }
 
-  Color _getPriorityText(SuggestionPriority p) {
+  Color _getPriorityText(BuildContext context, SuggestionPriority p) {
     switch (p) {
       case SuggestionPriority.high:
-        return AppColors.alertRed;
+        return context.semanticColors.onErrorContainer;
       case SuggestionPriority.medium:
-        return Colors.orange.shade800;
+        return context.semanticColors.onWarningContainer;
       case SuggestionPriority.low:
-        return AppColors.primaryGreen;
+        return context.semanticColors.onInfoContainer;
     }
   }
 
@@ -50,9 +49,8 @@ class TopSuggestionsCard extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)),
       ),
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -63,12 +61,12 @@ class TopSuggestionsCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF8E1),
+                    color: context.semanticColors.warningContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.lightbulb_rounded,
-                    color: Color(0xFFFFA000),
+                    color: context.semanticColors.warning,
                     size: 20,
                   ),
                 ),
@@ -161,7 +159,7 @@ class TopSuggestionsCard extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: _getPriorityBg(s.priority),
+                color: _getPriorityBg(context, s.priority),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -169,7 +167,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: _getPriorityText(s.priority),
+                  color: _getPriorityText(context, s.priority),
                 ),
               ),
             ),

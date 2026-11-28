@@ -80,6 +80,23 @@ class StatusChip extends StatelessWidget {
     );
   }
 
+  factory StatusChip.custom({
+    required String label,
+    IconData? icon,
+    Color? customBackgroundColor,
+    Color? customForegroundColor,
+    bool isCompact = false,
+  }) {
+    return StatusChip(
+      label: label,
+      type: StockStatusType.custom,
+      icon: icon,
+      customBackgroundColor: customBackgroundColor,
+      customForegroundColor: customForegroundColor,
+      isCompact: isCompact,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final semantics = context.semanticColors;

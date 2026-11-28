@@ -36,7 +36,7 @@ class EmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1B3554) : AppColors.sky.withValues(alpha: 0.5),
+                color: isDark ? AppColors.navy : AppColors.sky.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: colors.primary.withValues(alpha: 0.25),

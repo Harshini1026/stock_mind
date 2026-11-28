@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/discount_models.dart';
 import '../../../domain/services/domain_providers.dart';
+import '../../common/common.dart';
 import 'voice_explain_button.dart';
 
 class SlowMoversCard extends ConsumerWidget {
@@ -32,12 +32,12 @@ class SlowMoversCard extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF3E0),
+                    color: context.semanticColors.warningContainer,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.timelapse_rounded,
-                    color: Colors.deepOrange,
+                    color: context.semanticColors.warning,
                     size: 20,
                   ),
                 ),
@@ -128,7 +128,7 @@ class SlowMoversCard extends ConsumerWidget {
                     ),
                     for (int i = 0; i < summary.items.length; i++) ...[
                       if (i > 0) const Divider(height: 20),
-                      _buildSlowMoverItem(summary.items[i]),
+                      _buildSlowMoverItem(context, summary.items[i]),
                     ],
                   ],
                 );
@@ -140,7 +140,7 @@ class SlowMoversCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildSlowMoverItem(SlowMoverDiscount item) {
+  Widget _buildSlowMoverItem(BuildContext context, SlowMoverDiscount item) {
     final p = item.product;
     final isSafe = item.isSafe;
 
@@ -160,23 +160,9 @@ class SlowMoversCard extends ConsumerWidget {
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: isSafe
-                    ? AppColors.surfaceGreenContainer
-                    : const Color(0xFFFFF3E0),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                isSafe ? 'Safe 5% Discount' : 'Discount venaam, margin kammi',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: isSafe ? AppColors.primaryGreen : Colors.orange.shade800,
-                ),
-              ),
-            ),
+            isSafe
+                ? StatusChip.ok(label: 'Safe 5% Discount', isCompact: true)
+                : StatusChip.lowStock(label: 'Discount venaam, margin kammi', isCompact: true),
           ],
         ),
         const SizedBox(height: 6),
@@ -201,12 +187,12 @@ class SlowMoversCard extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceCardAlt,
+            color: Theme.of(context).colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSafe
-                  ? AppColors.primaryGreen.withValues(alpha: 0.2)
-                  : Colors.orange.withValues(alpha: 0.2),
+                  ? context.semanticColors.success.withValues(alpha: 0.3)
+                  : context.semanticColors.warning.withValues(alpha: 0.3),
             ),
           ),
           child: isSafe
@@ -214,9 +200,9 @@ class SlowMoversCard extends ConsumerWidget {
                   '5% discount: price ₹${item.currentPrice.toInt()} to ₹${item.discountedPrice.toInt()}, '
                   'profit per unit ₹${item.profitPerUnitBefore.toInt()} to ₹${item.profitPerUnitAfter.toInt()}, '
                   'margin ${item.marginPercentBefore.toStringAsFixed(0)}% to ${item.marginPercentAfter.toStringAsFixed(0)}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.3,
                   ),
                 )
@@ -225,7 +211,7 @@ class SlowMoversCard extends ConsumerWidget {
                   'irundha 5% discount potta break-even ${item.breakEvenDiscountPercent.toStringAsFixed(1)}%-ku keezha pogum.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.orange.shade900,
+                    color: context.semanticColors.onWarningContainer,
                     height: 1.3,
                   ),
                 ),

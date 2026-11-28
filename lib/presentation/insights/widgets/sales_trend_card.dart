@@ -117,7 +117,7 @@ class SalesTrendCard extends ConsumerWidget {
                     // Line Chart
                     SizedBox(
                       height: 170,
-                      child: _buildChart(trend),
+                      child: _buildChart(context, trend),
                     ),
                   ],
                 );
@@ -129,7 +129,11 @@ class SalesTrendCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildChart(SevenDaySalesTrend trend) {
+  Widget _buildChart(BuildContext context, SevenDaySalesTrend trend) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     final points = trend.points;
     final spots = <FlSpot>[];
     double maxY = 0.0;
@@ -153,7 +157,7 @@ class SalesTrendCard extends ConsumerWidget {
         lineTouchData: LineTouchData(
           handleBuiltInTouches: true,
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.primaryDark,
+            getTooltipColor: (_) => isDark ? AppColors.darkSurfaceContainerHigh : AppColors.navy,
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((spot) {
                 final idx = spot.x.toInt();
@@ -176,9 +180,9 @@ class SalesTrendCard extends ConsumerWidget {
           drawVerticalLine: false,
           horizontalInterval: math.max(100.0, maxY / 4),
           getDrawingHorizontalLine: (value) => FlLine(
-            color: AppColors.border.withValues(alpha: 0.6),
+            color: colors.outline.withValues(alpha: 0.25),
             strokeWidth: 1,
-            dashArray: [4, 4],
+            dashArray: const [4, 4],
           ),
         ),
         titlesData: FlTitlesData(
@@ -205,8 +209,8 @@ class SalesTrendCard extends ConsumerWidget {
                       fontSize: 11,
                       fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                       color: isToday
-                          ? AppColors.primaryGreen
-                          : AppColors.textSecondary,
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 );
@@ -220,7 +224,7 @@ class SalesTrendCard extends ConsumerWidget {
             spots: spots,
             isCurved: true,
             curveSmoothness: 0.35,
-            color: AppColors.primaryGreen,
+            color: colors.primary,
             barWidth: 3.5,
             isStrokeCapRound: true,
             belowBarData: BarAreaData(
@@ -229,8 +233,8 @@ class SalesTrendCard extends ConsumerWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.primaryGreen.withValues(alpha: 0.28),
-                  AppColors.primaryGreen.withValues(alpha: 0.02),
+                  colors.primary.withValues(alpha: 0.35),
+                  colors.primary.withValues(alpha: 0.02),
                 ],
               ),
             ),
@@ -242,16 +246,16 @@ class SalesTrendCard extends ConsumerWidget {
                   // Today point is highlighted prominently
                   return FlDotCirclePainter(
                     radius: 6,
-                    color: AppColors.primaryGreen,
+                    color: colors.primary,
                     strokeWidth: 3,
-                    strokeColor: Colors.white,
+                    strokeColor: colors.surface,
                   );
                 }
                 return FlDotCirclePainter(
                   radius: 3.5,
-                  color: Colors.white,
+                  color: colors.surface,
                   strokeWidth: 2,
-                  strokeColor: AppColors.primaryGreen,
+                  strokeColor: colors.primary,
                 );
               },
             ),

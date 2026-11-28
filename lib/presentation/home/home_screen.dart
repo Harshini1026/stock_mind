@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_constants.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/metrics_service.dart';
 import '../../domain/voice/voice.dart';
 import '../billing/billing_screen.dart';
+import '../common/common.dart';
 import '../shell/app_shell.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -219,12 +219,19 @@ class _AiSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Card(
       elevation: 0,
-      color: AppColors.surfaceLightGreen,
+      color: isDark ? AppColors.navy : AppColors.lightSurfaceContainer,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.surfaceGreenContainer, width: 1.5),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: isDark ? AppColors.deepBlue : AppColors.sky,
+          width: 1.5,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18.0),
@@ -236,23 +243,23 @@ class _AiSummaryCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                    color: isDark ? AppColors.deepBlue : AppColors.sky,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_awesome_rounded,
-                    color: AppColors.primaryDark,
+                    color: isDark ? AppColors.sky : AppColors.deepBlue,
                     size: 18,
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Daily Store Pulse',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
-                    color: AppColors.primaryDark,
+                    color: colors.primary,
                   ),
                 ),
               ],
@@ -260,10 +267,10 @@ class _AiSummaryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               aiSummary,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: colors.onSurface,
                 height: 1.45,
               ),
             ),
@@ -282,6 +289,14 @@ class _MetricsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasLowStock = metrics.lowStockCount > 0;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final containerBg = isDark
+        ? AppColors.navy
+        : AppColors.sky.withValues(alpha: 0.4);
 
     return Column(
       children: [
@@ -291,8 +306,8 @@ class _MetricsGrid extends StatelessWidget {
             Expanded(
               child: _MetricCard(
                 icon: Icons.today_rounded,
-                iconColor: AppColors.primaryDark,
-                iconBgColor: AppColors.surfaceGreenContainer,
+                iconColor: colors.primary,
+                iconBgColor: containerBg,
                 title: "Today's Sales",
                 value: metrics.todaySales.toInrCompact(),
                 subtitle: 'vs yesterday',
@@ -302,8 +317,8 @@ class _MetricsGrid extends StatelessWidget {
             Expanded(
               child: _MetricCard(
                 icon: Icons.account_balance_wallet_rounded,
-                iconColor: AppColors.primaryDark,
-                iconBgColor: AppColors.surfaceGreenContainer,
+                iconColor: colors.secondary,
+                iconBgColor: containerBg,
                 title: 'Total Revenue',
                 value: metrics.totalRevenue.toInrCompact(),
                 subtitle: '30-day recorded',
@@ -318,8 +333,8 @@ class _MetricsGrid extends StatelessWidget {
             Expanded(
               child: _MetricCard(
                 icon: Icons.trending_up_rounded,
-                iconColor: AppColors.primaryGreen,
-                iconBgColor: AppColors.surfaceGreenContainer,
+                iconColor: semantics.success,
+                iconBgColor: semantics.successContainer,
                 title: 'Estimated Profit',
                 value: metrics.todayEstimatedProfit.toInrCompact(),
                 subtitle: 'After cost & expenses',
@@ -329,8 +344,8 @@ class _MetricsGrid extends StatelessWidget {
             Expanded(
               child: _MetricCard(
                 icon: Icons.inventory_2_rounded,
-                iconColor: AppColors.secondary,
-                iconBgColor: AppColors.surfaceGreenContainer,
+                iconColor: colors.tertiary,
+                iconBgColor: containerBg,
                 title: 'Total Products',
                 value: '${metrics.totalProducts} Items',
                 subtitle: 'Active inventory',
@@ -339,15 +354,18 @@ class _MetricsGrid extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        // Row 3: Low-Stock Products (Full-width or 5th card)
+        // Row 3: Low-Stock Products with StatusChip
         _MetricCard(
           icon: Icons.warning_amber_rounded,
-          iconColor: hasLowStock ? AppColors.alertRed : AppColors.successGreen,
-          iconBgColor: hasLowStock ? AppColors.alertRedLight : AppColors.surfaceGreenContainer,
+          iconColor: hasLowStock ? semantics.error : semantics.success,
+          iconBgColor: hasLowStock ? semantics.errorContainer : semantics.successContainer,
           title: 'Low-Stock Products',
           value: '${metrics.lowStockCount} Products',
           subtitle: hasLowStock ? 'Requires restocking (Stock <= Safety stock)' : 'All products have healthy stock',
-          accentColor: hasLowStock ? AppColors.alertRed : null,
+          accentColor: hasLowStock ? semantics.error : null,
+          badge: hasLowStock
+              ? StatusChip.lowStock(label: '${metrics.lowStockCount} Need Restock', isCompact: true)
+              : StatusChip.ok(label: 'All Healthy', isCompact: true),
         ),
       ],
     );
@@ -362,6 +380,7 @@ class _MetricCard extends StatelessWidget {
   final String value;
   final String subtitle;
   final Color? accentColor;
+  final Widget? badge;
 
   const _MetricCard({
     required this.icon,
@@ -371,16 +390,22 @@ class _MetricCard extends StatelessWidget {
     required this.value,
     required this.subtitle,
     this.accentColor,
+    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Card(
       elevation: 0.5,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         side: BorderSide(
-          color: accentColor != null ? accentColor!.withAlpha(80) : AppColors.border,
+          color: accentColor != null
+              ? accentColor!.withValues(alpha: 0.5)
+              : colors.outline.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -389,20 +414,26 @@ class _MetricCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: iconBgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
+                ?badge,
+              ],
             ),
             const SizedBox(height: 12),
             Text(
               title,
               style: AppTextStyles.bodySmall.copyWith(
                 fontWeight: FontWeight.w600,
-                color: accentColor ?? AppColors.textSecondary,
+                color: accentColor ?? colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 4),
@@ -410,15 +441,15 @@ class _MetricCard extends StatelessWidget {
               value,
               style: AppTextStyles.headlineMedium.copyWith(
                 fontWeight: FontWeight.w700,
-                color: accentColor ?? AppColors.primaryDark,
+                color: accentColor ?? colors.onSurface,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textMuted,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ],
@@ -450,6 +481,10 @@ class _WeeklySalesChartCard extends StatelessWidget {
     }
     final maxY = maxVal > 0 ? (maxVal * 1.25) : 1000.0;
 
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Card(
       elevation: 0.5,
       child: Padding(
@@ -460,32 +495,32 @@ class _WeeklySalesChartCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Last 7 Days Sales',
-                      style: AppTextStyles.titleMedium,
+                      style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Daily sales trend & weekend bump',
-                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                    color: isDark ? AppColors.deepBlue : AppColors.sky,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Today Highlighted',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryDark,
+                      color: isDark ? AppColors.sky : AppColors.navy,
                     ),
                   ),
                 ),
@@ -502,7 +537,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                   barTouchData: BarTouchData(
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (group) => AppColors.primaryDark,
+                      getTooltipColor: (group) => isDark ? AppColors.darkSurfaceContainerHigh : AppColors.navy,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final point = salesPoints[groupIndex];
                         return BarTooltipItem(
@@ -530,7 +565,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                           }
                           return Text(
                             '₹${(value / 1000).toStringAsFixed(1)}k',
-                            style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+                            style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant),
                           );
                         },
                       ),
@@ -551,7 +586,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: point.isToday ? FontWeight.w800 : FontWeight.w500,
-                                color: point.isToday ? AppColors.primaryDark : AppColors.textSecondary,
+                                color: point.isToday ? colors.primary : colors.onSurfaceVariant,
                               ),
                             ),
                           );
@@ -563,10 +598,10 @@ class _WeeklySalesChartCard extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: maxY / 3,
-                    getDrawingHorizontalLine: (value) => const FlLine(
-                      color: AppColors.border,
+                    getDrawingHorizontalLine: (value) => FlLine(
+                      color: colors.outline.withValues(alpha: 0.25),
                       strokeWidth: 1,
-                      dashArray: [4, 4],
+                      dashArray: const [4, 4],
                     ),
                   ),
                   borderData: FlBorderData(show: false),
@@ -577,7 +612,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                       barRods: [
                         BarChartRodData(
                           toY: point.amount,
-                          color: point.isToday ? AppColors.primaryGreen : AppColors.secondary.withAlpha(120),
+                          color: point.isToday ? colors.primary : colors.secondary.withValues(alpha: 0.45),
                           width: 20,
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                         ),

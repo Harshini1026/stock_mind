@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme.dart';
 import '../../../domain/voice/voice_models.dart';
 
 class LargeMicButton extends StatefulWidget {
@@ -74,18 +74,20 @@ class _LargeMicButtonState extends State<LargeMicButton>
     }
   }
 
-  Color get _buttonColor {
+  Color _getButtonColor(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
     switch (widget.status) {
       case AssistantStatus.listening:
-        return const Color(0xFFD32F2F); // Active listening red
+        return semantics.error;
       case AssistantStatus.processing:
-        return AppColors.primaryDark;
+        return colors.secondary;
       case AssistantStatus.speaking:
-        return const Color(0xFF1E88E5); // Blue speaker
+        return colors.primary;
       case AssistantStatus.error:
-        return AppColors.warningOrange;
+        return semantics.warning;
       case AssistantStatus.idle:
-        return AppColors.primaryGreen;
+        return colors.primary;
     }
   }
 
@@ -130,6 +132,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
   @override
   Widget build(BuildContext context) {
     final isListening = widget.status == AssistantStatus.listening;
+    final btnColor = _getButtonColor(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -157,10 +160,10 @@ class _LargeMicButtonState extends State<LargeMicButton>
                   height: 80,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _buttonColor,
+                    color: btnColor,
                     boxShadow: [
                       BoxShadow(
-                        color: _buttonColor.withValues(alpha: isListening ? 0.45 : 0.25),
+                        color: btnColor.withValues(alpha: isListening ? 0.45 : 0.25),
                         blurRadius: isListening ? 16 : 8,
                         spreadRadius: isListening ? 4 : 1,
                         offset: const Offset(0, 4),
@@ -182,8 +185,8 @@ class _LargeMicButtonState extends State<LargeMicButton>
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: widget.status == AssistantStatus.listening
-                ? const Color(0xFFD32F2F)
-                : AppColors.textPrimary,
+                ? context.semanticColors.error
+                : Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],

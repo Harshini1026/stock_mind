@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/billing/cart_models.dart';
 import '../../domain/voice/voice.dart';
@@ -44,14 +43,17 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
     final now = DateTime.now();
     final formattedTime = DateFormat('dd MMM yyyy, hh:mm a').format(now);
 
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final semantics = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bill Receipt', style: AppTextStyles.titleMedium),
         automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
         elevation: 0,
       ),
-      backgroundColor: AppColors.surfaceCardAlt,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -63,28 +65,28 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                 child: Container(
                   width: 64,
                   height: 64,
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceGreenContainer,
+                  decoration: BoxDecoration(
+                    color: semantics.successContainer,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.check_circle_rounded,
-                    color: AppColors.primaryGreen,
+                    color: semantics.success,
                     size: 44,
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              const Center(
+              Center(
                 child: Text(
                   'Bill Created Successfully!',
-                  style: AppTextStyles.titleLarge,
+                  style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
                 ),
               ),
               Center(
                 child: Text(
                   'Sale #${result.saleId} • $formattedTime',
-                  style: AppTextStyles.bodySmall,
+                  style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
               const SizedBox(height: 20),
@@ -92,11 +94,15 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
               // Receipt Container
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  color: isDark ? AppColors.navy : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.06),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -110,12 +116,12 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'StockMind Store',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: colors.onSurface,
                           ),
                         ),
                         Container(
@@ -124,9 +130,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: result.paymentMode == 'UPI'
-                                ? Colors.blue.withValues(alpha: 0.12)
-                                : AppColors.surfaceGreenContainer,
+                            color: colors.primaryContainer,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -134,9 +138,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: result.paymentMode == 'UPI'
-                                  ? Colors.blue.shade800
-                                  : AppColors.primaryGreen,
+                              color: colors.onPrimaryContainer,
                             ),
                           ),
                         ),
@@ -251,7 +253,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.green.shade800,
+                            color: semantics.success,
                           ),
                         ),
                       ],
@@ -277,7 +279,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                     ),
@@ -292,11 +294,11 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       icon: const Icon(Icons.add_shopping_cart_rounded),
                       label: const Text('New Bill'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryGreen,
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                     ),

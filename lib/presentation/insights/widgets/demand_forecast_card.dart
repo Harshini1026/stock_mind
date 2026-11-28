@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../../../domain/services/domain_providers.dart';
+import '../../common/common.dart';
 import 'voice_explain_button.dart';
 
 class DemandForecastCard extends ConsumerWidget {
@@ -97,7 +97,7 @@ class DemandForecastCard extends ConsumerWidget {
                   children: [
                     for (int i = 0; i < items.length; i++) ...[
                       if (i > 0) const Divider(height: 18),
-                      _buildForecastItem(items[i]),
+                      _buildForecastItem(context, items[i]),
                     ],
                   ],
                 );
@@ -109,7 +109,7 @@ class DemandForecastCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildForecastItem(ProductDemandForecast item) {
+  Widget _buildForecastItem(BuildContext context, ProductDemandForecast item) {
     final p = item.product;
     final isUp = item.trendPercent >= 0;
     final trendColor = isUp ? AppColors.primaryGreen : AppColors.alertRed;
@@ -147,28 +147,12 @@ class DemandForecastCard extends ConsumerWidget {
                   ),
                   if (item.isRising) ...[
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3E0),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.orange.shade300),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.local_fire_department_rounded, size: 12, color: Colors.deepOrange),
-                          const SizedBox(width: 2),
-                          Text(
-                            'Rising',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.orange.shade900,
-                            ),
-                          ),
-                        ],
-                      ),
+                    StatusChip.custom(
+                      label: 'Rising',
+                      icon: Icons.local_fire_department_rounded,
+                      isCompact: true,
+                      customBackgroundColor: context.semanticColors.warningContainer,
+                      customForegroundColor: context.semanticColors.onWarningContainer,
                     ),
                   ],
                 ],
