@@ -60,7 +60,7 @@ class AppShell extends ConsumerWidget {
           NavigationDestination(
             icon: Icon(Icons.mic_none_outlined),
             selectedIcon: Icon(Icons.mic_rounded),
-            label: 'AI Assistant',
+            label: 'Assistant',
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_graph_outlined),
@@ -70,7 +70,7 @@ class AppShell extends ConsumerWidget {
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Reports & Orders',
+            label: 'Orders',
           ),
         ],
       ),
