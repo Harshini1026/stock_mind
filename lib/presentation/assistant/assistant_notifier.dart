@@ -7,7 +7,7 @@ import '../../domain/voice/speech_services.dart';
 import '../../domain/voice/voice_models.dart';
 import '../../domain/voice/voice_providers.dart';
 
-const String _prefKeyLanguage = 'stockmind_voice_language';
+const String _prefKeyLanguage = kAppLanguagePrefsKey;
 const String _prefKeyMuted = 'stockmind_voice_muted';
 const String _prefKeyTtsLanguage = 'stockmind_tts_language';
 
@@ -34,6 +34,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
     _appSettingsOpener = ref.read(appSettingsOpenerProvider);
     _prefs = ref.read(sharedPreferencesProvider);
 
+    final initialLang = ref.watch(appLanguageProvider);
+
     ref.onDispose(() {
       _isDisposed = true;
       _speakingSub?.cancel();
@@ -42,7 +44,10 @@ class AssistantNotifier extends Notifier<AssistantState> {
     _listenToSpeakingState();
     Future.microtask(_loadPreferences);
 
-    return const AssistantState();
+    return AssistantState(
+      currentLanguage: initialLang,
+      outputLanguageCode: initialLang.ttsLocaleId,
+    );
   }
 
   void _listenToSpeakingState() {
@@ -69,12 +74,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       final savedLang = prefs.getString(_prefKeyLanguage);
       final savedMuted = prefs.getBool(_prefKeyMuted) ?? false;
-      final savedTtsLang = prefs.getString(_prefKeyTtsLanguage) ?? 'en-IN';
-
-      VoiceLanguage lang = VoiceLanguage.englishTanglish;
-      if (savedLang == VoiceLanguage.tamil.name) {
-        lang = VoiceLanguage.tamil;
-      }
+      final lang = AppLanguage.fromString(savedLang);
+      final savedTtsLang = prefs.getString(_prefKeyTtsLanguage) ?? lang.ttsLocaleId;
 
       state = state.copyWith(
         currentLanguage: lang,
@@ -92,17 +93,17 @@ class AssistantNotifier extends Notifier<AssistantState> {
   Future<void> validateLocales() async {
     try {
       final inputLocales = await _speechInput.availableLocales();
-      final targetInput = state.currentLanguage.localeId;
+      final targetInput = state.currentLanguage.inputLocaleId;
 
       String? localeWarn;
       if (inputLocales.isNotEmpty) {
         final hasExact = inputLocales.any((l) => l.toLowerCase() == targetInput.toLowerCase());
         final hasClose = inputLocales.any((l) =>
             l.toLowerCase().replaceAll('-', '_') == targetInput.toLowerCase().replaceAll('-', '_') ||
-            l.toLowerCase().startsWith(state.currentLanguage.ttsCode));
+            l.toLowerCase().startsWith(state.currentLanguage.ttsLanguageCode));
 
         if (!hasExact && !hasClose) {
-          localeWarn = '${state.currentLanguage.label} recognizer indha device-la kedaikala. Default use aagum.';
+          localeWarn = '${state.currentLanguage.displayName} recognizer indha device-la kedaikala. Default use aagum.';
         }
       }
 
@@ -135,11 +136,17 @@ class AssistantNotifier extends Notifier<AssistantState> {
   }
 
   /// Changes voice input language and persists it.
-  Future<void> setLanguage(VoiceLanguage language) async {
-    state = state.copyWith(currentLanguage: language);
+  Future<void> setLanguage(AppLanguage language) async {
+    state = state.copyWith(
+      currentLanguage: language,
+      outputLanguageCode: language.ttsLocaleId,
+    );
     try {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       await prefs.setString(_prefKeyLanguage, language.name);
+    } catch (_) {}
+    try {
+      ref.read(appLanguageProvider.notifier).setLanguage(language);
     } catch (_) {}
     await validateLocales();
   }
@@ -279,9 +286,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
     }
   }
 
-  Future<String> _resolveInputLocale(VoiceLanguage lang) async {
+  Future<String> _resolveInputLocale(AppLanguage lang) async {
     final locales = await _speechInput.availableLocales();
-    final target = lang.localeId;
+    final target = lang.inputLocaleId;
 
     if (locales.isEmpty) return target;
 
@@ -299,7 +306,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
     // Prefix match
     for (final l in locales) {
-      if (l.toLowerCase().startsWith(lang.ttsCode)) return l;
+      if (l.toLowerCase().startsWith(lang.ttsLanguageCode)) return l;
     }
 
     return locales.first;

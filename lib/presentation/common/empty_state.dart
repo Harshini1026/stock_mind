@@ -35,18 +35,16 @@ class EmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? colors.surfaceContainer : colors.primaryContainer.withValues(alpha: 0.5),
+                color: isDark
+                    ? colors.surfaceContainer
+                    : colors.primaryContainer.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: colors.primary.withValues(alpha: 0.25),
                   width: 1.5,
                 ),
               ),
-              child: Icon(
-                icon,
-                size: 44,
-                color: colors.primary,
-              ),
+              child: Icon(icon, size: 44, color: colors.primary),
             ),
             const SizedBox(height: 18),
             Text(
@@ -68,10 +66,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (action != null) ...[
-              const SizedBox(height: 20),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

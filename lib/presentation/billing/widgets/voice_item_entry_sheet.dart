@@ -49,7 +49,7 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
   Future<void> _startListening() async {
     final speechService = ref.read(speechInputServiceProvider);
     final voiceLang = ref.read(assistantNotifierProvider).currentLanguage;
-    final locale = voiceLang == VoiceLanguage.tamil ? 'ta_IN' : 'en_IN';
+    final locale = voiceLang.inputLocaleId;
 
     setState(() {
       _isListening = true;

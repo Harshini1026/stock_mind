@@ -60,10 +60,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
     if (stockError != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(stockError),
-          backgroundColor: semantics.error,
-        ),
+        SnackBar(content: Text(stockError), backgroundColor: semantics.error),
       );
     } else if (added > 0 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -114,21 +111,31 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 16),
               Text(
                 'Confirm Bill Checkout',
-                style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                style: AppTextStyles.titleMedium.copyWith(
+                  color: colors.onSurface,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 'Total ${cartState.itemCount} items (${cartState.totalUnits.toStringAsFixed(0)} units)',
-                style: AppTextStyles.bodyMedium.copyWith(color: colors.onSurfaceVariant),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Payment Mode:', style: TextStyle(color: colors.onSurfaceVariant)),
+                  Text(
+                    'Payment Mode:',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
                   Text(
                     cartState.paymentMode,
-                    style: TextStyle(fontWeight: FontWeight.bold, color: colors.onSurface),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
+                    ),
                   ),
                 ],
               ),
@@ -136,7 +143,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Grand Total:', style: TextStyle(color: colors.onSurfaceVariant)),
+                  Text(
+                    'Grand Total:',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
                   Text(
                     formatRupees(cartState.totalAmount),
                     style: TextStyle(
@@ -169,7 +179,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => BillReceiptScreen(result: result),
+                                builder: (_) =>
+                                    BillReceiptScreen(result: result),
                               ),
                             );
                           }
@@ -224,7 +235,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   context: context,
                   builder: (ctx) => AlertDialog(
                     title: const Text('Clear Bill?'),
-                    content: const Text('Are you sure you want to remove all items from this bill?'),
+                    content: const Text(
+                      'Are you sure you want to remove all items from this bill?',
+                    ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
@@ -235,7 +248,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           cartNotifier.clear();
                           Navigator.pop(ctx);
                         },
-                        child: Text('Clear', style: TextStyle(color: semantics.error)),
+                        child: Text(
+                          'Clear',
+                          style: TextStyle(color: semantics.error),
+                        ),
                       ),
                     ],
                   ),
@@ -245,12 +261,16 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ],
       ),
       body: productsAsync.when(
-        loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: colors.primary)),
         error: (err, stack) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Error loading products: $err', style: AppTextStyles.bodyMedium),
+              Text(
+                'Error loading products: $err',
+                style: AppTextStyles.bodyMedium,
+              ),
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: () => ref.refresh(allProductsStreamProvider),
@@ -280,7 +300,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         },
                         decoration: InputDecoration(
                           hintText: 'Search items by name or alias...',
-                          prefixIcon: Icon(Icons.search_rounded, color: colors.onSurfaceVariant),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: colors.onSurfaceVariant,
+                          ),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded),
@@ -292,14 +315,20 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                   },
                                 )
                               : null,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
+                            borderSide: BorderSide(
+                              color: colors.outline.withValues(alpha: 0.3),
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
+                            borderSide: BorderSide(
+                              color: colors.outline.withValues(alpha: 0.3),
+                            ),
                           ),
                           filled: true,
                           fillColor: colors.surfaceContainer,
@@ -308,7 +337,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      onPressed: () => VoiceItemEntrySheet.show(context, products),
+                      onPressed: () =>
+                          VoiceItemEntrySheet.show(context, products),
                       icon: Icon(Icons.mic_rounded, color: colors.onPrimary),
                       style: IconButton.styleFrom(
                         backgroundColor: colors.primary,
@@ -328,12 +358,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     ? Center(
                         child: Text(
                           'No products match search',
-                          style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       )
                     : ListView.builder(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
                         itemCount: filteredProducts.length,
                         itemBuilder: (ctx, i) {
                           final p = filteredProducts[i];
@@ -349,7 +384,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        e.toString().replaceFirst('Bad state: ', ''),
+                                        e.toString().replaceFirst(
+                                          'Bad state: ',
+                                          '',
+                                        ),
                                       ),
                                       backgroundColor: semantics.error,
                                       duration: const Duration(seconds: 2),
@@ -389,7 +427,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             const SizedBox(height: 4),
                             Text(
                               'Tap products above or use mic to add items.',
-                              style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
@@ -408,7 +448,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      e.toString().replaceFirst('Bad state: ', ''),
+                                      e.toString().replaceFirst(
+                                        'Bad state: ',
+                                        '',
+                                      ),
                                     ),
                                     backgroundColor: semantics.error,
                                     duration: const Duration(seconds: 2),
@@ -416,8 +459,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 );
                               }
                             },
-                            onDecrease: () => cartNotifier.decrease(item.product),
-                            onRemove: () => cartNotifier.remove(item.product.id),
+                            onDecrease: () =>
+                                cartNotifier.decrease(item.product),
+                            onRemove: () =>
+                                cartNotifier.remove(item.product.id),
                           );
                         },
                       ),
@@ -452,7 +497,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             children: [
                               Text(
                                 '${cartState.itemCount} items • ${cartState.totalUnits.toStringAsFixed(0)} units',
-                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                               Text(
                                 formatRupees(cartState.totalAmount),
@@ -521,7 +568,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             cartState.isEmpty
                                 ? 'Add Items to Confirm'
                                 : 'Confirm Bill (${formatRupees(cartState.totalAmount)})',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),

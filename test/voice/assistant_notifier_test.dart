@@ -270,25 +270,25 @@ void main() {
       expect(state.status, equals(AssistantStatus.speaking));
     });
 
-    test('7. Language toggle changes the locale passed to recognizer and persists', () async {
+    test('7. Language selector changes the locale passed to recognizer and persists', () async {
       final container = createContainer();
       addTearDown(container.dispose);
 
       final notifier = container.read(assistantNotifierProvider.notifier);
 
-      // Default is English/Tanglish
-      expect(container.read(assistantNotifierProvider).currentLanguage, equals(VoiceLanguage.englishTanglish));
+      // Default is Tanglish
+      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.tanglish));
 
       // Switch to Tamil
-      await notifier.setLanguage(VoiceLanguage.tamil);
-      expect(container.read(assistantNotifierProvider).currentLanguage, equals(VoiceLanguage.tamil));
+      await notifier.setLanguage(AppLanguage.tamil);
+      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.tamil));
 
       // Tap mic and verify locale passed to recognizer
       await notifier.tapMic();
       expect(fakeInput.lastLocaleId, equals('ta-IN'));
 
-      // Verify preference was persisted
-      expect(prefs.getString('stockmind_voice_language'), equals(VoiceLanguage.tamil.name));
+      // Verify preference was persisted under new key app_language_v1
+      expect(prefs.getString('app_language_v1'), equals(AppLanguage.tamil.name));
     });
 
     test('8. Replay last answer speaks latest assistant message', () async {

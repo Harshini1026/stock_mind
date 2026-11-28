@@ -1,12 +1,60 @@
-enum VoiceLanguage {
-  englishTanglish('en-IN', 'English / Tanglish', 'en'),
-  tamil('ta-IN', 'தமிழ் (Tamil)', 'ta');
+export '../../core/l10n/app_language.dart';
+import '../../core/l10n/app_language.dart';
 
-  final String localeId;
-  final String label;
-  final String ttsCode;
+typedef VoiceLanguage = AppLanguage;
 
-  const VoiceLanguage(this.localeId, this.label, this.ttsCode);
+/// Represents a trilingual string variant across English, Tamil script, and Tanglish (Latin letters).
+class LocalizedText {
+  final String en;
+  final String ta;
+  final String tanglish;
+
+  const LocalizedText({
+    required this.en,
+    required this.ta,
+    required this.tanglish,
+  });
+
+  /// Returns the text to display in the UI for the given language.
+  String forLanguage(AppLanguage lang) {
+    switch (lang) {
+      case AppLanguage.english:
+        return en;
+      case AppLanguage.tamil:
+        return ta;
+      case AppLanguage.tanglish:
+        return tanglish;
+    }
+  }
+
+  /// Returns the text to be spoken via TTS.
+  /// For Tanglish: speaks [ta] (Tamil script) if a Tamil voice is available,
+  /// otherwise falls back to [tanglish] in English voice.
+  String forSpeech(AppLanguage lang, {bool hasTamilVoice = true}) {
+    switch (lang) {
+      case AppLanguage.english:
+        return en;
+      case AppLanguage.tamil:
+        return ta;
+      case AppLanguage.tanglish:
+        return hasTamilVoice ? ta : tanglish;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LocalizedText &&
+          runtimeType == other.runtimeType &&
+          en == other.en &&
+          ta == other.ta &&
+          tanglish == other.tanglish;
+
+  @override
+  int get hashCode => en.hashCode ^ ta.hashCode ^ tanglish.hashCode;
+
+  @override
+  String toString() => 'LocalizedText(en: $en, ta: $ta, tanglish: $tanglish)';
 }
 
 enum MessageRole {
@@ -63,6 +111,8 @@ class ChatMessage {
   final dynamic parseTrace; // ParseResult or GeminiTrace
   final bool isAiGenerated;
   final String? aiBadgeText;
+  final LocalizedText? localizedText;
+  final AppLanguage? language;
 
   const ChatMessage({
     required this.id,
@@ -74,6 +124,8 @@ class ChatMessage {
     this.parseTrace,
     this.isAiGenerated = false,
     this.aiBadgeText,
+    this.localizedText,
+    this.language,
   });
 
   @override
@@ -109,6 +161,7 @@ class NavigationEvent {
 class AssistantReply {
   final String text;
   final String spokenText;
+  final LocalizedText? localizedText;
   final List<String> suggestedChips;
   final ReplyKind kind;
   final List<AssistantActionButton> actionButtons;
@@ -120,6 +173,7 @@ class AssistantReply {
   AssistantReply({
     required this.text,
     String? spokenText,
+    this.localizedText,
     this.suggestedChips = const [],
     this.kind = ReplyKind.info,
     this.actionButtons = const [],
@@ -154,7 +208,7 @@ class AssistantState {
   final String currentPartialTranscript;
   final List<ChatMessage> messages;
   final bool isMuted;
-  final VoiceLanguage currentLanguage;
+  final AppLanguage currentLanguage;
   final String outputLanguageCode; // 'en-IN' or 'ta-IN'
   final String? localeWarning;
   final String? ttsWarning;
@@ -162,6 +216,8 @@ class AssistantState {
   final bool autoListenAfterQuestions;
   final String? lastSpokenReply;
   final NavigationEvent? pendingNavigation;
+  final bool hasTamilVoice;
+  final String? tamilVoiceBanner;
 
   const AssistantState({
     this.status = AssistantStatus.idle,
@@ -170,8 +226,8 @@ class AssistantState {
     this.currentPartialTranscript = '',
     this.messages = const [],
     this.isMuted = false,
-    this.currentLanguage = VoiceLanguage.englishTanglish,
-    this.outputLanguageCode = 'en-IN',
+    this.currentLanguage = AppLanguage.tanglish,
+    this.outputLanguageCode = 'ta-IN',
     this.localeWarning,
     this.ttsWarning,
     this.suggestedChips = const [
@@ -185,6 +241,8 @@ class AssistantState {
     this.autoListenAfterQuestions = true,
     this.lastSpokenReply,
     this.pendingNavigation,
+    this.hasTamilVoice = true,
+    this.tamilVoiceBanner,
   });
 
   AssistantState copyWith({
@@ -195,7 +253,7 @@ class AssistantState {
     String? currentPartialTranscript,
     List<ChatMessage>? messages,
     bool? isMuted,
-    VoiceLanguage? currentLanguage,
+    AppLanguage? currentLanguage,
     String? outputLanguageCode,
     String? localeWarning,
     bool clearLocaleWarning = false,
@@ -206,22 +264,34 @@ class AssistantState {
     String? lastSpokenReply,
     NavigationEvent? pendingNavigation,
     bool clearPendingNavigation = false,
+    bool? hasTamilVoice,
+    String? tamilVoiceBanner,
+    bool clearTamilVoiceBanner = false,
   }) {
     return AssistantState(
       status: status ?? this.status,
       errorReason: clearError ? null : (errorReason ?? this.errorReason),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      currentPartialTranscript: currentPartialTranscript ?? this.currentPartialTranscript,
+      currentPartialTranscript:
+          currentPartialTranscript ?? this.currentPartialTranscript,
       messages: messages ?? this.messages,
       isMuted: isMuted ?? this.isMuted,
       currentLanguage: currentLanguage ?? this.currentLanguage,
       outputLanguageCode: outputLanguageCode ?? this.outputLanguageCode,
-      localeWarning: clearLocaleWarning ? null : (localeWarning ?? this.localeWarning),
+      localeWarning:
+          clearLocaleWarning ? null : (localeWarning ?? this.localeWarning),
       ttsWarning: clearTtsWarning ? null : (ttsWarning ?? this.ttsWarning),
       suggestedChips: suggestedChips ?? this.suggestedChips,
-      autoListenAfterQuestions: autoListenAfterQuestions ?? this.autoListenAfterQuestions,
+      autoListenAfterQuestions:
+          autoListenAfterQuestions ?? this.autoListenAfterQuestions,
       lastSpokenReply: lastSpokenReply ?? this.lastSpokenReply,
-      pendingNavigation: clearPendingNavigation ? null : (pendingNavigation ?? this.pendingNavigation),
+      pendingNavigation: clearPendingNavigation
+          ? null
+          : (pendingNavigation ?? this.pendingNavigation),
+      hasTamilVoice: hasTamilVoice ?? this.hasTamilVoice,
+      tamilVoiceBanner: clearTamilVoiceBanner
+          ? null
+          : (tamilVoiceBanner ?? this.tamilVoiceBanner),
     );
   }
 }

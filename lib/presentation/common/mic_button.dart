@@ -57,7 +57,10 @@ class _MicButtonState extends State<MicButton>
         _pulseController.repeat(reverse: true);
       } else {
         _pulseController.stop();
-        _pulseController.animateTo(0.0, duration: const Duration(milliseconds: 250));
+        _pulseController.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 250),
+        );
       }
     }
   }
@@ -75,10 +78,13 @@ class _MicButtonState extends State<MicButton>
     final isDark = theme.brightness == Brightness.dark;
 
     final gradientColors = widget.isListening
-        ? const [Color(0xFFE65100), Color(0xFFFFB74D)] // Listening amber/orange pulse
+        ? const [
+            Color(0xFFE65100),
+            Color(0xFFFFB74D),
+          ] // Listening amber/orange pulse
         : (isDark
-            ? [colors.primaryContainer, colors.primary]
-            : [colors.onPrimaryContainer, colors.primary]);
+              ? [colors.primaryContainer, colors.primary]
+              : [colors.onPrimaryContainer, colors.primary]);
 
     final glowColor = widget.isListening
         ? const Color(0xFFE65100)
@@ -104,7 +110,9 @@ class _MicButtonState extends State<MicButton>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: glowColor.withValues(alpha: widget.isListening ? 0.45 : 0.25),
+                  color: glowColor.withValues(
+                    alpha: widget.isListening ? 0.45 : 0.25,
+                  ),
                   blurRadius: glowRadius,
                   spreadRadius: widget.isListening ? 3 : 1,
                   offset: const Offset(0, 4),
@@ -119,7 +127,9 @@ class _MicButtonState extends State<MicButton>
                 customBorder: const CircleBorder(),
                 child: Center(
                   child: Icon(
-                    widget.isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                    widget.isListening
+                        ? Icons.mic_rounded
+                        : Icons.mic_none_rounded,
                     color: colors.onPrimary,
                     size: widget.size * 0.48,
                   ),

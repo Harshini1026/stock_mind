@@ -41,9 +41,7 @@ class SuggestionChipsBar extends StatelessWidget {
               ),
             ),
             backgroundColor: colors.surfaceContainer,
-            side: BorderSide(
-              color: colors.outline.withValues(alpha: 0.3),
-            ),
+            side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
