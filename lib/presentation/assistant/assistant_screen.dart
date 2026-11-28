@@ -96,14 +96,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     });
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCardAlt,
       appBar: AppBar(
-        title: const Text('AI Assistant'),
+        title: const Text('Assistant'),
         actions: [
           // New Bill Action
           IconButton(
             tooltip: 'New Bill',
-            icon: const Icon(Icons.point_of_sale_rounded, color: AppColors.primaryGreen),
+            icon: Icon(Icons.point_of_sale_rounded, color: Theme.of(context).colorScheme.primary),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const BillingScreen()),
@@ -119,7 +118,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               state.isMuted
                   ? Icons.volume_off_rounded
                   : Icons.volume_up_rounded,
-              color: state.isMuted ? AppColors.textMuted : AppColors.primaryGreen,
+              color: state.isMuted
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : Theme.of(context).colorScheme.primary,
             ),
             onPressed: notifier.toggleMute,
           ),
@@ -129,7 +130,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (val) {
               if (val == 'theme') {
-                ref.read(themeModeProvider.notifier).toggleTheme(context);
+                _showThemeSelector(context);
               } else if (val == 'clear') {
                 notifier.clearChat();
               } else if (val == 'settings') {
@@ -143,19 +144,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               }
             },
             itemBuilder: (context) {
-              final isDark = Theme.of(context).brightness == Brightness.dark;
               return <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
+                const PopupMenuItem<String>(
                   value: 'theme',
                   child: Row(
                     children: [
-                      Icon(
-                        isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                        size: 20,
-                        color: isDark ? AppColors.sky : AppColors.deepBlue,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'),
+                      Icon(Icons.palette_outlined, size: 20),
+                      SizedBox(width: 8),
+                      Text('Appearance (Theme)'),
                     ],
                   ),
                 ),
@@ -723,5 +719,53 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ),
       );
     }
+  }
+
+  void _showThemeSelector(BuildContext context) {
+    final currentMode = ref.read(themeModeProvider);
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => SimpleDialog(
+        title: const Text('Appearance (Theme)'),
+        children: [
+          RadioListTile<ThemeMode>(
+            title: const Text('Light (Default)'),
+            secondary: const Icon(Icons.light_mode_rounded),
+            value: ThemeMode.light,
+            groupValue: currentMode,
+            onChanged: (mode) {
+              if (mode != null) {
+                ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                Navigator.of(dialogCtx).pop();
+              }
+            },
+          ),
+          RadioListTile<ThemeMode>(
+            title: const Text('Dark'),
+            secondary: const Icon(Icons.dark_mode_rounded),
+            value: ThemeMode.dark,
+            groupValue: currentMode,
+            onChanged: (mode) {
+              if (mode != null) {
+                ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                Navigator.of(dialogCtx).pop();
+              }
+            },
+          ),
+          RadioListTile<ThemeMode>(
+            title: const Text('System'),
+            secondary: const Icon(Icons.brightness_auto_rounded),
+            value: ThemeMode.system,
+            groupValue: currentMode,
+            onChanged: (mode) {
+              if (mode != null) {
+                ref.read(themeModeProvider.notifier).setThemeMode(mode);
+                Navigator.of(dialogCtx).pop();
+              }
+            },
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -2,29 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String _kThemeModeKey = 'stockmind_theme_mode';
+const String _kThemeModeKey = 'theme_mode_v2';
 
-/// Manages and persists ThemeMode (System, Light, Dark) across app launches.
+/// Manages and persists ThemeMode (Light, Dark, System) across app launches.
+/// Default on first launch is explicitly [ThemeMode.light] regardless of system setting.
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     _loadFromPrefs();
-    return ThemeMode.system;
+    // Default theme is strictly Light
+    return ThemeMode.light;
   }
 
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_kThemeModeKey);
-      if (saved == 'light') {
-        state = ThemeMode.light;
-      } else if (saved == 'dark') {
+      if (saved == 'dark') {
         state = ThemeMode.dark;
       } else if (saved == 'system') {
         state = ThemeMode.system;
+      } else if (saved == 'light') {
+        state = ThemeMode.light;
+      } else {
+        // First launch or unknown: strictly default to Light
+        state = ThemeMode.light;
       }
     } catch (_) {
-      // Fallback gracefully
+      state = ThemeMode.light;
     }
   }
 
