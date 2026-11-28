@@ -30,8 +30,12 @@ class TextNormalizer {
     'அறிக்கை': 'report',
     'உதவி': 'help',
     'வரைவு': 'draft',
+    'டிராஃப்ட்': 'draft',
     'கொள்முதல்': 'purchase',
     'தயார்': 'ready',
+    'பில்': 'bill',
+    'புது': 'new',
+    'அப்ரூவ்': 'approve',
     'அதிக': 'adhigam',
     'குறைந்த': 'kammi',
     'காலாவதியாகும்': 'expire',
@@ -61,6 +65,7 @@ class TextNormalizer {
     'வேண்டாம்': 'venaam',
     'நிறுத்து': 'stop',
     'ரத்து': 'cancel',
+    'கேன்சல்': 'cancel',
 
     // Units
     'பாக்கெட்': 'packet',

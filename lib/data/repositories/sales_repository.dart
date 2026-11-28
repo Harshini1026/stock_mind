@@ -7,6 +7,8 @@ class SalesRepository {
 
   SalesRepository(this._db);
 
+  AppDatabase get db => _db;
+
   Future<List<Sale>> getAllSales() => _db.select(_db.sales).get();
 
   Stream<List<Sale>> watchAllSales() => _db.select(_db.sales).watch();

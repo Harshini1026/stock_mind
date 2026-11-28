@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import '../../../data/database/app_database.dart';
 import '../nlp/fuzzy_matcher.dart';
+import '../nlp/multi_item_parser.dart';
 import '../nlp/number_parser.dart';
 import '../nlp/product_matcher.dart';
 import '../nlp/text_normalizer.dart';
@@ -8,10 +9,12 @@ import '../nlp/unit_parser.dart';
 import 'intent_models.dart';
 
 class IntentParser {
+  final List<Product> _products;
   final ProductMatcher _productMatcher;
 
   IntentParser(List<Product> products)
-    : _productMatcher = ProductMatcher(products);
+      : _products = products,
+        _productMatcher = ProductMatcher(products);
 
   /// Parses raw speech transcript into structured ParseResult with intent and entities.
   ParseResult parse(String rawTranscript) {
@@ -54,6 +57,14 @@ class IntentParser {
       period = 'week';
     }
 
+    // Draft ID detection
+    int? draftId;
+    final draftMatch =
+        RegExp(r'(?:draft|order)\s*#?\s*(\d+)').firstMatch(normalized);
+    if (draftMatch != null) {
+      draftId = int.tryParse(draftMatch.group(1)!);
+    }
+
     final entities = ParsedEntities(
       product: productMatch.bestMatch,
       quantity: quantity,
@@ -61,6 +72,7 @@ class IntentParser {
       period: period,
       productAmbiguity: productMatch.isAmbiguous,
       productCandidates: productMatch.candidates,
+      draftId: draftId,
     );
 
     // 2. Score all intents
@@ -102,13 +114,33 @@ class IntentParser {
         .map((e) => IntentScore(e.key, e.value))
         .toList();
 
+    List<ParsedBillItem>? billItems;
+    if (chosenIntent == AssistantIntent.createBill) {
+      final multiParser = MultiItemParser(_products);
+      final multiResult = multiParser.parse(cleanRaw);
+      if (multiResult.items.isNotEmpty) {
+        billItems = multiResult.items;
+      }
+    }
+
+    final finalEntities = ParsedEntities(
+      product: entities.product,
+      quantity: entities.quantity,
+      unit: entities.unit,
+      period: entities.period,
+      productAmbiguity: entities.productAmbiguity,
+      productCandidates: entities.productCandidates,
+      billItems: billItems,
+      draftId: entities.draftId,
+    );
+
     return ParseResult(
       rawTranscript: rawTranscript,
       normalizedText: normalized,
       intent: chosenIntent,
       confidence: bestScore,
       confidenceLevel: confidenceLevel,
-      entities: entities,
+      entities: finalEntities,
       alternativeIntents: alternatives,
       matchedCandidates: productMatch.candidates,
     );
@@ -162,6 +194,15 @@ class IntentParser {
       case AssistantIntent.createPurchaseDraft:
         return _scoreCreatePurchaseDraft(norm, tokens);
 
+      case AssistantIntent.approveDraft:
+        return _scoreApproveDraft(norm, tokens);
+
+      case AssistantIntent.discardDraft:
+        return _scoreDiscardDraft(norm, tokens);
+
+      case AssistantIntent.createBill:
+        return _scoreCreateBill(norm, phon, tokens, entities);
+
       case AssistantIntent.dailyReport:
         return _scoreDailyReport(norm, tokens);
 
@@ -186,6 +227,13 @@ class IntentParser {
     final tokens = norm.split(RegExp(r'\s+'));
     if (tokens.isEmpty) return 0.0;
 
+    if (norm.contains('bill') ||
+        norm.contains('பில்') ||
+        norm.contains('draft') ||
+        norm.contains('டிராஃப்ட்')) {
+      return 0.0;
+    }
+
     if (norm == 'cancel' || norm == 'stop' || norm == 'abort') return 0.0;
     if (norm.startsWith('dont') || tokens.contains('dont')) {
       return isYes ? 0.0 : 0.98;
@@ -207,7 +255,16 @@ class IntentParser {
       'aamaa',
       'right',
     };
-    final noWords = {'illa', 'illai', 'venaam', 'vendam', 'no', 'dont', 'not'};
+    final noWords = {
+      'illa',
+      'illai',
+      'venaam',
+      'vendam',
+      'vendaam',
+      'no',
+      'dont',
+      'not'
+    };
 
     final targetWords = isYes ? yesWords : noWords;
 
@@ -234,6 +291,9 @@ class IntentParser {
   }
 
   double _scoreCancel(String norm, List<String> tokens) {
+    if (norm.contains('draft') || norm.contains('டிராஃப்ட்')) {
+      return 0.0;
+    }
     if (norm == 'cancel' ||
         norm == 'stop' ||
         norm == 'mudichu' ||
@@ -418,15 +478,134 @@ class IntentParser {
   }
 
   double _scoreCreatePurchaseDraft(String norm, List<String> tokens) {
+    if (norm.contains('approve') ||
+        norm.contains('confirm') ||
+        norm.contains('discard') ||
+        norm.contains('delete') ||
+        norm.contains('cancel') ||
+        norm.contains('reject')) {
+      return 0.0;
+    }
     if (norm.contains('draft ready') ||
         norm.contains('create draft') ||
+        norm.contains('create the draft') ||
         norm.contains('create purchase draft') ||
         norm.contains('purchase draft') ||
         norm.contains('draft podu') ||
-        norm.contains('order draft')) {
+        norm.contains('draft create') ||
+        norm.contains('generate draft') ||
+        norm.contains('order draft') ||
+        norm.contains('டிராஃப்ட் போடு') ||
+        norm.contains('டிராஃப்ட் உருவாக்கு')) {
       return 0.98;
     }
-    if (norm.contains('draft')) return 0.90;
+    if (norm.contains('draft') || norm.contains('டிராஃப்ட்')) return 0.90;
+    return 0.0;
+  }
+
+  double _scoreApproveDraft(String norm, List<String> tokens) {
+    if (norm.contains('discard') ||
+        norm.contains('cancel') ||
+        norm.contains('delete') ||
+        norm.contains('reject')) {
+      return 0.0;
+    }
+    if (norm.contains('approve draft') ||
+        norm.contains('draft approve') ||
+        norm.contains('draft confirm') ||
+        norm.contains('approve the draft') ||
+        norm.contains('approve order') ||
+        norm.contains('order approve') ||
+        norm.contains('டிராஃப்ட் அப்ரூவ்') ||
+        norm.contains('டிராஃப்ட் உறுதி')) {
+      return 0.98;
+    }
+    if ((norm.contains('draft') ||
+            norm.contains('டிராஃப்ட்') ||
+            norm.contains('order')) &&
+        (norm.contains('approve') ||
+            norm.contains('confirm') ||
+            norm.contains('அப்ரூவ்') ||
+            norm.contains('உறுதி'))) {
+      return 0.95;
+    }
+    return 0.0;
+  }
+
+  double _scoreDiscardDraft(String norm, List<String> tokens) {
+    if (norm.contains('approve') || norm.contains('confirm')) {
+      return 0.0;
+    }
+    if (norm.contains('discard draft') ||
+        norm.contains('draft discard') ||
+        norm.contains('cancel draft') ||
+        norm.contains('draft cancel') ||
+        norm.contains('delete draft') ||
+        norm.contains('draft delete') ||
+        norm.contains('reject draft') ||
+        norm.contains('draft reject') ||
+        norm.contains('discard order') ||
+        norm.contains('டிராஃப்ட் ரத்து') ||
+        norm.contains('டிராஃப்ட் கேன்சல்')) {
+      return 0.98;
+    }
+    if ((norm.contains('draft') ||
+            norm.contains('டிராஃப்ட்') ||
+            norm.contains('order')) &&
+        (norm.contains('discard') ||
+            norm.contains('delete') ||
+            norm.contains('reject') ||
+            norm.contains('cancel') ||
+            norm.contains('ரத்து'))) {
+      return 0.95;
+    }
+    return 0.0;
+  }
+
+  double _scoreCreateBill(
+    String norm,
+    String phon,
+    List<String> tokens,
+    ParsedEntities entities,
+  ) {
+    if (norm.contains('bill pannu')) {
+      return 0.0;
+    }
+
+    if (norm == 'bill' ||
+        norm == 'new bill' ||
+        norm == 'create bill' ||
+        norm == 'create a bill' ||
+        norm == 'start bill' ||
+        norm == 'put bill' ||
+        norm == 'billing' ||
+        norm == 'billing screen' ||
+        norm == 'open bill' ||
+        norm == 'open billing' ||
+        norm == 'bill open' ||
+        norm == 'புது பில்' ||
+        norm == 'பில் போடு' ||
+        norm.contains('bill podu') ||
+        norm.contains('bill podunga') ||
+        norm.contains('new bill') ||
+        norm.contains('create bill') ||
+        norm.contains('create a bill') ||
+        norm.contains('billing screen') ||
+        norm.contains('open billing') ||
+        norm.contains('billing open') ||
+        norm.contains('பில் போடு') ||
+        norm.contains('புது பில்')) {
+      return 0.98;
+    }
+
+    if (norm.startsWith('bill ') || norm.endsWith(' bill')) {
+      return 0.98;
+    }
+
+    if (norm.contains('bill')) {
+      return 0.85;
+    }
+
     return 0.0;
   }
 
@@ -488,6 +667,27 @@ class IntentParser {
     ParsedEntities entities,
     ProductMatchResult productMatch,
   ) {
+    if (norm == 'bill' ||
+        norm == 'new bill' ||
+        norm == 'create bill' ||
+        norm == 'create a bill' ||
+        norm == 'start bill' ||
+        norm == 'put bill' ||
+        norm == 'billing' ||
+        norm == 'billing screen' ||
+        norm.startsWith('bill ') ||
+        norm.endsWith(' bill') ||
+        norm.contains('bill podu') ||
+        norm.contains('bill podunga') ||
+        norm.contains('new bill') ||
+        norm.contains('create bill') ||
+        norm.contains('create a bill') ||
+        norm.contains('open billing') ||
+        norm.contains('பில் போடு') ||
+        norm.contains('புது பில்')) {
+      return 0.0;
+    }
+
     if (norm.contains('today') ||
         norm.contains('innaiku') ||
         norm.contains('best') ||

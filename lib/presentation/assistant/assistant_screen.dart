@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../domain/assistant/nlp/multi_item_parser.dart';
 import '../../domain/voice/voice.dart';
 import '../billing/billing_screen.dart';
 import 'settings/assistant_settings_screen.dart';
@@ -72,11 +73,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final state = ref.watch(assistantNotifierProvider);
     final notifier = ref.read(assistantNotifierProvider.notifier);
 
-    // Auto-scroll when new messages arrive
+    // Auto-scroll when new messages arrive and handle navigation events
     ref.listen(assistantNotifierProvider, (prev, next) {
       if (prev?.messages.length != next.messages.length ||
           prev?.status != next.status) {
         _scrollToBottom();
+      }
+      if (next.pendingNavigation != null) {
+        final nav = next.pendingNavigation!;
+        notifier.consumePendingNavigation();
+        if (nav.target == 'billing') {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BillingScreen(
+                initialItems: nav.args as List<ParsedBillItem>?,
+              ),
+            ),
+          );
+        }
       }
     });
 

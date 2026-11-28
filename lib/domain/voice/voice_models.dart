@@ -89,6 +89,23 @@ class ChatMessage {
   int get hashCode => id.hashCode ^ role.hashCode ^ text.hashCode;
 }
 
+class NavigationEvent {
+  final String target;
+  final dynamic args;
+
+  const NavigationEvent({required this.target, this.args});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NavigationEvent &&
+          runtimeType == other.runtimeType &&
+          target == other.target;
+
+  @override
+  int get hashCode => target.hashCode;
+}
+
 class AssistantReply {
   final String text;
   final String spokenText;
@@ -98,6 +115,7 @@ class AssistantReply {
   final dynamic parseTrace;
   final bool isAiGenerated;
   final String? aiBadgeText;
+  final NavigationEvent? navigationEvent;
 
   AssistantReply({
     required this.text,
@@ -108,6 +126,7 @@ class AssistantReply {
     this.parseTrace,
     this.isAiGenerated = false,
     this.aiBadgeText,
+    this.navigationEvent,
   }) : spokenText = spokenText ?? text;
 }
 
@@ -142,6 +161,7 @@ class AssistantState {
   final List<String> suggestedChips;
   final bool autoListenAfterQuestions;
   final String? lastSpokenReply;
+  final NavigationEvent? pendingNavigation;
 
   const AssistantState({
     this.status = AssistantStatus.idle,
@@ -155,13 +175,16 @@ class AssistantState {
     this.localeWarning,
     this.ttsWarning,
     this.suggestedChips = const [
-      'Innaiku evlo sales aachu?',
-      'Endha products low stock-la irukku?',
-      'Enna products order pannanum?',
-      '10 sugar packets sell aayiduchu',
+      'Add stock',
+      'Create a bill',
+      "Ask today's sales",
+      'Low stock',
+      'What to order',
+      'Create the draft',
     ],
     this.autoListenAfterQuestions = true,
     this.lastSpokenReply,
+    this.pendingNavigation,
   });
 
   AssistantState copyWith({
@@ -181,6 +204,8 @@ class AssistantState {
     List<String>? suggestedChips,
     bool? autoListenAfterQuestions,
     String? lastSpokenReply,
+    NavigationEvent? pendingNavigation,
+    bool clearPendingNavigation = false,
   }) {
     return AssistantState(
       status: status ?? this.status,
@@ -196,6 +221,7 @@ class AssistantState {
       suggestedChips: suggestedChips ?? this.suggestedChips,
       autoListenAfterQuestions: autoListenAfterQuestions ?? this.autoListenAfterQuestions,
       lastSpokenReply: lastSpokenReply ?? this.lastSpokenReply,
+      pendingNavigation: clearPendingNavigation ? null : (pendingNavigation ?? this.pendingNavigation),
     );
   }
 }

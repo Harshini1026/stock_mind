@@ -2,8 +2,10 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/expense_repository.dart';
 import '../../../data/repositories/product_repository.dart';
+import '../../../data/repositories/purchase_draft_repository.dart';
 import '../../../data/repositories/sales_repository.dart';
 import '../../services/analytics_service.dart';
+import '../../services/purchase_draft_service.dart';
 import '../../services/reorder_service.dart';
 import '../../services/suggestions_service.dart';
 import '../../voice/speech_services.dart';
@@ -30,6 +32,16 @@ class PendingAction {
   String toString() => '${intent.name}: ${quantity.toInt()} $unit ${product.name}';
 }
 
+class PendingDraftAction {
+  final int draftId;
+  final bool isApprove;
+
+  const PendingDraftAction({
+    required this.draftId,
+    required this.isApprove,
+  });
+}
+
 class PendingClarification {
   final AssistantIntent intent;
   final double? quantity;
@@ -51,8 +63,11 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   final AnalyticsService analyticsService;
   final ReorderService reorderService;
   final SuggestionsService suggestionsService;
+  final PurchaseDraftRepository purchaseDraftRepository;
+  final PurchaseDraftService purchaseDraftService;
 
   PendingAction? pendingAction;
+  PendingDraftAction? pendingDraftAction;
   PendingClarification? pendingClarification;
   Product? lastMentionedProduct;
 
@@ -63,7 +78,18 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     required this.analyticsService,
     required this.reorderService,
     required this.suggestionsService,
-  });
+    PurchaseDraftRepository? purchaseDraftRepository,
+    PurchaseDraftService? purchaseDraftService,
+  })  : purchaseDraftRepository = purchaseDraftRepository ??
+            PurchaseDraftRepository(salesRepository.db),
+        purchaseDraftService = purchaseDraftService ??
+            PurchaseDraftService(
+              draftRepository: purchaseDraftRepository ??
+                  PurchaseDraftRepository(salesRepository.db),
+              productRepository: productRepository,
+              salesRepository: salesRepository,
+              reorderService: reorderService,
+            );
 
   @override
   Future<AssistantReply> handle(String text, {required VoiceLanguage language}) async {
@@ -90,6 +116,57 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       }
       // If user typed a completely different action or query, clear pending action and proceed
       pendingAction = null;
+    }
+
+    // 2b. Handle Pending Draft Confirmation Flow if active
+    if (pendingDraftAction != null) {
+      final action = pendingDraftAction!;
+      final lower = cleanText.toLowerCase();
+      final isNo = parseResult.intent == AssistantIntent.confirmNo ||
+          parseResult.intent == AssistantIntent.cancel ||
+          lower == 'vendaam' ||
+          lower == 'vendam' ||
+          lower == 'venaam' ||
+          lower == 'no' ||
+          lower == 'illa';
+      final isYes = !isNo &&
+          (parseResult.intent == AssistantIntent.confirmYes ||
+              lower == 'approve' ||
+              lower == 'aama' ||
+              lower == 'yes' ||
+              lower == 'sari');
+
+      if (isYes) {
+        pendingDraftAction = null;
+        if (action.isApprove) {
+          await purchaseDraftService.approve(action.draftId);
+          return _buildReply(
+            text: 'Draft #${action.draftId} approved! Orders tab-la paakkalam.',
+            kind: ReplyKind.success,
+            suggestedChips: const ['Orders tab', 'Today sales', 'Low stock'],
+          );
+        } else {
+          await purchaseDraftService.discard(action.draftId);
+          return _buildReply(
+            text: 'Draft #${action.draftId} discard panniyachu.',
+            kind: ReplyKind.success,
+          );
+        }
+      } else if (isNo) {
+        pendingDraftAction = null;
+        if (action.isApprove) {
+          return _buildReply(
+            text: 'Sari, draft save pannitten. Orders tab-la paakkalam.',
+            kind: ReplyKind.info,
+          );
+        } else {
+          return _buildReply(
+            text: 'Sari, draft apdiye irukku.',
+            kind: ReplyKind.info,
+          );
+        }
+      }
+      pendingDraftAction = null;
     }
 
     // 3. Handle Pending Clarification Flow if active
@@ -123,8 +200,10 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       lastMentionedProduct = parseResult.entities.product;
     }
 
-    // 4. Check for Product Ambiguity
-    if (parseResult.entities.productAmbiguity && parseResult.matchedCandidates.length >= 2) {
+    // 4. Check for Product Ambiguity (skip for createBill which handles multi-items directly)
+    if (parseResult.intent != AssistantIntent.createBill &&
+        parseResult.entities.productAmbiguity &&
+        parseResult.matchedCandidates.length >= 2) {
       final c1 = parseResult.matchedCandidates[0].product;
       final c2 = parseResult.matchedCandidates[1].product;
 
@@ -161,6 +240,15 @@ class RuleBasedAssistantEngine implements AssistantEngine {
 
       case AssistantIntent.createPurchaseDraft:
         return _handleCreatePurchaseDraft(products, parseResult);
+
+      case AssistantIntent.approveDraft:
+        return _handleApproveDraft(parseResult);
+
+      case AssistantIntent.discardDraft:
+        return _handleDiscardDraft(parseResult);
+
+      case AssistantIntent.createBill:
+        return _handleCreateBill(parseResult);
 
       case AssistantIntent.todaySales:
         return _handleTodaySales(parseResult);
@@ -437,12 +525,8 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   // --- QUERIES & REPORTS ---
 
   Future<AssistantReply> _handleCreatePurchaseDraft(List<Product> products, ParseResult parseResult) async {
-    final sales = await salesRepository.getAllSales();
-    final saleItems = await salesRepository.watchAllSaleItems().first;
-    final now = DateTime.now();
-
-    final batch = reorderService.suggestOrders(products, saleItems, sales, now);
-    if (batch.items.isEmpty) {
+    final draftId = await purchaseDraftService.createFromSuggestions();
+    if (draftId == null) {
       return _buildReply(
         text: 'Ella products-um safety stock-ku mela irukku. Reorder theva illa.',
         kind: ReplyKind.info,
@@ -450,19 +534,119 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       );
     }
 
-    final itemsToInsert = batch.items.map((s) => (
-      productId: s.product.id,
-      quantity: s.suggestedQuantity.toDouble(),
-      cost: s.product.costPrice,
-    )).toList();
+    final detail = await purchaseDraftService.getDraftDetail(draftId);
+    if (detail == null || detail.items.isEmpty) {
+      return _buildReply(
+        text: 'Ella products-um safety stock-ku mela irukku. Reorder theva illa.',
+        kind: ReplyKind.info,
+        parseResult: parseResult,
+      );
+    }
 
-    await salesRepository.createPurchaseDraftAtomic(items: itemsToInsert);
+    final topNames = detail.items.take(3).map((it) => it.product.name).join(', ');
+    final totalCost = detail.totalEstimatedCost.toInt();
 
-    final summary = '${batch.items.length} products-ku purchase draft ready panniyachu. Total est: ₹${CurrencyFormatter.format(batch.totalEstimatedCost)}.';
+    pendingDraftAction = PendingDraftAction(draftId: draftId, isApprove: true);
+
     return _buildReply(
-      text: '$summary Inventory-la check pannunga.',
+      text: '$topNames-ku draft ready. Total $totalCost rupees. Approve pannava?',
+      kind: ReplyKind.confirmation,
+      actionButtons: [
+        const AssistantActionButton(
+          label: 'Approve [Aama]',
+          actionText: 'yes',
+          isPrimary: true,
+        ),
+        const AssistantActionButton(
+          label: 'Leave as Draft [Vendaam]',
+          actionText: 'no',
+        ),
+      ],
+      suggestedChips: const ['Yes', 'No'],
+      parseResult: parseResult,
+    );
+  }
+
+  Future<AssistantReply> _handleApproveDraft(ParseResult parseResult) async {
+    int? targetId = parseResult.entities.draftId;
+    if (targetId == null) {
+      final drafts = await purchaseDraftRepository.getAllDrafts();
+      final pending = drafts.where((d) => d.status.toLowerCase() == 'draft').toList();
+      if (pending.isEmpty) {
+        return _buildReply(
+          text: 'Approve panna pending draft edhuvum illa. "Create draft" nu solli pudhu draft create pannalam.',
+          kind: ReplyKind.info,
+          parseResult: parseResult,
+        );
+      }
+      targetId = pending.first.id;
+    }
+
+    pendingDraftAction = PendingDraftAction(draftId: targetId, isApprove: true);
+
+    return _buildReply(
+      text: 'Draft #$targetId approve pannava?',
+      kind: ReplyKind.confirmation,
+      actionButtons: [
+        const AssistantActionButton(
+          label: 'Approve [Aama]',
+          actionText: 'yes',
+          isPrimary: true,
+        ),
+        const AssistantActionButton(
+          label: 'Vendaam',
+          actionText: 'no',
+        ),
+      ],
+      suggestedChips: const ['Yes', 'No'],
+      parseResult: parseResult,
+    );
+  }
+
+  Future<AssistantReply> _handleDiscardDraft(ParseResult parseResult) async {
+    int? targetId = parseResult.entities.draftId;
+    if (targetId == null) {
+      final drafts = await purchaseDraftRepository.getAllDrafts();
+      final pending = drafts.where((d) => d.status.toLowerCase() == 'draft').toList();
+      if (pending.isEmpty) {
+        return _buildReply(
+          text: 'Discard panna draft edhuvum illa.',
+          kind: ReplyKind.info,
+          parseResult: parseResult,
+        );
+      }
+      targetId = pending.first.id;
+    }
+
+    pendingDraftAction = PendingDraftAction(draftId: targetId, isApprove: false);
+
+    return _buildReply(
+      text: 'Draft #$targetId discard pannava?',
+      kind: ReplyKind.confirmation,
+      actionButtons: [
+        const AssistantActionButton(
+          label: 'Discard [Aama]',
+          actionText: 'yes',
+          isDestructive: true,
+        ),
+        const AssistantActionButton(
+          label: 'Vendaam',
+          actionText: 'no',
+        ),
+      ],
+      suggestedChips: const ['Yes', 'No'],
+      parseResult: parseResult,
+    );
+  }
+
+  AssistantReply _handleCreateBill(ParseResult parseResult) {
+    return _buildReply(
+      text: 'Billing screen open panren.',
       kind: ReplyKind.success,
-      suggestedChips: const ['What to order', 'Low stock items', 'Today sales'],
+      navigationEvent: NavigationEvent(
+        target: 'billing',
+        args: parseResult.entities.billItems,
+      ),
       parseResult: parseResult,
     );
   }
@@ -728,6 +912,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     List<AssistantActionButton> actionButtons = const [],
     List<String> suggestedChips = const [],
     ParseResult? parseResult,
+    NavigationEvent? navigationEvent,
   }) {
     return AssistantReply(
       text: text,
@@ -736,6 +921,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       actionButtons: actionButtons,
       suggestedChips: suggestedChips,
       parseTrace: parseResult,
+      navigationEvent: navigationEvent,
     );
   }
 }

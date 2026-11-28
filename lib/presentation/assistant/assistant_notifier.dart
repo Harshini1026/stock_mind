@@ -374,6 +374,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
           messages: updatedMessages,
           suggestedChips: newChips,
           lastSpokenReply: reply.spokenText,
+          pendingNavigation: reply.navigationEvent,
         );
 
         await _speechOutput.speak(
@@ -386,6 +387,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
           messages: updatedMessages,
           suggestedChips: newChips,
           lastSpokenReply: reply.spokenText,
+          pendingNavigation: reply.navigationEvent,
         );
       }
     } catch (e) {
@@ -429,5 +431,10 @@ class AssistantNotifier extends Notifier<AssistantState> {
       clearError: true,
       currentPartialTranscript: '',
     );
+  }
+
+  /// Consumes and clears pending navigation event.
+  void consumePendingNavigation() {
+    state = state.copyWith(clearPendingNavigation: true);
   }
 }

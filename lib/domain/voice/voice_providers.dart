@@ -28,6 +28,8 @@ final ruleBasedAssistantEngineProvider = Provider<RuleBasedAssistantEngine>((
   final analyticsService = ref.watch(analyticsServiceProvider);
   final reorderService = ref.watch(reorderServiceProvider);
   final suggestionsService = ref.watch(suggestionsServiceProvider);
+  final draftRepo = ref.watch(purchaseDraftRepositoryProvider);
+  final draftService = ref.watch(purchaseDraftServiceProvider);
 
   return RuleBasedAssistantEngine(
     productRepository: productRepo,
@@ -36,6 +38,8 @@ final ruleBasedAssistantEngineProvider = Provider<RuleBasedAssistantEngine>((
     analyticsService: analyticsService,
     reorderService: reorderService,
     suggestionsService: suggestionsService,
+    purchaseDraftRepository: draftRepo,
+    purchaseDraftService: draftService,
   );
 });
 

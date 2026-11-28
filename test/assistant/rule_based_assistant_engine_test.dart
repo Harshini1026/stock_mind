@@ -127,18 +127,66 @@ void main() {
       expect(oilAfter!.stock, equals(initialStock));
     });
 
-    test('createPurchaseDraft creates draft and items atomically', () async {
+    test('createPurchaseDraft creates draft, prompts for approval, and approves on yes', () async {
       final draftsBefore = await db.select(db.purchaseDrafts).get();
       final draftCountBefore = draftsBefore.length;
 
       final reply = await engine.handle('purchase draft ready pannu', language: VoiceLanguage.englishTanglish);
-      expect(reply.kind, equals(ReplyKind.success));
-      expect(reply.text, contains('purchase draft ready panniyachu'));
+      expect(reply.kind, equals(ReplyKind.confirmation));
+      expect(reply.text, contains('draft ready'));
+      expect(reply.text, contains('Approve pannava?'));
 
       final draftsAfter = await db.select(db.purchaseDrafts).get();
       expect(draftsAfter.length, equals(draftCountBefore + 1));
+      final createdDraft = draftsAfter.last;
+      expect(createdDraft.status, equals('draft'));
 
-      final items = await db.select(db.purchaseDraftItems).get();
+      // Confirm approval
+      final confirmReply = await engine.handle('aama', language: VoiceLanguage.englishTanglish);
+      expect(confirmReply.kind, equals(ReplyKind.success));
+      expect(confirmReply.text, contains('approved! Orders tab-la paakkalam'));
+
+      final draftApproved = await (db.select(db.purchaseDrafts)..where((t) => t.id.equals(createdDraft.id))).getSingle();
+      expect(draftApproved.status, equals('approved'));
+    });
+
+    test('createPurchaseDraft leaves draft on no', () async {
+      final reply = await engine.handle('draft create pannu', language: VoiceLanguage.englishTanglish);
+      expect(reply.kind, equals(ReplyKind.confirmation));
+
+      final rejectReply = await engine.handle('vendaam', language: VoiceLanguage.englishTanglish);
+      expect(rejectReply.kind, equals(ReplyKind.info));
+      expect(rejectReply.text, contains('draft save pannitten'));
+    });
+
+    test('approveDraft and discardDraft flow', () async {
+      // First create a draft
+      await engine.handle('generate draft', language: VoiceLanguage.englishTanglish);
+      await engine.handle('no', language: VoiceLanguage.englishTanglish);
+
+      // Now approve via approveDraft intent
+      final approvePrompt = await engine.handle('draft approve pannu', language: VoiceLanguage.englishTanglish);
+      expect(approvePrompt.kind, equals(ReplyKind.confirmation));
+      expect(approvePrompt.text, contains('approve pannava?'));
+
+      final approveConfirm = await engine.handle('yes', language: VoiceLanguage.englishTanglish);
+      expect(approveConfirm.kind, equals(ReplyKind.success));
+      expect(approveConfirm.text, contains('approved!'));
+    });
+
+    test('createBill emits navigation event with optional prefilled items', () async {
+      final replyEmpty = await engine.handle('bill podu', language: VoiceLanguage.englishTanglish);
+      expect(replyEmpty.kind, equals(ReplyKind.success));
+      expect(replyEmpty.text, equals('Billing screen open panren.'));
+      expect(replyEmpty.navigationEvent, isNotNull);
+      expect(replyEmpty.navigationEvent!.target, equals('billing'));
+      expect(replyEmpty.navigationEvent!.args, isNull);
+
+      final replyWithItems = await engine.handle('2 sugar 1 oil bill podu', language: VoiceLanguage.englishTanglish);
+      expect(replyWithItems.kind, equals(ReplyKind.success));
+      expect(replyWithItems.navigationEvent, isNotNull);
+      expect(replyWithItems.navigationEvent!.target, equals('billing'));
+      final items = replyWithItems.navigationEvent!.args as List;
       expect(items, isNotEmpty);
     });
   });

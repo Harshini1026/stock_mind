@@ -1,4 +1,5 @@
 import '../../../data/database/app_database.dart';
+import '../nlp/multi_item_parser.dart';
 import '../nlp/product_matcher.dart';
 
 enum AssistantIntent {
@@ -14,6 +15,9 @@ enum AssistantIntent {
   whatToOrder,
   salesTips,
   createPurchaseDraft,
+  approveDraft,
+  discardDraft,
+  createBill,
   dailyReport,
   productStock,
   confirmYes,
@@ -36,6 +40,8 @@ class ParsedEntities {
   final String? period;
   final bool productAmbiguity;
   final List<ProductMatchCandidate> productCandidates;
+  final List<ParsedBillItem>? billItems;
+  final int? draftId;
 
   const ParsedEntities({
     this.product,
@@ -44,6 +50,8 @@ class ParsedEntities {
     this.period,
     this.productAmbiguity = false,
     this.productCandidates = const [],
+    this.billItems,
+    this.draftId,
   });
 
   @override
