@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/repositories/providers.dart';
 import '../models/models.dart';
 import 'analytics_service.dart';
 import 'discount_service.dart';
 import 'metrics_service.dart';
+import 'purchase_draft_service.dart';
 import 'reorder_service.dart';
 import 'suggestions_service.dart';
 
@@ -32,6 +34,16 @@ final suggestionsServiceProvider = Provider<SuggestionsService>((ref) {
     analyticsService: analytics,
     reorderService: reorder,
     discountService: discount,
+  );
+});
+
+/// Purchase draft service provider
+final purchaseDraftServiceProvider = Provider<PurchaseDraftService>((ref) {
+  return PurchaseDraftService(
+    draftRepository: ref.watch(purchaseDraftRepositoryProvider),
+    productRepository: ref.watch(productRepositoryProvider),
+    salesRepository: ref.watch(salesRepositoryProvider),
+    reorderService: ref.watch(reorderServiceProvider),
   );
 });
 

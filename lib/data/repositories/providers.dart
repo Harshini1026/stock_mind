@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import 'expense_repository.dart';
 import 'product_repository.dart';
+import 'purchase_draft_repository.dart';
 import 'sales_repository.dart';
 import 'stock_movement_repository.dart';
 
@@ -30,6 +31,11 @@ final stockMovementRepositoryProvider = Provider<StockMovementRepository>((ref) 
 /// Expense repository provider
 final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
   return ExpenseRepository(ref.watch(appDatabaseProvider));
+});
+
+/// Purchase draft repository provider
+final purchaseDraftRepositoryProvider = Provider<PurchaseDraftRepository>((ref) {
+  return PurchaseDraftRepository(ref.watch(appDatabaseProvider));
 });
 
 /// Reactive stream provider for total product count

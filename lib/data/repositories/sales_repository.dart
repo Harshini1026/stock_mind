@@ -21,6 +21,8 @@ class SalesRepository {
 
   Stream<List<SaleItem>> watchAllSaleItems() => _db.select(_db.saleItems).watch();
 
+  Future<List<SaleItem>> getAllSaleItems() => _db.select(_db.saleItems).get();
+
   Stream<List<SaleItem>> watchTodaySaleItems() {
     final now = DateTime.now();
     final startOfDay = DateTime(now.year, now.month, now.day);
