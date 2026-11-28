@@ -28,6 +28,10 @@ migrate_working_dir/
 *.p12
 *.pem
 *.credentials
+key.properties
+android/key.properties
+local.properties
+android/local.properties
 google-services.json
 GoogleService-Info.plist
 

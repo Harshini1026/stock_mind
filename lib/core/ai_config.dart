@@ -3,6 +3,7 @@ class AiConfig {
   const AiConfig._();
 
   /// Current stable Flash model kept in one place.
+  /// Defaults to 'gemini-1.5-flash' (or can be configured to 'gemini-2.0-flash').
   static const String geminiModel = 'gemini-1.5-flash';
 
   /// Timeout for Gemini REST requests (approx 4 seconds).
