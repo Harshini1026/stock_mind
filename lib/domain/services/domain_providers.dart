@@ -241,3 +241,103 @@ final businessSuggestionsProvider = Provider<AsyncValue<List<BusinessSuggestion>
   final list = suggestionsService.generateSuggestions(products, saleItems, sales, now);
   return AsyncValue.data(list);
 });
+
+/// Reactive 7-Day Sales Trend Line Chart Data
+final sevenDaySalesTrendProvider = Provider<AsyncValue<SevenDaySalesTrend>>((ref) {
+  final salesAsync = ref.watch(allSalesStreamProvider);
+
+  if (salesAsync.isLoading) return const AsyncValue.loading();
+  if (salesAsync.hasError) return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+
+  final sales = salesAsync.value ?? [];
+  final now = DateTime.now();
+
+  final analytics = ref.watch(analyticsServiceProvider);
+  final trend = analytics.sevenDaySalesTrend(sales, now);
+  return AsyncValue.data(trend);
+});
+
+/// Days filter state for Insights Best Sellers (7 days vs 30 days)
+class InsightsBestSellerDaysNotifier extends Notifier<int> {
+  @override
+  int build() => 7;
+
+  void setDays(int days) => state = days;
+}
+
+final insightsBestSellerDaysProvider =
+    NotifierProvider<InsightsBestSellerDaysNotifier, int>(
+  () => InsightsBestSellerDaysNotifier(),
+);
+
+/// Toggle filter state for Insights Best Sellers (Units vs Revenue)
+class InsightsBestSellerByRevenueNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void setByRevenue(bool val) => state = val;
+}
+
+final insightsBestSellerByRevenueProvider =
+    NotifierProvider<InsightsBestSellerByRevenueNotifier, bool>(
+  () => InsightsBestSellerByRevenueNotifier(),
+);
+
+/// Reactive Best Sellers for Insights Screen driven by period and metric filters
+final bestSellersInsightsProvider = Provider<AsyncValue<List<BestSellerItem>>>((ref) {
+  final productsAsync = ref.watch(allProductsStreamProvider);
+  final salesAsync = ref.watch(allSalesStreamProvider);
+  final saleItemsAsync = ref.watch(allSaleItemsStreamProvider);
+
+  if (productsAsync.isLoading || salesAsync.isLoading || saleItemsAsync.isLoading) {
+    return const AsyncValue.loading();
+  }
+  if (productsAsync.hasError) return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
+  if (salesAsync.hasError) return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  if (saleItemsAsync.hasError) return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
+
+  final products = productsAsync.value ?? [];
+  final sales = salesAsync.value ?? [];
+  final saleItems = saleItemsAsync.value ?? [];
+  final days = ref.watch(insightsBestSellerDaysProvider);
+  final byRevenue = ref.watch(insightsBestSellerByRevenueProvider);
+
+  final now = DateTime.now();
+  final cutoff = now.subtract(Duration(days: days));
+
+  final analytics = ref.watch(analyticsServiceProvider);
+  final items = analytics.bestSellers(
+    products,
+    saleItems,
+    sales,
+    startDate: cutoff,
+    endDate: now,
+    limit: 5,
+    byRevenue: byRevenue,
+  );
+  return AsyncValue.data(items);
+});
+
+/// Reactive Next-Week Demand Forecast for all products
+final demandForecastsProvider = Provider<AsyncValue<List<ProductDemandForecast>>>((ref) {
+  final productsAsync = ref.watch(allProductsStreamProvider);
+  final salesAsync = ref.watch(allSalesStreamProvider);
+  final saleItemsAsync = ref.watch(allSaleItemsStreamProvider);
+
+  if (productsAsync.isLoading || salesAsync.isLoading || saleItemsAsync.isLoading) {
+    return const AsyncValue.loading();
+  }
+  if (productsAsync.hasError) return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
+  if (salesAsync.hasError) return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  if (saleItemsAsync.hasError) return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
+
+  final products = productsAsync.value ?? [];
+  final sales = salesAsync.value ?? [];
+  final saleItems = saleItemsAsync.value ?? [];
+  final now = DateTime.now();
+
+  final analytics = ref.watch(analyticsServiceProvider);
+  final items = analytics.demandForecasts(products, saleItems, sales, now, limit: 6);
+  return AsyncValue.data(items);
+});

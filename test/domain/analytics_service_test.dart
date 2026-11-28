@@ -322,5 +322,49 @@ void main() {
       expect(growth.first.forecastNext7Days, equals(30));
       expect(growth.first.explanation, contains('future-la adhigama sell aagum'));
     });
+
+    test('sevenDaySalesTrend computes 7 points with weekday labels and highlight for today', () {
+      final sales = [
+        Sale(id: 1, createdAt: now.subtract(const Duration(days: 6)), totalAmount: 500.0, source: 'manual'),
+        Sale(id: 2, createdAt: now.subtract(const Duration(days: 1)), totalAmount: 1200.0, source: 'manual'),
+        Sale(id: 3, createdAt: now, totalAmount: 1500.0, source: 'manual'),
+      ];
+
+      final trend = service.sevenDaySalesTrend(sales, now);
+      expect(trend.points.length, equals(7));
+      expect(trend.totalSales, equals(3200.0));
+      expect(trend.points.last.isToday, isTrue);
+      expect(trend.points.last.totalSales, equals(1500.0));
+      expect(trend.highestDay?.totalSales, equals(1500.0));
+      expect(trend.explanation, contains('7-day sales trend'));
+    });
+
+    test('demandForecasts generates next-week forecast and marks rising products (>30%)', () {
+      final sales = [
+        // Oil surged: 10 units prev week, 30 units this week (+200% > 30%)
+        Sale(id: 1, createdAt: now.subtract(const Duration(days: 10)), totalAmount: 1500.0, source: 'manual'),
+        Sale(id: 2, createdAt: now.subtract(const Duration(days: 2)), totalAmount: 4500.0, source: 'manual'),
+        // Sugar stable: 10 units prev week, 10 units this week
+        Sale(id: 3, createdAt: now.subtract(const Duration(days: 10)), totalAmount: 460.0, source: 'manual'),
+        Sale(id: 4, createdAt: now.subtract(const Duration(days: 2)), totalAmount: 460.0, source: 'manual'),
+      ];
+      final items = [
+        SaleItem(id: 1, saleId: 1, productId: 4, quantity: 10.0, unitPrice: 150.0, unitCost: 120.0),
+        SaleItem(id: 2, saleId: 2, productId: 4, quantity: 30.0, unitPrice: 150.0, unitCost: 120.0),
+        SaleItem(id: 3, saleId: 3, productId: 1, quantity: 10.0, unitPrice: 46.0, unitCost: 40.0),
+        SaleItem(id: 4, saleId: 4, productId: 1, quantity: 10.0, unitPrice: 46.0, unitCost: 40.0),
+      ];
+
+      final forecasts = service.demandForecasts([productOil, productSugar], items, sales, now);
+      expect(forecasts.length, equals(2));
+      final oilForecast = forecasts.firstWhere((f) => f.product.id == 4);
+      expect(oilForecast.isRising, isTrue);
+      expect(oilForecast.trendPercent, equals(200.0));
+      expect(oilForecast.forecastUnits, equals(30));
+      expect(oilForecast.daysOfStockLeft, greaterThan(0));
+
+      final sugarForecast = forecasts.firstWhere((f) => f.product.id == 1);
+      expect(sugarForecast.isRising, isFalse);
+    });
   });
 }

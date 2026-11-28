@@ -1,6 +1,7 @@
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../models/analytics_models.dart';
+import '../models/discount_models.dart';
 
 /// Pure Dart business analytics and forecasting service.
 /// All numbers and trend logic are calculated deterministically without AI/LLM.
@@ -543,6 +544,106 @@ class AnalyticsService {
     });
 
     return growthList.take(limit).toList();
+  }
+
+  /// Calculates 7-day daily sales trend points ending with [now], with weekday labels.
+  SevenDaySalesTrend sevenDaySalesTrend(List<Sale> sales, DateTime now) {
+    final points = <DailySalesPoint>[];
+    final salesMap = <DateTime, double>{};
+
+    for (final s in sales) {
+      final day = DateTime(s.createdAt.year, s.createdAt.month, s.createdAt.day);
+      salesMap[day] = (salesMap[day] ?? 0.0) + s.totalAmount;
+    }
+
+    const weekdayNames = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final today = DateTime(now.year, now.month, now.day);
+    double total = 0.0;
+    DailySalesPoint? highest;
+
+    for (int i = 6; i >= 0; i--) {
+      final d = today.subtract(Duration(days: i));
+      final dayTotal = salesMap[d] ?? 0.0;
+      total += dayTotal;
+      final point = DailySalesPoint(
+        date: d,
+        dayLabel: weekdayNames[d.weekday],
+        totalSales: dayTotal,
+        isToday: i == 0,
+      );
+      points.add(point);
+      if (highest == null || dayTotal > highest.totalSales) {
+        highest = point;
+      }
+    }
+
+    final avgDaily = total / 7.0;
+    final highestStr = highest != null && highest.totalSales > 0
+        ? '${highest.dayLabel}-la highest ₹${CurrencyFormatter.format(highest.totalSales)}.'
+        : '';
+    final explanation = '7-day sales trend: Total ₹${CurrencyFormatter.format(total)}, '
+        'daily average ₹${CurrencyFormatter.format(avgDaily)}. $highestStr';
+
+    return SevenDaySalesTrend(
+      points: points,
+      totalSales: total,
+      averageDailySales: avgDaily,
+      highestDay: highest,
+      explanation: explanation,
+    );
+  }
+
+  /// Forecasts next-week demand for all products, sorted by forecast units descending.
+  List<ProductDemandForecast> demandForecasts(
+    List<Product> products,
+    List<SaleItem> saleItems,
+    List<Sale> sales,
+    DateTime now, {
+    int limit = 6,
+  }) {
+    if (products.isEmpty) return [];
+
+    final results = <ProductDemandForecast>[];
+    for (final p in products) {
+      final fc = forecastNext7Days(p, saleItems, sales, now);
+      final daysOfStock = fc.averageDailySales > 0
+          ? (p.stock / fc.averageDailySales)
+          : (p.stock > 0 ? 999.0 : 0.0);
+      final isRising = fc.trendPercent > 30.0;
+
+      results.add(ProductDemandForecast(
+        product: p,
+        forecastUnits: fc.forecastUnitsNext7Days,
+        averageDailySales: fc.averageDailySales,
+        trendPercent: fc.trendPercent,
+        daysOfStockLeft: daysOfStock,
+        isRising: isRising,
+        explanation: fc.explanation,
+      ));
+    }
+
+    results.sort((a, b) => b.forecastUnits.compareTo(a.forecastUnits));
+    return results.take(limit).toList();
+  }
+
+  /// Speech-friendly explanation for best sellers.
+  String bestSellersExplanation(List<BestSellerItem> items, {bool byRevenue = false, int days = 7}) {
+    if (items.isEmpty) return 'No sales recorded in the last $days days.';
+    final top = items.first;
+    final periodText = days == 30 ? '30 days-la' : 'indha vaaram';
+    if (byRevenue) {
+      return 'Best seller by collection $periodText: ${top.product.name}, total collection ₹${CurrencyFormatter.format(top.revenue)}.';
+    } else {
+      return 'Top selling product $periodText: ${top.product.name}, ${top.unitsSold.toInt()} ${top.product.unit} vithurukku.';
+    }
+  }
+
+  /// Speech-friendly explanation for slow movers.
+  String slowMoversSectionExplanation(DiscountAnalysisSummary summary) {
+    if (summary.items.isEmpty) return 'Ella products-um nalla move aagudhu. Slow movers edhuvum illa.';
+    final count = summary.items.length;
+    final locked = CurrencyFormatter.format(summary.totalValueLocked);
+    return '$count products slow-va move aagudhu. Total locked capital ₹$locked. Check discount suggestions.';
   }
 
   static String _monthName(int month) {

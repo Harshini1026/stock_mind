@@ -179,3 +179,56 @@ class GrowthProduct {
     required this.explanation,
   });
 }
+
+/// A single day's total sales for 7-day trend line chart
+class DailySalesPoint {
+  final DateTime date;
+  final String dayLabel; // e.g. 'Mon', 'Tue'
+  final double totalSales;
+  final bool isToday;
+
+  const DailySalesPoint({
+    required this.date,
+    required this.dayLabel,
+    required this.totalSales,
+    required this.isToday,
+  });
+}
+
+/// 7-day sales trend line chart data with speech explanation
+class SevenDaySalesTrend {
+  final List<DailySalesPoint> points;
+  final double totalSales;
+  final double averageDailySales;
+  final DailySalesPoint? highestDay;
+  final String explanation;
+
+  const SevenDaySalesTrend({
+    required this.points,
+    required this.totalSales,
+    required this.averageDailySales,
+    this.highestDay,
+    required this.explanation,
+  });
+}
+
+/// Demand forecast item for next week
+class ProductDemandForecast {
+  final Product product;
+  final int forecastUnits;
+  final double averageDailySales;
+  final double trendPercent;
+  final double daysOfStockLeft;
+  final bool isRising; // trendPercent > 30.0
+  final String explanation;
+
+  const ProductDemandForecast({
+    required this.product,
+    required this.forecastUnits,
+    required this.averageDailySales,
+    required this.trendPercent,
+    required this.daysOfStockLeft,
+    required this.isRising,
+    required this.explanation,
+  });
+}
