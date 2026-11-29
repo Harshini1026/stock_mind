@@ -1603,6 +1603,57 @@ class UiStrings {
     en: 'About StockMind',
     ta: 'StockMind பற்றி',
   );
+
+  // 14. Redesign D2 Home Screen
+  static const greetingSubtitle = LocalizedText(
+    en: 'Welcome back,',
+    ta: 'வணக்கம்,',
+  );
+
+  static LocalizedText trendVsYesterday(String change) => LocalizedText(
+    en: '$change vs yesterday',
+    ta: 'நேற்றை விட $change',
+  );
+
+  static const todaysOverview = LocalizedText(
+    en: "Today's overview",
+    ta: 'இன்றைய சுருக்கம்',
+  );
+
+  static const quickAccess = LocalizedText(
+    en: 'Quick Access',
+    ta: 'விரைவு அணுகல்',
+  );
+
+  static const addStockVoice = LocalizedText(
+    en: 'Add stock',
+    ta: 'சரக்கு சேர்',
+  );
+
+  static const restockOrders = LocalizedText(
+    en: 'Restock',
+    ta: 'மறுஆர்டர்',
+  );
+
+  static const talkToStockMind = LocalizedText(
+    en: 'Talk to StockMind',
+    ta: 'StockMind-இடம் பேசுங்கள்',
+  );
+
+  static const talkHint = LocalizedText(
+    en: 'Say: 10 sugar sold',
+    ta: 'கூறுங்கள்: 10 சர்க்கரை விற்றது',
+  );
+
+  static const startTalking = LocalizedText(
+    en: 'Start talking',
+    ta: 'பேசத் தொடங்கு',
+  );
+
+  static const allStockedUp = LocalizedText(
+    en: 'All shelves are well stocked!',
+    ta: 'அனைத்து பொருட்களும் போதிய அளவில் உள்ளன!',
+  );
 }
 
 /// Helper class wrapping [UiStrings] for a specific active [AppLanguage].
@@ -2046,6 +2097,20 @@ class UiStringsResolver {
   String get todayBills => UiStrings.todayBills.forLanguage(language);
   String get preferences => UiStrings.preferences.forLanguage(language);
   String get aboutStockMind => UiStrings.aboutStockMind.forLanguage(language);
+
+  // 14. Redesign D2 Home Screen
+  String get greetingSubtitle =>
+      UiStrings.greetingSubtitle.forLanguage(language);
+  String trendVsYesterday(String change) =>
+      UiStrings.trendVsYesterday(change).forLanguage(language);
+  String get todaysOverview => UiStrings.todaysOverview.forLanguage(language);
+  String get quickAccess => UiStrings.quickAccess.forLanguage(language);
+  String get addStockVoice => UiStrings.addStockVoice.forLanguage(language);
+  String get restockOrders => UiStrings.restockOrders.forLanguage(language);
+  String get talkToStockMind => UiStrings.talkToStockMind.forLanguage(language);
+  String get talkHint => UiStrings.talkHint.forLanguage(language);
+  String get startTalking => UiStrings.startTalking.forLanguage(language);
+  String get allStockedUp => UiStrings.allStockedUp.forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
