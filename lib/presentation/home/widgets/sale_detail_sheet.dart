@@ -133,14 +133,15 @@ class _SaleDetailSheet extends ConsumerWidget {
                   _InfoChip(
                     icon: Icons.payments_outlined,
                     label:
-                        '${l10n.paymentMode}: ${sale.paymentMode.isNotEmpty ? sale.paymentMode : l10n.cash}',
+                        '${l10n.paymentMode}: ${l10n.formatPaymentMode(sale.paymentMode)}',
                     backgroundColor: colors.surfaceContainerLow,
                   ),
                   _InfoChip(
                     icon: isVoice
                         ? Icons.record_voice_over_rounded
                         : Icons.edit_note_rounded,
-                    label: '${l10n.sourceLabel}: ${isVoice ? l10n.sourceVoice : l10n.sourceManual}',
+                    label:
+                        '${l10n.sourceLabel}: ${isVoice ? l10n.sourceVoice : l10n.sourceManual}',
                     backgroundColor: colors.surfaceContainerLow,
                   ),
                 ],

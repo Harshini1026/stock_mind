@@ -201,11 +201,15 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _isEditing
-                        ? context.l10n.editProduct
-                        : context.l10n.addProduct,
-                    style: AppTextStyles.headlineLarge,
+                  Expanded(
+                    child: Text(
+                      _isEditing
+                          ? context.l10n.editProduct
+                          : context.l10n.addProduct,
+                      style: AppTextStyles.headlineLarge,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
@@ -231,111 +235,116 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
               ),
               const SizedBox(height: 14),
 
-              // Aliases for Tamil voice matching
+              // Other names (optional)
               TextFormField(
                 controller: _aliasesController,
                 decoration: InputDecoration(
                   labelText: context.l10n.aliasesLabel,
-                  hintText: 'e.g. arisi,ponni arisi,chawal (comma separated)',
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.translate_rounded),
-                  helperText: 'Enables regional voice & search matching',
+                  helperText: context.l10n.aliasesHelper,
                 ),
               ),
               const SizedBox(height: 14),
 
-              // Category & Unit Row
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue:
-                          _commonCategories.contains(_categoryController.text)
-                          ? _categoryController.text
-                          : _commonCategories.first,
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.category} *',
-                        border: const OutlineInputBorder(),
+              // Category (full width single column)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue:
+                    _commonCategories.contains(_categoryController.text)
+                    ? _categoryController.text
+                    : _commonCategories.first,
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.category} *',
+                  border: const OutlineInputBorder(),
+                ),
+                items: _commonCategories
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(
+                          c,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      items: _commonCategories
-                          .map(
-                            (c) => DropdownMenuItem(value: c, child: Text(c)),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) _categoryController.text = val;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _commonUnits.contains(_unitController.text)
-                          ? _unitController.text
-                          : _commonUnits.first,
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.unit} *',
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: _commonUnits
-                          .map(
-                            (u) => DropdownMenuItem(value: u, child: Text(u)),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) _unitController.text = val;
-                      },
-                    ),
-                  ),
-                ],
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) _categoryController.text = val;
+                },
               ),
               const SizedBox(height: 14),
 
-              // Selling Price & Cost Price
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _sellingPriceController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+              // Unit (full width single column)
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _commonUnits.contains(_unitController.text)
+                    ? _unitController.text
+                    : _commonUnits.first,
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.unit} *',
+                  border: const OutlineInputBorder(),
+                ),
+                items: _commonUnits
+                    .map(
+                      (u) => DropdownMenuItem(
+                        value: u,
+                        child: Text(
+                          u,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.sellingPrice} (₹) *',
-                        border: const OutlineInputBorder(),
-                        prefixText: '₹ ',
-                      ),
-                      validator: (val) {
-                        final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed <= 0)
-                          return context.l10n.greaterThanZero;
-                        return null;
-                      },
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _costPriceController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.costPrice} (₹) *',
-                        border: const OutlineInputBorder(),
-                        prefixText: '₹ ',
-                      ),
-                      validator: (val) {
-                        final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0)
-                          return context.l10n.invalidNumber;
-                        return null;
-                      },
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ),
-                ],
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) _unitController.text = val;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Selling Price (full width single column)
+              TextFormField(
+                controller: _sellingPriceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.sellingPrice} *',
+                  border: const OutlineInputBorder(),
+                  prefixText: '₹ ',
+                ),
+                validator: (val) {
+                  final parsed = double.tryParse(val ?? '');
+                  if (parsed == null || parsed <= 0) {
+                    return context.l10n.greaterThanZero;
+                  }
+                  return null;
+                },
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 14),
+
+              // Cost Price (full width single column)
+              TextFormField(
+                controller: _costPriceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.costPrice} *',
+                  border: const OutlineInputBorder(),
+                  prefixText: '₹ ',
+                ),
+                validator: (val) {
+                  final parsed = double.tryParse(val ?? '');
+                  if (parsed == null || parsed < 0) {
+                    return context.l10n.invalidNumber;
+                  }
+                  return null;
+                },
+                onChanged: (_) => setState(() {}),
               ),
 
               // Selling price below cost warning (warning, not a block)
@@ -375,113 +384,104 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   ),
                 ),
               ],
-
               const SizedBox(height: 14),
 
-              // Stock & Safety Stock
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _stockController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: _isEditing
-                            ? '${context.l10n.currentStock} *'
-                            : 'Opening Stock *',
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (val) {
-                        final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0)
-                          return context.l10n.invalidNumber;
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _safetyStockController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.safetyStock} *',
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (val) {
-                        final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0)
-                          return context.l10n.invalidNumber;
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
+              // Current Stock / Opening Stock (full width single column)
+              TextFormField(
+                controller: _stockController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: _isEditing
+                      ? '${context.l10n.currentStock} *'
+                      : '${context.l10n.openingStock} *',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  final parsed = double.tryParse(val ?? '');
+                  if (parsed == null || parsed < 0) {
+                    return context.l10n.invalidNumber;
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 14),
 
-              // Supplier Delivery Days & Expiry Date Row
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _deliveryDaysController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: '${context.l10n.deliveryDaysLabel} *',
-                        border: const OutlineInputBorder(),
-                        suffixText: 'days',
-                      ),
-                      validator: (val) {
-                        final parsed = int.tryParse(val ?? '');
-                        if (parsed == null || parsed <= 0) return '1-3 days';
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InkWell(
-                      onTap: _pickExpiryDate,
-                      borderRadius: BorderRadius.circular(8),
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: context.l10n.selectExpiryDate,
-                          border: const OutlineInputBorder(),
-                          suffixIcon: _selectedExpiryDate != null
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 18),
-                                  onPressed: () => setState(
-                                    () => _selectedExpiryDate = null,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.calendar_today_rounded,
-                                  size: 18,
-                                ),
-                        ),
-                        child: Text(
-                          _selectedExpiryDate != null
-                              ? AppDateFormatter.formatDate(
-                                  _selectedExpiryDate!,
-                                  language: context.l10n.language,
-                                )
-                              : context.l10n.noExpiryDate,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: _selectedExpiryDate != null
-                                ? colors.onSurface
-                                : colors.onSurfaceVariant,
+              // Safety Stock (full width single column)
+              TextFormField(
+                controller: _safetyStockController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.safetyStock} *',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (val) {
+                  final parsed = double.tryParse(val ?? '');
+                  if (parsed == null || parsed < 0) {
+                    return context.l10n.invalidNumber;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Supplier Delivery Days (full width single column)
+              TextFormField(
+                controller: _deliveryDaysController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.deliveryDaysLabel} *',
+                  border: const OutlineInputBorder(),
+                  suffixText: context.l10n.daysSuffix,
+                ),
+                validator: (val) {
+                  final parsed = int.tryParse(val ?? '');
+                  if (parsed == null || parsed <= 0) {
+                    return context.l10n.greaterThanZero;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Expiry Date (full width single column)
+              InkWell(
+                onTap: _pickExpiryDate,
+                borderRadius: BorderRadius.circular(8),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: context.l10n.expiryDateOptional,
+                    border: const OutlineInputBorder(),
+                    suffixIcon: _selectedExpiryDate != null
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () => setState(
+                              () => _selectedExpiryDate = null,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 18,
                           ),
-                        ),
-                      ),
+                  ),
+                  child: Text(
+                    _selectedExpiryDate != null
+                        ? AppDateFormatter.formatDate(
+                            _selectedExpiryDate!,
+                            language: context.l10n.language,
+                          )
+                        : context.l10n.none,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: _selectedExpiryDate != null
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
                     ),
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 24),
 

@@ -117,8 +117,11 @@ class SlowMoversCard extends ConsumerWidget {
                         color: colors.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
                           Text(
                             '${summary.items.length} ${isTamil ? 'மெதுவாக நகரும் பொருட்கள்' : 'slow moving items'}',
@@ -158,17 +161,18 @@ class SlowMoversCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                p.name,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+            Text(
+              p.name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             isSafe
@@ -184,7 +188,9 @@ class SlowMoversCard extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         // Metrics row: Stock, Locked
-        Row(
+        Wrap(
+          spacing: 4,
+          runSpacing: 2,
           children: [
             Text(
               '${isTamil ? 'ஸ்டாக்' : 'Stock'}: ${p.stock.toInt()} ${context.formatUnit(p.unit)} • ',

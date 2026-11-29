@@ -95,8 +95,11 @@ class SalesTrendCard extends ConsumerWidget {
                 return Column(
                   children: [
                     // Summary pills
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Text(
                           '${context.l10n.total}: ${formatRupees(trend.totalSales)}',

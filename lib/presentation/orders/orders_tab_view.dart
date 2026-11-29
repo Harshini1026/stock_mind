@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/domain_providers.dart';
+import '../common/common.dart';
 import 'draft_detail_screen.dart';
 import 'orders_providers.dart';
 
@@ -88,7 +89,7 @@ class OrdersTabView extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Draft #$draftId created with reorder suggestions!',
+                context.l10n.draftCreatedNotification(draftId),
               ),
               backgroundColor: colors.primary,
             ),
@@ -256,10 +257,14 @@ class _DraftCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Top Row: ID, Date, Status Chip
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
                         padding: const EdgeInsets.all(6),
@@ -275,7 +280,7 @@ class _DraftCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Draft #${draft.id}',
+                        '${context.l10n.draftPrefix}${draft.id}',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -319,33 +324,28 @@ class _DraftCard extends ConsumerWidget {
 
               // Bottom Row: Line Count & Total Cost
               detailAsync.when(
-                loading: () => const Text(
-                  'Loading details...',
+                loading: () => Text(
+                  context.l10n.loading,
                   style: AppTextStyles.bodySmall,
                 ),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (detail) {
                   if (detail == null) return const SizedBox.shrink();
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${detail.itemCount} items',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        'Est. Total: ${formatRupees(detail.totalEstimatedCost)}',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ],
+                  return LabelValueRow(
+                    padding: EdgeInsets.zero,
+                    label: context.l10n.itemsCount(detail.itemCount),
+                    value:
+                        '${context.l10n.estTotal}: ${formatRupees(detail.totalEstimatedCost)}',
+                    labelStyle: TextStyle(
+                      fontSize: 14,
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    valueStyle: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: colors.primary,
+                    ),
                   );
                 },
               ),

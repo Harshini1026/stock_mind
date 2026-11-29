@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_display_formatters.dart';
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -61,7 +63,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.approveDraftTitle),
         content: Text(
-          'Approve purchase order #${detail.draft.id} for ${detail.itemCount} items (${formatRupees(detail.totalEstimatedCost)})?\n\nNothing is ordered from external vendors; this approves the restock draft in StockMind.',
+          context.appLanguage == AppLanguage.tamil
+              ? 'கொள்முதல் வரைவு #${detail.draft.id} (${detail.itemCount} பொருட்கள், ${formatRupees(detail.totalEstimatedCost)}) உறுதிசெய்யலாமா?'
+              : 'Approve purchase draft #${detail.draft.id} for ${detail.itemCount} items (${formatRupees(detail.totalEstimatedCost)})?',
         ),
         actions: [
           TextButton(
@@ -103,7 +107,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.discardDraftTitle),
         content: Text(
-          'Are you sure you want to discard draft #${detail.draft.id}? This draft will be closed as discarded.',
+          context.appLanguage == AppLanguage.tamil
+              ? 'வரைவு #${detail.draft.id}-ஐ நீக்க விரும்புகிறீர்களா?'
+              : 'Are you sure you want to discard draft #${detail.draft.id}?',
         ),
         actions: [
           TextButton(
@@ -142,8 +148,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.markOrderReceivedTitle),
-        content: const Text(
-          'Stock Arriving Simulation:\nAll item quantities in this order will be added to your live inventory stock immediately.',
+        content: Text(
+          context.appLanguage == AppLanguage.tamil
+              ? 'சரக்கு வரவு வைத்தல்:\nஇந்த ஆர்டரில் உள்ள அனைத்து பொருட்களும் உங்கள் ஸ்டாக்கில் உடனடியாக சேர்க்கப்படும்.'
+              : 'Stock Arriving Simulation:\nAll item quantities in this order will be added to your live inventory stock immediately.',
         ),
         actions: [
           TextButton(
@@ -190,7 +198,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Purchase Draft #${widget.draftId}',
+          context.l10n.purchaseDraftTitle(widget.draftId),
           style: AppTextStyles.titleMedium,
         ),
         elevation: 0,
@@ -290,7 +298,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Order is approved. When items physically arrive, tap "Mark Received" below.',
+                          context.l10n.orderApprovedHint,
                           style: TextStyle(
                             fontSize: 12,
                             color: semantics.onInfoContainer,
@@ -318,7 +326,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Stock arriving simulation complete: all items added to inventory stock.',
+                          context.l10n.stockArrivedSimulation,
                           style: TextStyle(
                             fontSize: 12,
                             color: semantics.onSuccessContainer,
@@ -380,19 +388,19 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                           const SizedBox(height: 4),
 
                           // Current stock & delivery days
-                          Row(
-                            children: [
-                              Text(
-                                'Current: ${product.stock.toInt()} ${product.unit} • Daily Avg: ${itemDetail.dailyAverageSales.toStringAsFixed(1)} • Delivery: ${itemDetail.deliveryDays}d',
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            context.appLanguage == AppLanguage.tamil
+                                ? 'இருப்பு: ${product.stock.toInt()} ${context.formatUnit(product.unit)} • சராசரி: ${itemDetail.dailyAverageSales.toStringAsFixed(1)} • டெலிவரி: ${itemDetail.deliveryDays} நாள்'
+                                : 'Stock: ${product.stock.toInt()} ${context.formatUnit(product.unit)} • Daily: ${itemDetail.dailyAverageSales.toStringAsFixed(1)} • Delivery: ${itemDetail.deliveryDays}d',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 6),
 
-                          // Reorder Reason (Tanglish explanation from domain service)
+                          // Reorder Reason (Explanation from domain service)
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(

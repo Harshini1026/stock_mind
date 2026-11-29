@@ -286,7 +286,7 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Sale #${sale.id}',
+                            '${l10n.salePrefix}${sale.id}',
                             style: AppTextStyles.titleMedium.copyWith(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
@@ -296,7 +296,7 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '$timeStr • $count ${count == 1 ? 'item' : 'items'} • $paymentMode',
+                            '$timeStr • ${l10n.itemsCount(count)} • ${l10n.formatPaymentMode(paymentMode)}',
                             style: AppTextStyles.bodySmall.copyWith(
                               color: colors.onSurfaceVariant,
                             ),

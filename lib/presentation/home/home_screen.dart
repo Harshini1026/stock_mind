@@ -612,8 +612,12 @@ class _WeeklySalesChartCard extends StatelessWidget {
                       getTooltipColor: (group) => isDark ? colors.surfaceContainerHighest : colors.inverseSurface,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final point = salesPoints[groupIndex];
+                        final localizedDay = AppDateFormatter.weekdayNameShort(
+                          point.date.weekday,
+                          context.appLanguage,
+                        );
                         return BarTooltipItem(
-                          '${point.dayLabel}\n${point.amount.toInrCompact()}',
+                          '$localizedDay\n${point.amount.toInrCompact()}',
                           TextStyle(
                             color: colors.onInverseSurface,
                             fontWeight: FontWeight.bold,
@@ -651,10 +655,14 @@ class _WeeklySalesChartCard extends StatelessWidget {
                             return const SizedBox.shrink();
                           }
                           final point = salesPoints[index];
+                          final localizedDay = AppDateFormatter.weekdayNameShort(
+                            point.date.weekday,
+                            context.appLanguage,
+                          );
                           return Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              point.dayLabel,
+                              localizedDay,
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: point.isToday ? FontWeight.w800 : FontWeight.w500,
@@ -743,43 +751,41 @@ class _RecentTransactionsSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  l10n.recentTransactions,
-                  style: AppTextStyles.titleMedium,
+            SectionTitleRow(
+              title: l10n.recentTransactions,
+              trailing: TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AllTransactionsScreen(),
-                      ),
-                    );
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.viewAll,
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 12,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AllTransactionsScreen(),
+                    ),
+                  );
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.viewAllShort,
+                      style: TextStyle(
                         color: colors.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 12,
+                      color: colors.primary,
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 8),
             const Divider(),
@@ -798,9 +804,7 @@ class _RecentTransactionsSection extends ConsumerWidget {
                         language: lang);
 
                 final isVoice = item.sale.source == 'voice';
-                final paymentMode = item.sale.paymentMode.isNotEmpty
-                    ? item.sale.paymentMode
-                    : l10n.cash;
+                final paymentMode = l10n.formatPaymentMode(item.sale.paymentMode);
 
                 return ListTile(
                   onTap: () => showSaleDetailSheet(context, ref, item.sale),
@@ -822,12 +826,16 @@ class _RecentTransactionsSection extends ConsumerWidget {
                     ),
                   ),
                   title: Text(
-                    'Sale #${item.sale.id}',
+                    '${l10n.salePrefix}${item.sale.id}',
                     style: AppTextStyles.titleMedium.copyWith(fontSize: 15),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '$timeDisplay • ${item.itemCount} ${item.itemCount == 1 ? 'item' : 'items'} • $paymentMode',
+                    '$timeDisplay • ${l10n.itemsCount(item.itemCount)} • $paymentMode',
                     style: AppTextStyles.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   trailing: Text(
                     item.sale.totalAmount.toInr(),

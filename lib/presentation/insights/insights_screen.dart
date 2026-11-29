@@ -43,7 +43,7 @@ class InsightsScreen extends ConsumerWidget {
             InsightsHeader(),
             SizedBox(height: 16),
 
-            // 2. Top Suggestions Card (ranked top 3 with priority & Tanglish explanation)
+            // 2. Top Suggestions Card (ranked top 3 with priority & explanation)
             TopSuggestionsCard(),
             SizedBox(height: 16),
 

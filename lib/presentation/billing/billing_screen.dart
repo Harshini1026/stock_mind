@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -66,7 +67,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     } else if (added > 0 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$added items prefilled into bill!'),
+          content: Text(
+            context.appLanguage == AppLanguage.tamil
+                ? '$added பொருட்கள் பில்லில் சேர்க்கப்பட்டன!'
+                : '$added items prefilled into bill!',
+          ),
           backgroundColor: colors.primary,
         ),
       );
@@ -111,14 +116,16 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Confirm Bill Checkout',
+                context.appLanguage == AppLanguage.tamil
+                    ? 'பில் சரிபார்த்தல்'
+                    : 'Confirm Bill Checkout',
                 style: AppTextStyles.titleMedium.copyWith(
                   color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Total ${cartState.itemCount} items (${cartState.totalUnits.toStringAsFixed(0)} units)',
+                '${context.l10n.total} ${context.l10n.itemsCount(cartState.itemCount)} (${cartState.totalUnits.toStringAsFixed(0)} ${context.appLanguage == AppLanguage.tamil ? 'அளவுகள்' : 'units'})',
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -490,7 +497,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${cartState.itemCount} items • ${cartState.totalUnits.toStringAsFixed(0)} units',
+                                '${context.l10n.itemsCount(cartState.itemCount)} • ${cartState.totalUnits.toStringAsFixed(0)} ${context.appLanguage == AppLanguage.tamil ? 'அளவுகள்' : 'units'}',
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),

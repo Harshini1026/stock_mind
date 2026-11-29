@@ -210,13 +210,18 @@ class UiStrings {
   static const unit = LocalizedText(en: 'Unit', ta: 'அளவீடு');
 
   static const costPrice = LocalizedText(
-    en: 'Cost Price (₹)',
-    ta: 'கொள்முதல் விலை (₹)',
+    en: 'Cost price',
+    ta: 'அடக்கவிலை',
   );
 
   static const sellingPrice = LocalizedText(
-    en: 'Selling Price (₹)',
-    ta: 'விற்பனை விலை (₹)',
+    en: 'Selling price',
+    ta: 'விற்பனை விலை',
+  );
+
+  static const openingStock = LocalizedText(
+    en: 'Opening stock',
+    ta: 'தொடக்க இருப்பு',
   );
 
   static const currentStock = LocalizedText(
@@ -285,8 +290,13 @@ class UiStrings {
   );
 
   static const aliasesLabel = LocalizedText(
-    en: 'Tamil / Tanglish Aliases',
-    ta: 'தமிழ் / மாற்று பெயர்கள்',
+    en: 'Other names (optional)',
+    ta: 'மற்ற பெயர்கள் (விருப்பம்)',
+  );
+
+  static const aliasesHelper = LocalizedText(
+    en: 'Helps voice and search',
+    ta: 'குரல் மற்றும் தேடலுக்கு உதவும்',
   );
 
   static const fieldRequired = LocalizedText(
@@ -305,8 +315,8 @@ class UiStrings {
   );
 
   static const deliveryDaysLabel = LocalizedText(
-    en: 'Supplier Delivery (Days)',
-    ta: 'டெலிவரி ஆகும் நாட்கள்',
+    en: 'Delivery days',
+    ta: 'டெலிவரி நாட்கள்',
   );
 
   static const expiryDate = LocalizedText(
@@ -322,6 +332,16 @@ class UiStrings {
   static const noExpiryDate = LocalizedText(
     en: 'No Expiry Date (Optional)',
     ta: 'காலாவதி தேதி இல்லை (விருப்பம்)',
+  );
+
+  static const expiryDateOptional = LocalizedText(
+    en: 'Expiry date (optional)',
+    ta: 'காலாவதி தேதி (விருப்பம்)',
+  );
+
+  static const none = LocalizedText(
+    en: 'None',
+    ta: 'இல்லை',
   );
 
   static const productNotFound = LocalizedText(
@@ -1404,13 +1424,13 @@ class UiStrings {
   );
 
   static const sourceVoice = LocalizedText(
-    en: 'Voice Assistant',
-    ta: 'குரல் உதவியாளர்',
+    en: 'Voice',
+    ta: 'குரல்',
   );
 
   static const sourceManual = LocalizedText(
-    en: 'Manual Bill',
-    ta: 'நேரடி பில்',
+    en: 'Manual',
+    ta: 'கைமுறை',
   );
 
   static const itemsLabel = LocalizedText(
@@ -1421,6 +1441,81 @@ class UiStrings {
   static const noMoreTransactions = LocalizedText(
     en: 'All transactions loaded',
     ta: 'அனைத்து பரிவர்த்தனைகளும் ஏற்றப்பட்டன',
+  );
+
+  static const viewAllShort = LocalizedText(
+    en: 'View all',
+    ta: 'அனைத்தும்',
+  );
+
+  static const salePrefix = LocalizedText(
+    en: 'Sale #',
+    ta: 'விற்பனை #',
+  );
+
+  static const draftPrefix = LocalizedText(
+    en: 'Draft #',
+    ta: 'வரைவு #',
+  );
+
+  static const estTotal = LocalizedText(
+    en: 'Est. Total',
+    ta: 'உத்தேச மொத்தம்',
+  );
+
+  static const grossMarginUnit = LocalizedText(
+    en: 'Gross Margin / Unit',
+    ta: 'லாப வரம்பு / அளவு',
+  );
+
+  static const daysSuffix = LocalizedText(
+    en: 'days',
+    ta: 'நாட்கள்',
+  );
+
+  static const daySuffix = LocalizedText(
+    en: 'day',
+    ta: 'நாள்',
+  );
+
+  static const healthyStock = LocalizedText(
+    en: 'Healthy Stock',
+    ta: 'சீரான இருப்பு',
+  );
+
+  static LocalizedText expiringInDays(int days) => LocalizedText(
+    en: 'Expiring in $days days',
+    ta: '$days நாட்களில் காலாவதியாகிறது',
+  );
+
+  static const latest = LocalizedText(
+    en: 'Latest',
+    ta: 'சமீபத்திய',
+  );
+
+  static LocalizedText purchaseDraftTitle(int id) => LocalizedText(
+    en: 'Purchase Draft #$id',
+    ta: 'கொள்முதல் வரைவு #$id',
+  );
+
+  static LocalizedText draftCreatedNotification(int id) => LocalizedText(
+    en: 'Draft #$id created with reorder suggestions!',
+    ta: 'மறுஆர்டர் பரிந்துரைகளுடன் வரைவு #$id உருவாக்கப்பட்டது!',
+  );
+
+  static const orderApprovedHint = LocalizedText(
+    en: 'Order is approved. When items physically arrive, tap "Mark Received" below.',
+    ta: 'ஆர்டர் உறுதிசெய்யப்பட்டது. பொருட்கள் வந்தவுடன் கீழே "வரவு வைக்கப்பட்டது" என்பதை தட்டவும்.',
+  );
+
+  static const stockArrivedSimulation = LocalizedText(
+    en: 'Stock arriving simulation complete: all items added to inventory stock.',
+    ta: 'சரக்கு வரவு வைக்கப்பட்டது: அனைத்து பொருட்களும் ஸ்டாக்கில் சேர்க்கப்பட்டன.',
+  );
+
+  static const noStockMovements = LocalizedText(
+    en: 'No stock movements recorded yet for this product.',
+    ta: 'இந்த பொருளுக்கு ஸ்டாக் இயக்க வரலாறு எதுவும் இல்லை.',
   );
 }
 
@@ -1504,6 +1599,8 @@ class UiStringsResolver {
   String get sellingBelowCostWarning =>
       UiStrings.sellingBelowCostWarning.forLanguage(language);
   String get aliasesLabel => UiStrings.aliasesLabel.forLanguage(language);
+  String get aliasesHelper => UiStrings.aliasesHelper.forLanguage(language);
+  String get openingStock => UiStrings.openingStock.forLanguage(language);
   String get fieldRequired => UiStrings.fieldRequired.forLanguage(language);
   String get invalidNumber => UiStrings.invalidNumber.forLanguage(language);
   String get greaterThanZero => UiStrings.greaterThanZero.forLanguage(language);
@@ -1513,6 +1610,17 @@ class UiStringsResolver {
   String get selectExpiryDate =>
       UiStrings.selectExpiryDate.forLanguage(language);
   String get noExpiryDate => UiStrings.noExpiryDate.forLanguage(language);
+  String get expiryDateOptional =>
+      UiStrings.expiryDateOptional.forLanguage(language);
+  String get none => UiStrings.none.forLanguage(language);
+  String get grossMarginUnit => UiStrings.grossMarginUnit.forLanguage(language);
+  String get daysSuffix => UiStrings.daysSuffix.forLanguage(language);
+  String get daySuffix => UiStrings.daySuffix.forLanguage(language);
+  String get healthyStock => UiStrings.healthyStock.forLanguage(language);
+  String expiringInDays(int days) =>
+      UiStrings.expiringInDays(days).forLanguage(language);
+  String get noStockMovements =>
+      UiStrings.noStockMovements.forLanguage(language);
   String get productNotFound => UiStrings.productNotFound.forLanguage(language);
   String get resetFilters => UiStrings.resetFilters.forLanguage(language);
   String get setCount => UiStrings.setCount.forLanguage(language);
@@ -1818,6 +1926,33 @@ class UiStringsResolver {
   String get itemsLabel => UiStrings.itemsLabel.forLanguage(language);
   String get noMoreTransactions =>
       UiStrings.noMoreTransactions.forLanguage(language);
+  String get viewAllShort => UiStrings.viewAllShort.forLanguage(language);
+  String get salePrefix => UiStrings.salePrefix.forLanguage(language);
+  String get draftPrefix => UiStrings.draftPrefix.forLanguage(language);
+  String get estTotal => UiStrings.estTotal.forLanguage(language);
+  String get latest => UiStrings.latest.forLanguage(language);
+  String purchaseDraftTitle(int id) =>
+      UiStrings.purchaseDraftTitle(id).forLanguage(language);
+  String draftCreatedNotification(int id) =>
+      UiStrings.draftCreatedNotification(id).forLanguage(language);
+  String get orderApprovedHint =>
+      UiStrings.orderApprovedHint.forLanguage(language);
+  String get stockArrivedSimulation =>
+      UiStrings.stockArrivedSimulation.forLanguage(language);
+
+  String formatPaymentMode(String mode) {
+    if (mode.trim().toLowerCase() == 'cash') {
+      return UiStrings.cash.forLanguage(language);
+    }
+    return 'UPI';
+  }
+
+  String formatSource(String source) {
+    if (source.trim().toLowerCase() == 'voice') {
+      return UiStrings.sourceVoice.forLanguage(language);
+    }
+    return UiStrings.sourceManual.forLanguage(language);
+  }
 }
 
 /// InheritedWidget providing reactive [UiStringsResolver] across the widget tree.

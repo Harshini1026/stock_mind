@@ -141,4 +141,57 @@ void main() {
 
     expect(violations, isEmpty, reason: 'lib/presentation must not contain raw Tanglish text.');
   });
+
+  test('lib/presentation contains no unlocalized transaction, order, or tanglish tokens in UI text', () {
+    final presentationDir = Directory('lib/presentation');
+    final dartFiles = presentationDir
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .toList();
+
+    // Forbidden patterns in Text widgets or visible UI code:
+    // 'Sale #', 'Draft #', ' items', 'Cash', 'Mon', 'Latest', 'Tanglish'
+    final forbiddenUiPatterns = [
+      RegExp(r'''Text\(\s*['"].*Sale\s*#'''),
+      RegExp(r'''Text\(\s*['"].*Draft\s*#'''),
+      RegExp(r'''Text\(\s*['"][^'"]*\bitems\b[^'"]*['"]'''),
+      RegExp(r'''Text\(\s*['"]Cash['"]'''),
+      RegExp(r'''Text\(\s*['"]Mon['"]'''),
+      RegExp(r'''Text\(\s*['"]Latest['"]'''),
+      RegExp(r'\bTanglish\b', caseSensitive: false),
+    ];
+
+    final violations = <String>[];
+    for (final file in dartFiles) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        final trimmed = line.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+          continue;
+        }
+        for (final pattern in forbiddenUiPatterns) {
+          if (pattern.hasMatch(line)) {
+            violations.add('${file.path}:${i + 1} -> "${line.trim()}"');
+          }
+        }
+      }
+    }
+
+    if (violations.isNotEmpty) {
+      // ignore: avoid_print
+      print('=== FOUND ${violations.length} FORBIDDEN TOKEN VIOLATIONS ===');
+      for (final v in violations) {
+        // ignore: avoid_print
+        print(v);
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason: 'lib/presentation must not contain unlocalized Sale #, Draft #, items, Cash, Mon, Latest, or Tanglish.',
+    );
+  });
 }

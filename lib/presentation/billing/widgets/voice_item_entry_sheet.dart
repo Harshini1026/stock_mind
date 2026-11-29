@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/assistant/nlp/multi_item_parser.dart';
@@ -191,7 +192,11 @@ class _VoiceItemEntrySheetState extends ConsumerState<VoiceItemEntrySheet> {
     } else if (addedCount > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$addedCount items added to bill!'),
+          content: Text(
+            context.appLanguage == AppLanguage.tamil
+                ? '$addedCount பொருட்கள் பில்லில் சேர்க்கப்பட்டன!'
+                : '$addedCount items added to bill!',
+          ),
           backgroundColor: semantics.success,
         ),
       );

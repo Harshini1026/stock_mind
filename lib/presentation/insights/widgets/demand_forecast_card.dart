@@ -142,21 +142,22 @@ class DemandForecastCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 2,
                 children: [
-                  Flexible(
-                    child: Text(
-                      p.name,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: colors.onSurface,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  Text(
+                    p.name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  if (item.isRising) ...[
-                    const SizedBox(width: 8),
+                  if (item.isRising)
                     StatusChip.custom(
                       label: isTamil ? 'அதிகரிப்பு' : 'Rising',
                       icon: Icons.local_fire_department_rounded,
@@ -164,12 +165,13 @@ class DemandForecastCard extends ConsumerWidget {
                       customBackgroundColor: context.semanticColors.warningContainer,
                       customForegroundColor: context.semanticColors.onWarningContainer,
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 3),
               Text(
                 '${context.l10n.currentStock}: ${p.stock.toInt()} ${context.formatUnit(p.unit)} • $stockLeftStr',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: item.daysOfStockLeft <= p.supplierDeliveryDays
                       ? semantics.error

@@ -81,7 +81,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             onPressed: notifier.toggleMute,
           ),
 
-          // Language Selector Chip (Tamil vs English/Tanglish)
+          // Language Selector Chip (Tamil vs English)
           _buildLanguageSelector(state, notifier),
 
           // Menu popup (Cleaned up: Language, Mute, Voice Test, Settings, Clear Chat)

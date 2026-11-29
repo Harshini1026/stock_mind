@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_date_formatter.dart';
-import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
@@ -98,7 +97,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
               ),
               Center(
                 child: Text(
-                  'Sale #${result.saleId} • $formattedTime',
+                  '${context.l10n.salePrefix}${result.saleId} • $formattedTime',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
