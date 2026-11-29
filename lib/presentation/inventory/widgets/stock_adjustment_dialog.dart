@@ -227,7 +227,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                     ? 'Exact Count (${widget.product.unit})'
                     : (_mode == StockAdjustmentMode.addStock ? 'Quantity to Add' : 'Quantity to Remove'),
                 hintText: 'e.g. 10',
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 suffixText: widget.product.unit,
                 errorText: _errorMessage,
               ),
@@ -308,10 +308,10 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
             // Note Field
             TextField(
               controller: _noteController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Note (Reason for adjustment)',
                 hintText: 'e.g. Received from supplier / Physical stock count',
-                border: OutlineInputBorder(),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 isDense: true,
               ),
             ),

@@ -7,6 +7,7 @@ import '../../../../core/l10n/ui_strings.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
+import '../../common/common.dart';
 
 /// Modal bottom sheet to Add or Edit a grocery product
 class AddEditProductSheet extends ConsumerStatefulWidget {
@@ -179,6 +180,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
     }
   }
 
+  OutlineInputBorder _roundedBorder() =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(14));
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -225,7 +229,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 decoration: InputDecoration(
                   labelText: '${context.l10n.productName} *',
                   hintText: 'e.g. Sona Masoori Rice',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                   prefixIcon: const Icon(Icons.shopping_bag_outlined),
                 ),
                 textCapitalization: TextCapitalization.words,
@@ -240,7 +244,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 controller: _aliasesController,
                 decoration: InputDecoration(
                   labelText: context.l10n.aliasesLabel,
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                   prefixIcon: const Icon(Icons.translate_rounded),
                   helperText: context.l10n.aliasesHelper,
                 ),
@@ -256,7 +260,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     : _commonCategories.first,
                 decoration: InputDecoration(
                   labelText: '${context.l10n.category} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                 ),
                 items: _commonCategories
                     .map(
@@ -284,7 +288,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     : _commonUnits.first,
                 decoration: InputDecoration(
                   labelText: '${context.l10n.unit} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                 ),
                 items: _commonUnits
                     .map(
@@ -312,7 +316,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 ),
                 decoration: InputDecoration(
                   labelText: '${context.l10n.sellingPrice} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                   prefixText: '₹ ',
                 ),
                 validator: (val) {
@@ -334,7 +338,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 ),
                 decoration: InputDecoration(
                   labelText: '${context.l10n.costPrice} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                   prefixText: '₹ ',
                 ),
                 validator: (val) {
@@ -396,7 +400,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   labelText: _isEditing
                       ? '${context.l10n.currentStock} *'
                       : '${context.l10n.openingStock} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                 ),
                 validator: (val) {
                   final parsed = double.tryParse(val ?? '');
@@ -416,7 +420,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 ),
                 decoration: InputDecoration(
                   labelText: '${context.l10n.safetyStock} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                 ),
                 validator: (val) {
                   final parsed = double.tryParse(val ?? '');
@@ -434,7 +438,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: '${context.l10n.deliveryDaysLabel} *',
-                  border: const OutlineInputBorder(),
+                  border: _roundedBorder(),
                   suffixText: context.l10n.daysSuffix,
                 ),
                 validator: (val) {
@@ -454,7 +458,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 child: InputDecorator(
                   decoration: InputDecoration(
                     labelText: context.l10n.expiryDateOptional,
-                    border: const OutlineInputBorder(),
+                    border: _roundedBorder(),
                     suffixIcon: _selectedExpiryDate != null
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 18),
@@ -490,6 +494,11 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                    ),
+                  ),
                   onPressed: _isSaving ? null : _save,
                   child: _isSaving
                       ? SizedBox(

@@ -15,8 +15,12 @@ import '../common/common.dart';
 import 'widgets/add_edit_product_sheet.dart';
 import 'widgets/stock_adjustment_dialog.dart';
 
-/// Product Detail Screen showing all properties, badges, stock adjustment,
-/// and live stock movement ledger history (newest first).
+/// Redesigned Product Detail Screen:
+/// - Gradient hero header with large category icon badge, product name, status chip,
+///   big stock number with unit, and safety stock progress bar
+/// - Dark navy full-width pill button "Adjust stock" with an arrow circle on the right
+/// - Details card using LabelValueRow (selling price, cost price, margin, delivery days, expiry)
+/// - Stock movement history timeline list with icon badges and localized notes
 class ProductDetailScreen extends ConsumerWidget {
   final int productId;
 
@@ -25,7 +29,6 @@ class ProductDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final semantics = context.semanticColors;
     final allProductsAsync = ref.watch(allProductsStreamProvider);
     final movementsAsync = ref.watch(
       _productMovementsStreamProvider(productId),
@@ -58,413 +61,712 @@ class ProductDetailScreen extends ConsumerWidget {
         final isExpired = MetricsService.isExpired(product, now);
         final daysUntilExp = MetricsService.daysUntilExpiry(product, now);
 
+        final categoryIcon = _getCategoryIcon(product.category);
+        final categoryColor = _getCategoryColor(product.category, colors);
+
+        // Progress bar for stock vs safetyStock
+        final progress = product.safetyStock > 0
+            ? (product.stock / (product.safetyStock * 1.5)).clamp(0.0, 1.0)
+            : (product.stock > 0 ? 1.0 : 0.0);
+
         return Scaffold(
-          appBar: AppBar(
-            title: Text(product.name),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: context.l10n.editProduct,
-                onPressed: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                    ),
-                    builder: (_) => AddEditProductSheet(productToEdit: product),
-                  );
-                },
-              ),
-            ],
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(16.0),
-            children: [
-              // Product Hero & Stock Overview Card
-              Card(
-                color: isLowStock
-                    ? semantics.errorContainer.withValues(alpha: 0.4)
-                    : colors.surfaceContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              product.category,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: colors.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                          _buildStatusBadge(
-                            isLowStock,
-                            isExpiring,
-                            isExpired,
-                            daysUntilExp,
-                            context,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        product.name,
-                        style: AppTextStyles.headlineLarge.copyWith(
-                          fontSize: 24,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Divider(color: colors.outline.withValues(alpha: 0.2)),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.l10n.currentStock,
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${product.stock} ${context.formatUnit(product.unit)}',
-                                style: AppTextStyles.headlineMedium.copyWith(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w800,
-                                  color: isLowStock
-                                      ? semantics.error
-                                      : colors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                context.l10n.safetyStock,
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${product.safetyStock} ${context.formatUnit(product.unit)}',
-                                style: AppTextStyles.titleMedium.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Prominent Adjust Stock Button
-              FilledButton.icon(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => StockAdjustmentDialog(product: product),
-                  );
-                },
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(Icons.tune_rounded),
-                label: Text(
-                  context.l10n.adjustStock,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Pricing & Supplier Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.appLanguage == AppLanguage.tamil
-                            ? 'விலை & சப்ளை விபரம்'
-                            : 'Pricing & Supply Chain',
-                        style: AppTextStyles.titleMedium.copyWith(
-                          color: colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Divider(color: colors.outline.withValues(alpha: 0.2)),
-                      const SizedBox(height: 8),
-                      LabelValueRow(
-                        label: context.l10n.sellingPrice,
-                        value: product.sellingPrice.toInr(),
-                      ),
-                      LabelValueRow(
-                        label: context.l10n.costPrice,
-                        value: product.costPrice.toInr(),
-                      ),
-                      LabelValueRow(
-                        label: context.l10n.grossMarginUnit,
-                        value:
-                            '${(product.sellingPrice - product.costPrice).toInr()} (${((product.sellingPrice - product.costPrice) / (product.sellingPrice > 0 ? product.sellingPrice : 1) * 100).toStringAsFixed(1)}%)',
-                      ),
-                      LabelValueRow(
-                        label: context.l10n.deliveryDaysLabel,
-                        value:
-                            '${product.supplierDeliveryDays} ${context.l10n.daysSuffix}',
-                      ),
-                      LabelValueRow(
-                        label: context.l10n.expiryDate,
-                        value: product.expiryDate != null
-                            ? AppDateFormatter.formatDate(
-                                product.expiryDate!,
-                                language: context.appLanguage,
-                              )
-                            : context.l10n.none,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Stock Movement Ledger History Section
-              SectionTitleRow(
-                title: context.appLanguage == AppLanguage.tamil
-                    ? 'ஸ்டாக் இயக்க வரலாறு'
-                    : 'Stock Movement Ledger',
-                trailing: movementsAsync.maybeWhen(
-                  data: (list) => Text(
-                    '${list.length} ${context.appLanguage == AppLanguage.tamil ? 'பதிவுகள்' : 'movements'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  orElse: () => null,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              movementsAsync.when(
-                loading: () => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: CircularProgressIndicator(color: colors.primary),
-                  ),
-                ),
-                error: (err, _) => Center(child: Text('Error: $err')),
-                data: (movements) {
-                  if (movements.isEmpty) {
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Center(
-                          child: Text(
-                            context.l10n.noStockMovements,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
+          body: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. GRADIENT HERO HEADER
+                _ProductDetailHeroHeader(
+                  product: product,
+                  categoryIcon: categoryIcon,
+                  categoryColor: categoryColor,
+                  progress: progress,
+                  isLowStock: isLowStock,
+                  isExpiring: isExpiring,
+                  isExpired: isExpired,
+                  daysUntilExp: daysUntilExp,
+                  onEditPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) =>
+                          AddEditProductSheet(productToEdit: product),
                     );
-                  }
+                  },
+                ),
 
-                  return Card(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: movements.length,
-                      separatorBuilder: (_, _) => Divider(
-                        height: 1,
-                        color: colors.outline.withValues(alpha: 0.2),
+                const SizedBox(height: 16),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 2. DARK NAVY PILL BUTTON "ADJUST STOCK"
+                      _AdjustStockButton(product: product),
+
+                      const SizedBox(height: 20),
+
+                      // 3. PRICING & SUPPLY CHAIN CARD
+                      _PricingDetailsCard(product: product),
+
+                      const SizedBox(height: 24),
+
+                      // 4. STOCK MOVEMENT LEDGER TIMELINE
+                      _StockMovementLedgerSection(
+                        product: product,
+                        movementsAsync: movementsAsync,
                       ),
-                      itemBuilder: (context, index) {
-                        final m = movements[index];
-                        final isAddition = m.quantityChange > 0;
-                        final isDeduction = m.quantityChange < 0;
 
-                        IconData icon;
-                        Color iconColor;
-                        Color iconBg;
-
-                        if (m.type == 'purchase') {
-                          icon = Icons.add_circle_outline_rounded;
-                          iconColor = semantics.success;
-                          iconBg = semantics.successContainer;
-                        } else if (m.type == 'sale') {
-                          icon = Icons.shopping_cart_outlined;
-                          iconColor = colors.primary;
-                          iconBg = colors.primaryContainer;
-                        } else {
-                          // manual
-                          icon = Icons.edit_note_rounded;
-                          iconColor = semantics.warning;
-                          iconBg = semantics.warningContainer;
-                        }
-
-                        final formattedChange =
-                            '${isAddition ? '+' : ''}${m.quantityChange} ${context.formatUnit(product.unit)}';
-                        final formattedTime = AppDateFormatter.formatDateTime(
-                          m.createdAt,
-                          language: context.appLanguage,
-                        );
-                        final localizedNote = StockMovementDisplayMapper.formatNote(
-                          m.note,
-                          context.appLanguage,
-                        );
-                        final localizedType =
-                            StockMovementDisplayMapper.formatMovementType(
-                              m.type,
-                              context.appLanguage,
-                            );
-
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
-                          ),
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: iconBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(icon, color: iconColor, size: 22),
-                          ),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: Text(
-                                  formattedChange,
-                                  style: AppTextStyles.titleMedium.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: isAddition
-                                        ? semantics.success
-                                        : (isDeduction
-                                              ? semantics.error
-                                              : colors.onSurface),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                flex: 2,
-                                child: Text(
-                                  '${context.appLanguage == AppLanguage.tamil ? 'மீதமுள்ள ஸ்டாக்' : 'Stock after'}: ${m.stockAfter}',
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 2),
-                              Text(
-                                localizedNote,
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: colors.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                '$formattedTime • ${context.appLanguage == AppLanguage.tamil ? 'வகை' : 'Type'}: $localizedType',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 32),
-            ],
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildStatusBadge(
-    bool isLowStock,
-    bool isExpiring,
-    bool isExpired,
-    int? daysUntilExp,
-    BuildContext context,
-  ) {
+  static IconData _getCategoryIcon(String category) {
+    final cat = category.toLowerCase().trim();
+    if (cat.contains('staple') ||
+        cat.contains('grain') ||
+        cat.contains('rice') ||
+        cat.contains('flour') ||
+        cat.contains('pulse') ||
+        cat.contains('dal')) {
+      return Icons.grain_rounded;
+    } else if (cat.contains('oil')) {
+      return Icons.water_drop_rounded;
+    } else if (cat.contains('tea') ||
+        cat.contains('coffee') ||
+        cat.contains('beverage')) {
+      return Icons.emoji_food_beverage_rounded;
+    } else if (cat.contains('snack') ||
+        cat.contains('biscuit') ||
+        cat.contains('chip')) {
+      return Icons.cookie_rounded;
+    } else if (cat.contains('dairy') || cat.contains('milk')) {
+      return Icons.local_drink_rounded;
+    } else if (cat.contains('soap') ||
+        cat.contains('personal') ||
+        cat.contains('clean') ||
+        cat.contains('detergent') ||
+        cat.contains('household')) {
+      return Icons.clean_hands_rounded;
+    } else if (cat.contains('spice') || cat.contains('masala')) {
+      return Icons.soup_kitchen_rounded;
+    } else if (cat.contains('instant') || cat.contains('noodle')) {
+      return Icons.ramen_dining_rounded;
+    }
+    return Icons.storefront_rounded;
+  }
+
+  static Color _getCategoryColor(String category, ColorScheme colors) {
+    final cat = category.toLowerCase().trim();
+    if (cat.contains('staple') ||
+        cat.contains('grain') ||
+        cat.contains('pulse')) {
+      return const Color(0xFFE5A93C);
+    } else if (cat.contains('oil')) {
+      return const Color(0xFFE87A38);
+    } else if (cat.contains('beverage') ||
+        cat.contains('tea') ||
+        cat.contains('coffee')) {
+      return const Color(0xFF8D6E63);
+    } else if (cat.contains('snack')) {
+      return const Color(0xFFEC407A);
+    } else if (cat.contains('dairy')) {
+      return const Color(0xFF42A5F5);
+    } else if (cat.contains('personal') ||
+        cat.contains('soap') ||
+        cat.contains('household')) {
+      return const Color(0xFF26A69A);
+    } else if (cat.contains('spice')) {
+      return const Color(0xFFD32F2F);
+    }
+    return colors.primary;
+  }
+}
+
+// =============================================================================
+// 1. GRADIENT HERO HEADER
+// =============================================================================
+class _ProductDetailHeroHeader extends StatelessWidget {
+  final Product product;
+  final IconData categoryIcon;
+  final Color categoryColor;
+  final double progress;
+  final bool isLowStock;
+  final bool isExpiring;
+  final bool isExpired;
+  final int? daysUntilExp;
+  final VoidCallback onEditPressed;
+
+  const _ProductDetailHeroHeader({
+    required this.product,
+    required this.categoryIcon,
+    required this.categoryColor,
+    required this.progress,
+    required this.isLowStock,
+    required this.isExpiring,
+    required this.isExpired,
+    required this.daysUntilExp,
+    required this.onEditPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+    final semantics = context.semanticColors;
+    final l10n = context.l10n;
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.25),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: HeroGradient.of(context),
+          ),
+          padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top navigation row (Back + Edit)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  CircleIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    iconColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
+                    size: 40,
+                    iconSize: 20,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  CircleIconButton(
+                    icon: Icons.edit_rounded,
+                    iconColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
+                    size: 40,
+                    iconSize: 20,
+                    onTap: onEditPressed,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // Large Category Icon Badge + Product Name
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconBadge(
+                    icon: categoryIcon,
+                    color: categoryColor,
+                    size: 54,
+                    iconSize: 28,
+                    radius: 16,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                context.formatCategory(product.category),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            _buildStatusBadge(context),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 22),
+
+              // Big Stock Number & Safety Stock Label
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.currentStock,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${product.stock.toStringAsFixed(product.stock == product.stock.roundToDouble() ? 0 : 1)} ${context.formatUnit(product.unit)}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                    ),
+                    child: Text(
+                      '${l10n.safetyStock}: ${product.safetyStock.toStringAsFixed(product.safetyStock == product.safetyStock.roundToDouble() ? 0 : 1)} ${context.formatUnit(product.unit)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Safety Stock Progress Bar
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    product.stock <= product.safetyStock
+                        ? semantics.error
+                        : (product.stock <= product.safetyStock * 1.25
+                            ? semantics.warning
+                            : semantics.success),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(BuildContext context) {
     if (isExpired) {
       return StatusChip.expired();
     }
     if (isExpiring) {
       return StatusChip.expiring(
-        label: context.l10n.expiringInDays(daysUntilExp ?? 0),
+        label: context.l10n.statusExpiringInDays(daysUntilExp ?? 0),
       );
     }
     if (isLowStock) {
       return StatusChip.lowStock();
     }
     return StatusChip.ok(label: context.l10n.healthyStock);
+  }
+}
+
+// =============================================================================
+// 2. DARK NAVY PILL BUTTON "ADJUST STOCK"
+// =============================================================================
+class _AdjustStockButton extends StatelessWidget {
+  final Product product;
+
+  const _AdjustStockButton({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return PressableScale(
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (_) => StockAdjustmentDialog(product: product),
+        );
+      },
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.navy.withValues(alpha: 0.28),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.tune_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  l10n.adjustStock,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 3. PRICING & SUPPLY CHAIN CARD
+// =============================================================================
+class _PricingDetailsCard extends StatelessWidget {
+  final Product product;
+
+  const _PricingDetailsCard({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+
+    final diff = product.sellingPrice - product.costPrice;
+    final marginPct = product.sellingPrice > 0
+        ? ((diff / product.sellingPrice) * 100).toStringAsFixed(1)
+        : '0.0';
+
+    return AppCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconBadge(
+                icon: Icons.payments_rounded,
+                color: colors.primary,
+                size: 28,
+                iconSize: 16,
+                radius: 8,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                context.appLanguage == AppLanguage.tamil
+                    ? 'விலை & சப்ளை விபரம்'
+                    : 'Pricing & Supply Chain',
+                style: AppTextStyles.titleMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Divider(color: colors.outline.withValues(alpha: 0.15)),
+          const SizedBox(height: 8),
+          LabelValueRow(
+            label: l10n.sellingPrice,
+            value: product.sellingPrice.toInr(),
+          ),
+          LabelValueRow(
+            label: l10n.costPrice,
+            value: product.costPrice.toInr(),
+          ),
+          LabelValueRow(
+            label: l10n.grossMarginUnit,
+            value: '${diff.toInr()} ($marginPct%)',
+          ),
+          LabelValueRow(
+            label: l10n.deliveryDaysLabel,
+            value: '${product.supplierDeliveryDays} ${l10n.daysSuffix}',
+          ),
+          LabelValueRow(
+            label: l10n.expiryDate,
+            value: product.expiryDate != null
+                ? AppDateFormatter.formatDate(
+                    product.expiryDate!,
+                    language: context.appLanguage,
+                  )
+                : l10n.none,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 4. STOCK MOVEMENT LEDGER TIMELINE
+// =============================================================================
+class _StockMovementLedgerSection extends StatelessWidget {
+  final Product product;
+  final AsyncValue<List<StockMovement>> movementsAsync;
+
+  const _StockMovementLedgerSection({
+    required this.product,
+    required this.movementsAsync,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
+    final l10n = context.l10n;
+    final isTamil = context.appLanguage == AppLanguage.tamil;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitleRow(
+          title: isTamil ? 'ஸ்டாக் இயக்க வரலாறு' : 'Stock Movement History',
+          trailing: movementsAsync.maybeWhen(
+            data: (list) => Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.primaryContainer.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+              child: Text(
+                '${list.length} ${isTamil ? 'பதிவுகள்' : 'entries'}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: colors.onPrimaryContainer,
+                ),
+              ),
+            ),
+            orElse: () => null,
+          ),
+        ),
+        const SizedBox(height: 10),
+        movementsAsync.when(
+          loading: () => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: CircularProgressIndicator(color: colors.primary),
+            ),
+          ),
+          error: (err, _) => Center(
+            child: Text('Error loading history: $err'),
+          ),
+          data: (movements) {
+            if (movements.isEmpty) {
+              return AppCard(
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.all(24.0),
+                child: Center(
+                  child: Text(
+                    l10n.noStockMovements,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ),
+              );
+            }
+
+            return AppCard(
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: movements.length,
+                separatorBuilder: (_, _) => Divider(
+                  height: 1,
+                  color: colors.outline.withValues(alpha: 0.12),
+                ),
+                itemBuilder: (context, index) {
+                  final m = movements[index];
+                  final isAddition = m.quantityChange > 0;
+                  final isDeduction = m.quantityChange < 0;
+
+                  IconData icon;
+                  Color iconColor;
+
+                  if (m.type == 'purchase') {
+                    icon = Icons.add_shopping_cart_rounded;
+                    iconColor = semantics.success;
+                  } else if (m.type == 'sale') {
+                    icon = Icons.point_of_sale_rounded;
+                    iconColor = colors.primary;
+                  } else {
+                    icon = Icons.tune_rounded;
+                    iconColor = semantics.warning;
+                  }
+
+                  final formattedChange =
+                      '${isAddition ? '+' : ''}${m.quantityChange} ${context.formatUnit(product.unit)}';
+                  final formattedTime = AppDateFormatter.formatDateTime(
+                    m.createdAt,
+                    language: context.appLanguage,
+                  );
+                  final localizedNote = StockMovementDisplayMapper.formatNote(
+                    m.note,
+                    context.appLanguage,
+                  );
+                  final localizedType =
+                      StockMovementDisplayMapper.formatMovementType(
+                        m.type,
+                        context.appLanguage,
+                      );
+
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    leading: IconBadge(
+                      icon: icon,
+                      color: iconColor,
+                      size: 40,
+                      iconSize: 20,
+                      radius: 12,
+                    ),
+                    title: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          formattedChange,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: isAddition
+                                ? semantics.success
+                                : (isDeduction
+                                    ? semantics.error
+                                    : colors.onSurface),
+                          ),
+                        ),
+                        Text(
+                          '${isTamil ? 'மீதமுள்ள ஸ்டாக்' : 'Stock after'}: ${m.stockAfter}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            localizedNote,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: colors.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$formattedTime • ${isTamil ? 'வகை' : 'Type'}: $localizedType',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 
