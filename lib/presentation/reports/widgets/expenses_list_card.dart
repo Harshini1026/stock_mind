@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/l10n/app_date_formatter.dart';
 import '../../../../core/l10n/app_display_formatters.dart';
 import '../../../../core/l10n/app_language.dart';
@@ -8,9 +9,15 @@ import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
+import '../../common/common.dart';
 import '../reports_providers.dart';
 import 'add_expense_bottom_sheet.dart';
 
+/// Redesigned Expenses List Card (Section 5):
+/// - AppCard with header: title, record count & total, and an "Add expense" pill button
+/// - Each row: category IconBadge, category name, note (with ellipsis), date, amount, delete icon
+/// - Delete confirmation dialog with localized text
+/// - Friendly empty state with icon and short hint
 class ExpensesListCard extends ConsumerWidget {
   const ExpensesListCard({super.key});
 
@@ -18,30 +25,27 @@ class ExpensesListCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
+    final l10n = context.l10n;
     final expensesAsync = ref.watch(filteredExpensesProvider);
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header Row: Title, total & Add Expense button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Row: Title, total & "Add expense" pill button
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      context.l10n.expenses,
+                      l10n.expenses,
                       style: AppTextStyles.titleMedium.copyWith(
-                        color: colors.onSurface,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -53,117 +57,147 @@ class ExpensesListCard extends ConsumerWidget {
                         );
                         final recordsLabel =
                             context.appLanguage == AppLanguage.tamil
-                            ? '${expenses.length} பதிவுகள் • ${context.l10n.total}: ${CurrencyFormatter.format(total)}'
-                            : '${expenses.length} records • ${context.l10n.total}: ${CurrencyFormatter.format(total)}';
+                            ? '${expenses.length} பதிவுகள் • ${l10n.total}: ${CurrencyFormatter.format(total)}'
+                            : '${expenses.length} records • ${l10n.total}: ${CurrencyFormatter.format(total)}';
                         return Text(
                           recordsLabel,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: TextStyle(
+                            fontSize: 12,
                             color: colors.onSurfaceVariant,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         );
                       },
                       orElse: () => const SizedBox.shrink(),
                     ),
                   ],
                 ),
-                FilledButton.icon(
-                  onPressed: () => AddExpenseBottomSheet.show(context),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(context.l10n.addExpense),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              ),
+              const SizedBox(width: 8),
+              PressableScale(
+                onTap: () => AddExpenseBottomSheet.show(context),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.25),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add_rounded,
+                          size: 16, color: Colors.white),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.addExpense,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
+              ),
+            ],
+          ),
 
-            // Content
-            expensesAsync.when(
-              loading: () => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: CircularProgressIndicator(color: colors.primary),
-                ),
+          const SizedBox(height: 14),
+
+          // Content List or Empty State
+          expensesAsync.when(
+            loading: () => const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: CircularProgressIndicator(strokeWidth: 2.5),
               ),
-              error: (err, stack) => Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  'Failed to load expenses: $err',
-                  style: TextStyle(color: semantics.error),
-                ),
+            ),
+            error: (err, _) => Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Text(
+                'Failed to load expenses: $err',
+                style: TextStyle(color: semantics.error),
               ),
-              data: (expenses) {
-                if (expenses.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    alignment: Alignment.center,
+            ),
+            data: (expenses) {
+              if (expenses.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.receipt_long_outlined,
-                          size: 40,
-                          color: colors.onSurfaceVariant.withValues(alpha: 0.5),
+                        IconBadge(
+                          icon: Icons.receipt_long_outlined,
+                          size: 48,
+                          iconSize: 24,
+                          radius: 16,
+                          color: colors.primary,
+                          backgroundColor:
+                              colors.primary.withValues(alpha: 0.12),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Text(
                           context.appLanguage == AppLanguage.tamil
                               ? 'இந்த காலத்தில் செலவுகள் எதுவும் இல்லை'
                               : 'No expenses recorded for this period',
-                          style: AppTextStyles.bodyMedium.copyWith(
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
                             color: colors.onSurface,
                           ),
+                          textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           context.appLanguage == AppLanguage.tamil
-                              ? 'செலவை சேர்க்க "+ ${context.l10n.addExpense}" என்பதை அழுத்தவும்.'
-                              : 'Tap "+ Add Expense" to record a cost.',
-                          style: AppTextStyles.bodySmall.copyWith(
+                              ? 'செலவை சேர்க்க மேலே "+ ${l10n.addExpense}" என்பதைத் தொடவும்.'
+                              : 'Tap "+ Add Expense" above to record a shop cost.',
+                          style: TextStyle(
+                            fontSize: 12,
                             color: colors.onSurfaceVariant,
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
-                  );
-                }
-
-                return ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: expenses.length,
-                  separatorBuilder: (ctx, idx) => Divider(
-                    height: 1,
-                    color: colors.outline.withValues(alpha: 0.2),
                   ),
-                  itemBuilder: (ctx, idx) {
-                    final expense = expenses[idx];
-                    return _ExpenseItemRow(
-                      expense: expense,
-                      dateStr: AppDateFormatter.formatMediumDate(
-                        expense.date,
-                        language: context.appLanguage,
-                      ),
-                      onDelete: () => _confirmDelete(context, ref, expense),
-                    );
-                  },
                 );
-              },
-            ),
-          ],
-        ),
+              }
+
+              return ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: expenses.length,
+                separatorBuilder: (ctx, idx) => Divider(
+                  height: 1,
+                  color: colors.outline.withValues(alpha: 0.12),
+                ),
+                itemBuilder: (ctx, idx) {
+                  final expense = expenses[idx];
+                  return _ExpenseItemRow(
+                    expense: expense,
+                    dateStr: AppDateFormatter.formatMediumDate(
+                      expense.date,
+                      language: context.appLanguage,
+                    ),
+                    onDelete: () => _confirmDelete(context, ref, expense),
+                  );
+                },
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -229,25 +263,22 @@ class _ExpenseItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final catColor = _categoryColor(expense.category);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           // Category Icon badge
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              _categoryIcon(expense.category),
-              size: 20,
-              color: colors.onPrimaryContainer,
-            ),
+          IconBadge(
+            icon: _categoryIcon(expense.category),
+            color: catColor,
+            backgroundColor: catColor.withValues(alpha: 0.14),
+            size: 36,
+            iconSize: 18,
+            radius: 10,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
 
           // Category name & Note
           Expanded(
@@ -256,65 +287,83 @@ class _ExpenseItemRow extends StatelessWidget {
               children: [
                 Text(
                   context.formatCategory(expense.category),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurface,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   expense.note != null && expense.note!.isNotEmpty
                       ? '$dateStr • ${expense.note}'
                       : dateStr,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: TextStyle(
+                    fontSize: 11.5,
                     color: colors.onSurfaceVariant,
                   ),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
 
+          const SizedBox(width: 8),
+
           // Amount
           Text(
             CurrencyFormatter.format(expense.amount),
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: colors.onSurface,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
 
           // Delete button
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              size: 20,
-              color: colors.onSurfaceVariant,
-            ),
+          CircleIconButton(
+            icon: Icons.delete_outline_rounded,
+            size: 32,
+            iconSize: 18,
+            backgroundColor: Colors.transparent,
+            iconColor: colors.onSurfaceVariant,
             tooltip: 'Delete expense',
-            onPressed: onDelete,
-            visualDensity: VisualDensity.compact,
+            onTap: onDelete,
           ),
         ],
       ),
     );
   }
 
+  Color _categoryColor(String category) {
+    switch (category.toLowerCase()) {
+      case 'rent':
+        return const Color(0xFF38BDF8); // Sky
+      case 'electricity':
+        return const Color(0xFFF59E0B); // Amber
+      case 'transport':
+        return const Color(0xFF818CF8); // Indigo
+      case 'wages':
+        return const Color(0xFF10B981); // Emerald
+      default:
+        return const Color(0xFF8B5CF6); // Purple
+    }
+  }
+
   IconData _categoryIcon(String category) {
     switch (category.toLowerCase()) {
       case 'rent':
-        return Icons.store_mall_directory_outlined;
+        return Icons.storefront_rounded;
       case 'electricity':
         return Icons.bolt_rounded;
       case 'transport':
-        return Icons.local_shipping_outlined;
+        return Icons.local_shipping_rounded;
       case 'wages':
-        return Icons.people_outline_rounded;
+        return Icons.badge_rounded;
       default:
-        return Icons.receipt_outlined;
+        return Icons.receipt_rounded;
     }
   }
 }
