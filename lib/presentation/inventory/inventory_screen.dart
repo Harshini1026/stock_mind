@@ -106,7 +106,7 @@ class InventoryScreen extends ConsumerWidget {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final product = filtered[index];
@@ -350,10 +350,6 @@ class _ProductCard extends StatelessWidget {
 
     final isAliasMatch = searchQuery.trim().isNotEmpty &&
         product.aliases.toLowerCase().contains(searchQuery.trim().toLowerCase());
-    final categoryText = context.formatCategory(product.category);
-    final subtitleText = isAliasMatch
-        ? '$categoryText • ${product.aliases}'
-        : categoryText;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -365,34 +361,20 @@ class _ProductCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Line 1: Name & Price
+              // Line 1: product name (Expanded, maxLines 1, ellipsis) + selling price (bold, right-aligned)
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.name,
-                          style: AppTextStyles.titleMedium.copyWith(
-                            fontSize: 16,
-                            color: colors.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitleText,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                    child: Text(
+                      product.name,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -406,9 +388,23 @@ class _ProductCard extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 10),
+              if (isAliasMatch) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '🔍 ${product.aliases}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
 
-              // Line 2: Stock with Unit and Status Chip
+              const SizedBox(height: 8),
+
+              // Line 2: current stock with localized unit + StatusChip
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -416,19 +412,13 @@ class _ProductCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.inventory_2_outlined,
-                          size: 16, color: colors.onSurfaceVariant),
+                          size: 15, color: colors.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Text(
-                        '${context.l10n.currentStock}: ',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        '${product.stock} ${context.formatUnit(product.unit)}',
+                        '${product.stock.toStringAsFixed(product.stock == product.stock.roundToDouble() ? 0 : 1)} ${context.formatUnit(product.unit)}',
                         style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: isLowStock ? semantics.error : colors.onSurface,
                         ),
                       ),
@@ -436,7 +426,7 @@ class _ProductCard extends StatelessWidget {
                   ),
 
                   // Status Badge
-                  _buildBadge(isLowStock, isExpiring, isExpired, daysUntilExp),
+                  _buildBadge(context, isLowStock, isExpiring, isExpired, daysUntilExp),
                 ],
               ),
             ],
@@ -446,13 +436,13 @@ class _ProductCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
+  Widget _buildBadge(BuildContext context, bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
     if (isExpired) {
       return StatusChip.expired(isCompact: true);
     }
     if (isExpiring) {
       return StatusChip.expiring(
-        label: 'Expiring in $daysUntilExp d',
+        label: context.l10n.statusExpiringInDays(daysUntilExp ?? 0),
         isCompact: true,
       );
     }

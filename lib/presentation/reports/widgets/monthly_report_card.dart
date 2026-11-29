@@ -185,7 +185,7 @@ class MonthlyReportCard extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
 
-            // Financial Metrics Grid: Revenue, COGS, Operating Expenses
+            // Financial Metrics: 2-row layout so Tamil labels fit comfortably without clipping
             Row(
               children: [
                 Expanded(
@@ -197,7 +197,7 @@ class MonthlyReportCard extends ConsumerWidget {
                     iconColor: colors.primary,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _metricBox(
                     context: context,
@@ -207,17 +207,15 @@ class MonthlyReportCard extends ConsumerWidget {
                     iconColor: colors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _metricBox(
-                    context: context,
-                    label: context.l10n.expenses,
-                    value: CurrencyFormatter.format(report.expensesTotal),
-                    icon: Icons.receipt_outlined,
-                    iconColor: semantics.warning,
-                  ),
-                ),
               ],
+            ),
+            const SizedBox(height: 10),
+            _metricBox(
+              context: context,
+              label: context.l10n.expenses,
+              value: CurrencyFormatter.format(report.expensesTotal),
+              icon: Icons.receipt_outlined,
+              iconColor: semantics.warning,
             ),
             const SizedBox(height: 24),
 

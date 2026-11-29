@@ -43,38 +43,49 @@ class AppShell extends ConsumerWidget {
         index: currentIndex,
         children: _screens,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        onDestinationSelected: (index) {
-          ref.read(selectedTabProvider.notifier).setTab(index);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: l10n.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.inventory_2_outlined),
-            selectedIcon: const Icon(Icons.inventory_2_rounded),
-            label: l10n.navInventory,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.mic_none_outlined),
-            selectedIcon: const Icon(Icons.mic_rounded),
-            label: l10n.navAssistant,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.auto_graph_outlined),
-            selectedIcon: const Icon(Icons.auto_graph_rounded),
-            label: l10n.navInsights,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long_rounded),
-            label: l10n.navOrders,
-          ),
-        ],
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final isSelected = states.contains(WidgetState.selected);
+            return TextStyle(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            );
+          }),
+        ),
+        child: NavigationBar(
+          selectedIndex: currentIndex,
+          onDestinationSelected: (index) {
+            ref.read(selectedTabProvider.notifier).setTab(index);
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: l10n.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.inventory_2_outlined),
+              selectedIcon: const Icon(Icons.inventory_2_rounded),
+              label: l10n.navInventory,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.mic_none_outlined),
+              selectedIcon: const Icon(Icons.mic_rounded),
+              label: l10n.navAssistant,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.auto_graph_outlined),
+              selectedIcon: const Icon(Icons.auto_graph_rounded),
+              label: l10n.navInsights,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.receipt_long_outlined),
+              selectedIcon: const Icon(Icons.receipt_long_rounded),
+              label: l10n.navOrders,
+            ),
+          ],
+        ),
       ),
     );
   }

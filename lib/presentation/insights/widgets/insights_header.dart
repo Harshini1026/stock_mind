@@ -23,11 +23,15 @@ class InsightsHeader extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   context.l10n.insightsTitle,
@@ -75,7 +79,7 @@ class InsightsHeader extends ConsumerWidget {
 
                 final topTexts = suggestions
                     .take(3)
-                    .map((s) => '${s.title}: ${s.explanation}')
+                    .map((s) => '${s.title}: ${s.explanationFor(context.appLanguage)}')
                     .toList();
 
                 ref
