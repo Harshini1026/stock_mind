@@ -6,13 +6,23 @@ import '../../domain/services/metrics_service.dart';
 import '../shell/app_shell.dart';
 import 'insights_voice_notifier.dart';
 import 'widgets/best_sellers_card.dart';
+import 'widgets/category_sales_donut_card.dart';
 import 'widgets/demand_forecast_card.dart';
 import 'widgets/insights_header.dart';
-import 'widgets/sales_comparison_card.dart';
+import 'widgets/insights_hero_card.dart';
 import 'widgets/sales_trend_card.dart';
 import 'widgets/slow_movers_card.dart';
 import 'widgets/top_suggestions_card.dart';
 
+/// Redesigned Insights screen (D5):
+/// 1. Header with period chips and wrapping Explain all button
+/// 2. Hero card (navy gradient) with total sales, trend, and 3 mini stats
+/// 3. Sales trend card with smooth curved line chart and touch tooltip
+/// 4. Sales by category donut chart (fl_chart PieChart) with centered total & legend
+/// 5. Top products ranked list with rank badges and progress bars
+/// 6. Smart recommendations / suggestions card
+/// 7. Slow movers & discounts card
+/// 8. Next-week demand forecast card
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
@@ -40,31 +50,35 @@ class InsightsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, kNavBarBottomPadding),
           children: const [
-            // 1. Header with Period Filter & Explain Everything button
+            // 1. Header with Period Filter & Explain All button
             InsightsHeader(),
             SizedBox(height: 16),
 
-            // 2. Top Suggestions Card (ranked top 3 with priority & explanation)
-            TopSuggestionsCard(),
+            // 2. Hero Card: Period sales total, trend chip, 3 mini stats
+            InsightsHeroCard(),
             SizedBox(height: 16),
 
-            // 3. Sales Comparison (Today vs Yesterday, Week vs Week, Month vs Month)
-            SalesComparisonCard(),
-            SizedBox(height: 16),
-
-            // 4. 7-Day Sales Trend Line Chart (fl_chart, weekday labels, today highlighted)
+            // 3. 7-Day Sales Trend Line Chart
             SalesTrendCard(),
             SizedBox(height: 16),
 
-            // 5. Best Sellers (Top 5 horizontal bars, toggle units vs revenue)
+            // 4. NEW: Sales by Category Donut Chart
+            CategorySalesDonutCard(),
+            SizedBox(height: 16),
+
+            // 5. Best Sellers: Top products ranked list with thin progress bars
             BestSellersCard(),
             SizedBox(height: 16),
 
-            // 6. Slow Movers & Discounts (Product, stock, locked capital, 5% discount evaluation)
+            // 6. Smart Recommendations
+            TopSuggestionsCard(),
+            SizedBox(height: 16),
+
+            // 7. Slow Movers & Discounts
             SlowMoversCard(),
             SizedBox(height: 16),
 
-            // 7. Next-Week Demand Forecast (Top 6 products, trend arrows, days of stock, Rising badge)
+            // 8. Next-Week Demand Forecast
             DemandForecastCard(),
           ],
         ),
@@ -81,6 +95,8 @@ class InsightsScreen extends ConsumerWidget {
     ref.invalidate(salesComparisonProvider);
     ref.invalidate(sevenDaySalesTrendProvider);
     ref.invalidate(bestSellersInsightsProvider);
+    ref.invalidate(categorySalesSharesProvider);
+    ref.invalidate(insightsPeriodMetricsProvider);
     ref.invalidate(slowMoverDiscountsProvider);
     ref.invalidate(demandForecastsProvider);
     ref.read(insightsVoiceNotifierProvider.notifier).stop();
