@@ -9,7 +9,7 @@ import 'core/theme/theme.dart';
 import 'data/database/app_database.dart';
 import 'data/database/database_seeder.dart';
 import 'data/repositories/providers.dart';
-import 'presentation/shell/app_shell.dart';
+import 'presentation/splash/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,7 +62,7 @@ class StockMindApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const AppShell(),
+      home: const SplashScreen(),
     );
   }
 }

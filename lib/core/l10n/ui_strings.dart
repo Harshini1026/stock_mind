@@ -1285,6 +1285,52 @@ class UiStrings {
     en: 'Success',
     ta: 'வெற்றி',
   );
+
+  // 11. Splash & Onboarding
+  static const splashTagline = LocalizedText(
+    en: 'Smart Voice Inventory & Billing',
+    ta: 'குரல் வழி சரக்கு மற்றும் பில்லிங் மேலாண்மை',
+  );
+
+  static const welcomeTitle = LocalizedText(
+    en: 'Welcome to StockMind',
+    ta: 'StockMind-க்கு நல்வரவு',
+  );
+
+  static const welcomeSubtitle = LocalizedText(
+    en: 'Manage your store inventory, billing, and accounts with simple voice commands.',
+    ta: 'குரல் கட்டளைகள் மூலம் உங்கள் கடை சரக்கு, பில்லிங் மற்றும் கணக்குகளை எளிதாக நிர்வகிக்கவும்.',
+  );
+
+  static const selectLanguage = LocalizedText(
+    en: 'Choose Language',
+    ta: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+  );
+
+  static const setupStoreProfile = LocalizedText(
+    en: 'Store Details (Optional)',
+    ta: 'கடை விவரங்கள் (விருப்பத்தேர்வு)',
+  );
+
+  static const shopNameHint = LocalizedText(
+    en: 'e.g. Annai Maligai',
+    ta: 'எ.கா. அன்னை மளிகை',
+  );
+
+  static const ownerNameHint = LocalizedText(
+    en: 'e.g. Murugan',
+    ta: 'எ.கா. முருகன்',
+  );
+
+  static const getStarted = LocalizedText(
+    en: 'Get Started',
+    ta: 'தொடங்குங்கள்',
+  );
+
+  static const skip = LocalizedText(
+    en: 'Skip for now',
+    ta: 'தவிர்க்கவும்',
+  );
 }
 
 /// Helper class wrapping [UiStrings] for a specific active [AppLanguage].
@@ -1641,6 +1687,18 @@ class UiStringsResolver {
   String get loading => UiStrings.loading.forLanguage(language);
   String get errorGeneric => UiStrings.errorGeneric.forLanguage(language);
   String get success => UiStrings.success.forLanguage(language);
+
+  // 11. Splash & Onboarding
+  String get splashTagline => UiStrings.splashTagline.forLanguage(language);
+  String get welcomeTitle => UiStrings.welcomeTitle.forLanguage(language);
+  String get welcomeSubtitle => UiStrings.welcomeSubtitle.forLanguage(language);
+  String get selectLanguage => UiStrings.selectLanguage.forLanguage(language);
+  String get setupStoreProfile =>
+      UiStrings.setupStoreProfile.forLanguage(language);
+  String get shopNameHint => UiStrings.shopNameHint.forLanguage(language);
+  String get ownerNameHint => UiStrings.ownerNameHint.forLanguage(language);
+  String get getStarted => UiStrings.getStarted.forLanguage(language);
+  String get skip => UiStrings.skip.forLanguage(language);
 }
 
 /// InheritedWidget providing reactive [UiStringsResolver] across the widget tree.

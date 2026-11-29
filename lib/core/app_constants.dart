@@ -4,6 +4,9 @@ library;
 /// The primary name of the application, defined centrally so it can be renamed in one place.
 const String appName = 'StockMind';
 
+/// SharedPreferences key indicating onboarding has been completed.
+const String kOnboardingDonePrefsKey = 'onboarding_done_v1';
+
 /// Application metadata and shared defaults
 class AppConstants {
   AppConstants._();
