@@ -10,6 +10,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/repositories/providers.dart';
 import '../../domain/services/metrics_service.dart';
+import '../common/common.dart';
 import 'widgets/sale_detail_sheet.dart';
 
 /// Full screen paginated list of all sales transactions, grouped by date.
@@ -102,6 +103,7 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
     final semantics = context.semanticColors;
     final l10n = context.l10n;
     final lang = context.appLanguage;
+    final isDark = theme.brightness == Brightness.dark;
     final timeFormatter = DateFormat('h:mm a');
 
     // Automatically refresh if a new sale is committed anywhere
@@ -127,44 +129,118 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n.allTransactionsTitle,
-          style: AppTextStyles.titleMedium.copyWith(
-            fontWeight: FontWeight.bold,
+      backgroundColor: colors.surface,
+      body: CustomScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // Navy Gradient Hero Header
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: HeroGradient.of(context),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.16),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                  child: Row(
+                    children: [
+                      CircleIconButton(
+                        icon: Icons.arrow_back_rounded,
+                        iconColor: Colors.white,
+                        backgroundColor: Colors.white.withValues(alpha: 0.18),
+                        size: 40,
+                        iconSize: 20,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.allTransactionsTitle,
+                              style: AppTextStyles.titleMedium.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (_sales.isNotEmpty)
+                              Text(
+                                '${_sales.length}+ ${l10n.itemsLabel}',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: Colors.white70,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        elevation: 0,
-      ),
-      body: _buildBody(
-        context,
-        groupedItems,
-        colors,
-        semantics,
-        l10n,
-        lang,
-        timeFormatter,
+
+          // Body Content Sliver
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              MediaQuery.paddingOf(context).bottom + 28,
+            ),
+            sliver: _buildSliverBody(
+              context,
+              groupedItems,
+              colors,
+              semantics,
+              l10n,
+              timeFormatter,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildBody(
+  Widget _buildSliverBody(
     BuildContext context,
     List<_ListItem> items,
     ColorScheme colors,
     AppSemanticColors semantics,
     UiStringsResolver l10n,
-    AppLanguage lang,
     DateFormat timeFormatter,
   ) {
     if (_sales.isEmpty && _isLoading) {
-      return Center(
-        child: CircularProgressIndicator(color: colors.primary),
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 80.0),
+          child: Center(
+            child: CircularProgressIndicator(color: colors.primary),
+          ),
+        ),
       );
     }
 
     if (_errorMessage != null && _sales.isEmpty) {
-      return Center(
+      return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -175,8 +251,11 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
               const SizedBox(height: 12),
               Text(l10n.errorGeneric, style: AppTextStyles.headlineMedium),
               const SizedBox(height: 8),
-              Text(_errorMessage!,
-                  style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
+              Text(
+                _errorMessage!,
+                style: AppTextStyles.bodySmall,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => _fetchPage(offset: 0),
@@ -190,33 +269,33 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
     }
 
     if (_sales.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 56,
-              color: colors.onSurfaceVariant.withValues(alpha: 0.4),
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 80.0),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.receipt_long_outlined,
+                  size: 56,
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.4),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.noTransactionsYet,
+                  style: AppTextStyles.bodyMedium,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.noTransactionsYet,
-              style: AppTextStyles.bodyMedium,
-            ),
-          ],
+          ),
         ),
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () => _fetchPage(offset: 0),
-      child: ListView.builder(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        itemCount: items.length + (_hasMore || _isLoading ? 1 : 0),
-        itemBuilder: (context, index) {
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
           if (index == items.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 20.0),
@@ -233,7 +312,11 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
           final item = items[index];
           if (item is _HeaderItem) {
             return Padding(
-              padding: const EdgeInsets.only(top: 16.0, bottom: 8.0, left: 4.0),
+              padding: const EdgeInsets.only(
+                top: 16.0,
+                bottom: 8.0,
+                left: 4.0,
+              ),
               child: Text(
                 item.header,
                 style: AppTextStyles.titleSmall.copyWith(
@@ -251,75 +334,62 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
           final paymentMode =
               sale.paymentMode.isNotEmpty ? sale.paymentMode : l10n.cash;
 
-          return Card(
-            elevation: 0.5,
+          return AppCard(
             margin: const EdgeInsets.symmetric(vertical: 4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => showSaleDetailSheet(context, ref, sale),
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: isVoice
-                            ? colors.primaryContainer
-                            : colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        isVoice ? Icons.mic_rounded : Icons.receipt_rounded,
-                        color:
-                            isVoice ? colors.primary : colors.onSurfaceVariant,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${l10n.salePrefix}${sale.id}',
-                            style: AppTextStyles.titleMedium.copyWith(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$timeStr • ${l10n.itemsCount(count)} • ${l10n.formatPaymentMode(paymentMode)}',
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      sale.totalAmount.toInr(),
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+            padding: const EdgeInsets.all(12),
+            onTap: () => showSaleDetailSheet(context, ref, sale),
+            child: Row(
+              children: [
+                IconBadge(
+                  icon: isVoice
+                      ? Icons.mic_rounded
+                      : Icons.receipt_long_rounded,
+                  backgroundColor: isVoice
+                      ? colors.primaryContainer.withValues(alpha: 0.6)
+                      : colors.surfaceContainerHigh,
+                  color: isVoice ? colors.primary : colors.onSurfaceVariant,
+                  size: 42,
+                  iconSize: 20,
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${l10n.salePrefix}${sale.id}',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$timeStr • ${l10n.itemsCount(count)} • ${l10n.formatPaymentMode(paymentMode)}',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  formatRupees(sale.totalAmount),
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
           );
         },
+        childCount: items.length + (_hasMore || _isLoading ? 1 : 0),
       ),
     );
   }

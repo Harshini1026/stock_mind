@@ -9,15 +9,14 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 import '../../../domain/services/metrics_service.dart';
+import '../../common/common.dart';
 
 /// Shows a modal bottom sheet displaying full line items and financial breakdown for a [Sale].
 void showSaleDetailSheet(BuildContext context, WidgetRef ref, Sale sale) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    backgroundColor: Colors.transparent,
     builder: (ctx) => _SaleDetailSheet(sale: sale),
   );
 }
@@ -34,6 +33,7 @@ class _SaleDetailSheet extends ConsumerWidget {
     final semantics = context.semanticColors;
     final l10n = context.l10n;
     final lang = context.appLanguage;
+    final isDark = theme.brightness == Brightness.dark;
 
     final isVoice = sale.source == 'voice';
     final salesRepo = ref.watch(salesRepositoryProvider);
@@ -48,7 +48,7 @@ class _SaleDetailSheet extends ConsumerWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -61,33 +61,29 @@ class _SaleDetailSheet extends ConsumerWidget {
               // Drag handle
               Center(
                 child: Container(
-                  width: 40,
+                  width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colors.outline.withValues(alpha: 0.3),
+                    color: colors.outline.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // Header Row
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isVoice
-                          ? colors.primaryContainer
-                          : colors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      isVoice ? Icons.mic_rounded : Icons.receipt_rounded,
-                      color: isVoice ? colors.primary : colors.onSurfaceVariant,
-                      size: 22,
-                    ),
+                  IconBadge(
+                    icon: isVoice
+                        ? Icons.mic_rounded
+                        : Icons.receipt_long_rounded,
+                    backgroundColor: isVoice
+                        ? colors.primaryContainer.withValues(alpha: 0.6)
+                        : colors.surfaceContainerHigh,
+                    color: isVoice ? colors.primary : colors.onSurfaceVariant,
+                    size: 42,
+                    iconSize: 22,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -98,6 +94,7 @@ class _SaleDetailSheet extends ConsumerWidget {
                           l10n.saleDetailsTitle(sale.id),
                           style: AppTextStyles.titleMedium.copyWith(
                             fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -116,14 +113,15 @@ class _SaleDetailSheet extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: l10n.close,
+                  CircleIconButton(
+                    icon: Icons.close_rounded,
+                    size: 36,
+                    iconSize: 18,
+                    onTap: () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const Divider(height: 24),
+              const SizedBox(height: 14),
 
               // Metadata Chips: Payment Mode & Source
               Wrap(
@@ -131,7 +129,9 @@ class _SaleDetailSheet extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   _InfoChip(
-                    icon: Icons.payments_outlined,
+                    icon: sale.paymentMode.toLowerCase() == 'upi'
+                        ? Icons.qr_code_rounded
+                        : Icons.payments_rounded,
                     label:
                         '${l10n.paymentMode}: ${l10n.formatPaymentMode(sale.paymentMode)}',
                     backgroundColor: colors.surfaceContainerLow,
@@ -197,8 +197,12 @@ class _SaleDetailSheet extends ConsumerWidget {
                           child: ListView.separated(
                             shrinkWrap: true,
                             itemCount: items.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
+                            separatorBuilder: (_, _) => Divider(
+                              height: 1,
+                              color: colors.outline.withValues(
+                                alpha: isDark ? 0.2 : 0.3,
+                              ),
+                            ),
                             itemBuilder: (context, index) {
                               final item = items[index];
                               final product = productsMap[item.productId];
@@ -226,12 +230,12 @@ class _SaleDetailSheet extends ConsumerWidget {
                                                 .copyWith(
                                               fontWeight: FontWeight.w600,
                                             ),
-                                            maxLines: 1,
+                                            maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '$qtyDisplay × ${item.unitPrice.toInr()}',
+                                            '$qtyDisplay × ₹${item.unitPrice.toStringAsFixed(0)}',
                                             style: AppTextStyles.bodySmall
                                                 .copyWith(
                                               color: colors.onSurfaceVariant,
@@ -240,8 +244,9 @@ class _SaleDetailSheet extends ConsumerWidget {
                                         ],
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
-                                      lineTotal.toInr(),
+                                      formatRupees(lineTotal),
                                       style:
                                           AppTextStyles.titleMedium.copyWith(
                                         fontWeight: FontWeight.bold,
@@ -253,18 +258,12 @@ class _SaleDetailSheet extends ConsumerWidget {
                             },
                           ),
                         ),
-                        const Divider(height: 20),
+                        const SizedBox(height: 14),
 
                         // Summary Totals
-                        Container(
+                        AppCard(
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: colors.outline.withValues(alpha: 0.25),
-                            ),
-                          ),
+                          color: colors.surfaceContainerLow,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -279,7 +278,7 @@ class _SaleDetailSheet extends ConsumerWidget {
                                     ),
                                   ),
                                   Text(
-                                    sale.totalAmount.toInr(),
+                                    formatRupees(sale.totalAmount),
                                     style: AppTextStyles.titleMedium.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: colors.primary,
@@ -287,27 +286,29 @@ class _SaleDetailSheet extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    l10n.statEstimatedProfit,
-                                    style: AppTextStyles.bodySmall.copyWith(
-                                      color: semantics.success,
-                                      fontWeight: FontWeight.w600,
+                              if (totalProfit > 0) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      l10n.statEstimatedProfit,
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: semantics.success,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    totalProfit.toInr(),
-                                    style: AppTextStyles.bodyMedium.copyWith(
-                                      color: semantics.success,
-                                      fontWeight: FontWeight.bold,
+                                    Text(
+                                      '+${formatRupees(totalProfit)}',
+                                      style: AppTextStyles.bodyMedium.copyWith(
+                                        color: semantics.success,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -339,12 +340,16 @@ class _InfoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: colors.outline.withValues(alpha: isDark ? 0.2 : 0.3),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
