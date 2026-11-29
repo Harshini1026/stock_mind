@@ -1028,6 +1028,41 @@ class UiStrings {
     ta: 'மொத்த விற்பனை ($days நாட்கள்)',
   );
 
+  static const generateFromLowStock = LocalizedText(
+    en: 'Generate from low stock',
+    ta: 'குறைந்த ஸ்டாக்கில் இருந்து உருவாக்கு',
+  );
+
+  static const noProductsNeedOrdering = LocalizedText(
+    en: 'No products need ordering right now! Stock is healthy.',
+    ta: 'இப்போது எந்தப் பொருளையும் ஆர்டர் செய்யத் தேவையில்லை! ஸ்டாக் சீராக உள்ளது.',
+  );
+
+  static LocalizedText orderNumberTitle(int id) => LocalizedText(
+    en: 'Order #$id',
+    ta: 'ஆர்டர் #$id',
+  );
+
+  static const filterAll = LocalizedText(
+    en: 'All',
+    ta: 'அனைத்தும்',
+  );
+
+  static const breakdownTitle = LocalizedText(
+    en: 'Revenue Breakdown',
+    ta: 'வருவாய் விவரம்',
+  );
+
+  static const profitWord = LocalizedText(
+    en: 'Profit',
+    ta: 'லாபம்',
+  );
+
+  static const lossWord = LocalizedText(
+    en: 'Loss',
+    ta: 'நஷ்டம்',
+  );
+
   static const allowMic = LocalizedText(
     en: 'Allow Mic',
     ta: 'மைக் அனுமதி',
@@ -2213,6 +2248,16 @@ class UiStringsResolver {
       UiStrings.salesByCategoryTitle.forLanguage(language);
   String totalSalesPeriod(int days) =>
       UiStrings.totalSalesPeriod(days).forLanguage(language);
+  String get generateFromLowStock =>
+      UiStrings.generateFromLowStock.forLanguage(language);
+  String get noProductsNeedOrdering =>
+      UiStrings.noProductsNeedOrdering.forLanguage(language);
+  String orderNumberTitle(int id) =>
+      UiStrings.orderNumberTitle(id).forLanguage(language);
+  String get filterAll => UiStrings.filterAll.forLanguage(language);
+  String get breakdownTitle => UiStrings.breakdownTitle.forLanguage(language);
+  String get profitWord => UiStrings.profitWord.forLanguage(language);
+  String get lossWord => UiStrings.lossWord.forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
