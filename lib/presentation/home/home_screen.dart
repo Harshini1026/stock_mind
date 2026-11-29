@@ -12,6 +12,7 @@ import '../../domain/services/metrics_service.dart';
 import '../../domain/voice/voice.dart';
 import '../billing/billing_screen.dart';
 import '../common/common.dart';
+import '../profile/profile_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 import 'all_transactions_screen.dart';
@@ -134,7 +135,7 @@ class _HomeDashboardContent extends ConsumerWidget {
   }
 }
 
-class _GreetingHeader extends StatelessWidget {
+class _GreetingHeader extends ConsumerWidget {
   final String greeting;
   final String dateString;
 
@@ -144,30 +145,58 @@ class _GreetingHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final semantics = context.semanticColors;
     final l10n = context.l10n;
+    final profile = ref.watch(shopProfileProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Row 1: Store icon + greeting (full width) + Settings icon
+        // Row 1: Profile Avatar + greeting (full width) + Settings icon
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                Icons.storefront_rounded,
-                color: colors.onPrimaryContainer,
-                size: 24,
+            PressableScale(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                );
+              },
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      colors.primary,
+                      colors.tertiary,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.25),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  profile.initials,
+                  style: TextStyle(
+                    color: colors.onPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),

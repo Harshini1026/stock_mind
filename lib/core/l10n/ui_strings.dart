@@ -1517,6 +1517,92 @@ class UiStrings {
     en: 'No stock movements recorded yet for this product.',
     ta: 'இந்த பொருளுக்கு ஸ்டாக் இயக்க வரலாறு எதுவும் இல்லை.',
   );
+
+  // 13. Profile Screen
+  static const profileTitle = LocalizedText(
+    en: 'Profile',
+    ta: 'சுயவிவரம்',
+  );
+
+  static const editProfile = LocalizedText(
+    en: 'Edit Profile',
+    ta: 'சுயவிவரத்தை திருத்து',
+  );
+
+  static const phoneLabel = LocalizedText(
+    en: 'Phone Number',
+    ta: 'தொலைபேசி எண்',
+  );
+
+  static const phoneHint = LocalizedText(
+    en: '10-digit mobile number',
+    ta: '10 இலக்க மொபைல் எண்',
+  );
+
+  static const invalidPhone = LocalizedText(
+    en: 'Enter a valid 10-digit number',
+    ta: 'சரியான 10 இலக்க எண்ணை உள்ளிடவும்',
+  );
+
+  static const addressLabel = LocalizedText(
+    en: 'Shop Address',
+    ta: 'கடை முகவரி',
+  );
+
+  static const addressHint = LocalizedText(
+    en: 'Enter shop address',
+    ta: 'கடை முகவரியை உள்ளிடவும்',
+  );
+
+  static const shopTypeLabel = LocalizedText(
+    en: 'Shop Type',
+    ta: 'கடை வகை',
+  );
+
+  static const shopTypeGrocery = LocalizedText(
+    en: 'Grocery',
+    ta: 'மளிகை',
+  );
+
+  static const shopTypeProvision = LocalizedText(
+    en: 'Provision store',
+    ta: 'பல்பொருள் அங்காடி',
+  );
+
+  static const shopTypeBakery = LocalizedText(
+    en: 'Bakery',
+    ta: 'பேக்கரி',
+  );
+
+  static const shopTypeOther = LocalizedText(
+    en: 'Other',
+    ta: 'மற்றவை',
+  );
+
+  static const shopAtAGlance = LocalizedText(
+    en: 'Shop at a glance',
+    ta: 'கடையின் சுருக்கம்',
+  );
+
+  static const allDataStaysOnPhone = LocalizedText(
+    en: 'All data stays on this phone',
+    ta: 'எல்லா தரவும் உங்கள் போனிலேயே இருக்கும்',
+  );
+
+  static const todayBills = LocalizedText(
+    en: "Today's Bills",
+    ta: 'இன்றைய பில்கள்',
+  );
+
+  static const preferences = LocalizedText(
+    en: 'Preferences',
+    ta: 'விருப்பத்தேர்வுகள்',
+  );
+
+  static const aboutStockMind = LocalizedText(
+    en: 'About StockMind',
+    ta: 'StockMind பற்றி',
+  );
 }
 
 /// Helper class wrapping [UiStrings] for a specific active [AppLanguage].
@@ -1939,6 +2025,27 @@ class UiStringsResolver {
       UiStrings.orderApprovedHint.forLanguage(language);
   String get stockArrivedSimulation =>
       UiStrings.stockArrivedSimulation.forLanguage(language);
+
+  // 13. Profile Screen
+  String get profileTitle => UiStrings.profileTitle.forLanguage(language);
+  String get editProfile => UiStrings.editProfile.forLanguage(language);
+  String get phoneLabel => UiStrings.phoneLabel.forLanguage(language);
+  String get phoneHint => UiStrings.phoneHint.forLanguage(language);
+  String get invalidPhone => UiStrings.invalidPhone.forLanguage(language);
+  String get addressLabel => UiStrings.addressLabel.forLanguage(language);
+  String get addressHint => UiStrings.addressHint.forLanguage(language);
+  String get shopTypeLabel => UiStrings.shopTypeLabel.forLanguage(language);
+  String get shopTypeGrocery => UiStrings.shopTypeGrocery.forLanguage(language);
+  String get shopTypeProvision =>
+      UiStrings.shopTypeProvision.forLanguage(language);
+  String get shopTypeBakery => UiStrings.shopTypeBakery.forLanguage(language);
+  String get shopTypeOther => UiStrings.shopTypeOther.forLanguage(language);
+  String get shopAtAGlance => UiStrings.shopAtAGlance.forLanguage(language);
+  String get allDataStaysOnPhone =>
+      UiStrings.allDataStaysOnPhone.forLanguage(language);
+  String get todayBills => UiStrings.todayBills.forLanguage(language);
+  String get preferences => UiStrings.preferences.forLanguage(language);
+  String get aboutStockMind => UiStrings.aboutStockMind.forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
