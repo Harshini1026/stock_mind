@@ -408,7 +408,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.mic, size: 16),
-                    label: const Text('Allow Mic'),
+                    label: Text(context.l10n.allowMic),
                     onPressed: () => notifier.startListening(),
                   ),
                 if (isPermPermanent)
@@ -422,7 +422,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.settings, size: 16),
-                    label: const Text('Open Settings'),
+                    label: Text(context.l10n.openSettings),
                     onPressed: () => notifier.openAppSettingsAction(),
                   ),
               ],
@@ -759,38 +759,39 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   void _showTamilVoiceHelpDialog(BuildContext context) {
+    final l10n = context.l10n;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.record_voice_over_rounded),
-            SizedBox(width: 8),
-            Text('Install Tamil Voice'),
+            const Icon(Icons.record_voice_over_rounded),
+            const SizedBox(width: 8),
+            Text(l10n.installTamilVoiceTitle),
           ],
         ),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Google TTS provides natural Tamil pronunciation on Android:',
-              style: TextStyle(fontSize: 14),
+              l10n.installTamilVoiceDesc,
+              style: const TextStyle(fontSize: 14),
             ),
-            SizedBox(height: 12),
-            Text('1. Open Phone Settings > Accessibility > Text-to-speech output.'),
-            SizedBox(height: 6),
-            Text('2. Tap Gear (⚙) next to "Preferred Engine: Speech Services by Google".'),
-            SizedBox(height: 6),
-            Text('3. Tap "Install voice data" > Select "Tamil (India)".'),
-            SizedBox(height: 6),
-            Text('4. Download the Tamil voice pack (~15 MB).'),
+            const SizedBox(height: 12),
+            Text(l10n.installTamilVoiceStep1),
+            const SizedBox(height: 6),
+            Text(l10n.installTamilVoiceStep2),
+            const SizedBox(height: 6),
+            Text(l10n.installTamilVoiceStep3),
+            const SizedBox(height: 6),
+            Text(l10n.installTamilVoiceStep4),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
+            child: Text(l10n.close),
           ),
         ],
       ),
@@ -807,17 +808,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final engineName = info['engine'] ?? 'System TTS';
     final voiceName = info['voice'] ?? 'Default';
     final hasTamil = info['hasTamil'] ?? 'Unknown';
+    final l10n = context.l10n;
 
     showDialog(
       context: context,
       builder: (ctx) {
         final colors = Theme.of(ctx).colorScheme;
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.record_voice_over_rounded),
-              SizedBox(width: 8),
-              Text('TTS Voice Test'),
+              const Icon(Icons.record_voice_over_rounded),
+              const SizedBox(width: 8),
+              Text(l10n.ttsVoiceTestTitle),
             ],
           ),
           content: Column(
@@ -843,13 +845,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Tap a button to test speech output:', style: TextStyle(fontSize: 13)),
+              Text(l10n.ttsVoiceTestPrompt, style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
                   icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: const Text('Test English (en-IN)'),
+                  label: Text(l10n.testEnglish),
                   onPressed: () => notifier.runVoiceTest(AppLanguage.english),
                 ),
               ),
@@ -858,7 +860,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
                   icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: const Text('Test Tamil (தமிழ் ta-IN)'),
+                  label: Text(l10n.testTamil),
                   onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
                 ),
               ),
@@ -867,7 +869,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
                   icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: const Text('Test Tanglish (ta-IN voice)'),
+                  label: Text(l10n.testTanglish),
                   onPressed: () => notifier.runVoiceTest(AppLanguage.tanglish),
                 ),
               ),
@@ -876,7 +878,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close'),
+              child: Text(l10n.close),
             ),
           ],
         );

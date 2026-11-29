@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/domain_providers.dart';
@@ -58,14 +59,14 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Approve Draft Order?'),
+        title: Text(context.l10n.approveDraftTitle),
         content: Text(
           'Approve purchase order #${detail.draft.id} for ${detail.itemCount} items (${formatRupees(detail.totalEstimatedCost)})?\n\nNothing is ordered from external vendors; this approves the restock draft in StockMind.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -77,7 +78,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Order approved! Ready to receive when goods arrive.'),
+                  content: Text(context.l10n.approveDraftSuccess),
                   backgroundColor: colors.primary,
                 ),
               );
@@ -86,7 +87,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
             ),
-            child: const Text('Approve'),
+            child: Text(context.l10n.approve),
           ),
         ],
       ),
@@ -100,14 +101,14 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard Draft Order?'),
+        title: Text(context.l10n.discardDraftTitle),
         content: Text(
           'Are you sure you want to discard draft #${detail.draft.id}? This draft will be closed as discarded.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () async {
@@ -119,12 +120,12 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Draft discarded.'),
+                  content: Text(context.l10n.discardDraftSuccess),
                   backgroundColor: colors.onSurfaceVariant,
                 ),
               );
             },
-            child: Text('Discard', style: TextStyle(color: semantics.error)),
+            child: Text(context.l10n.discard, style: TextStyle(color: semantics.error)),
           ),
         ],
       ),
@@ -137,14 +138,14 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Mark Order Received?'),
+        title: Text(context.l10n.markOrderReceivedTitle),
         content: const Text(
           'Stock Arriving Simulation:\nAll item quantities in this order will be added to your live inventory stock immediately.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -159,7 +160,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: const Text('Items received! Inventory stocks have been updated.'),
+                  content: Text(context.l10n.markOrderReceivedSuccess),
                   backgroundColor: colors.primary,
                 ),
               );
@@ -168,7 +169,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
             ),
-            child: const Text('Confirm Received'),
+            child: Text(context.l10n.confirmReceived),
           ),
         ],
       ),
@@ -193,7 +194,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
         error: (err, stack) => Center(child: Text('Error: $err')),
         data: (detail) {
           if (detail == null) {
-            return const Center(child: Text('Draft not found'));
+            return Center(child: Text(context.l10n.draftNotFound));
           }
 
           final status = detail.draft.status;
@@ -461,7 +462,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                     padding: const EdgeInsets.symmetric(vertical: 14),
                                     foregroundColor: semantics.error,
                                   ),
-                                  child: const Text('Discard'),
+                                  child: Text(context.l10n.discard),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -477,7 +478,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  child: const Text('Approve Draft'),
+                                  child: Text(context.l10n.approveDraftButton),
                                 ),
                               ),
                             ],
@@ -487,7 +488,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             child: ElevatedButton.icon(
                               onPressed: () => _confirmMarkReceived(detail),
                               icon: const Icon(Icons.inventory_rounded),
-                              label: const Text('Mark Received (Simulate Arrival)'),
+                              label: Text(context.l10n.markReceivedSimulate),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: colors.primary,
                                 foregroundColor: colors.onPrimary,

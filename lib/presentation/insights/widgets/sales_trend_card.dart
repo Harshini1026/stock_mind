@@ -85,9 +85,9 @@ class SalesTrendCard extends ConsumerWidget {
               ),
               data: (trend) {
                 if (trend.points.isEmpty) {
-                  return const SizedBox(
+                  return SizedBox(
                     height: 120,
-                    child: Center(child: Text('No sales recorded this week.')),
+                    child: Center(child: Text(context.l10n.noSalesThisWeek)),
                   );
                 }
 

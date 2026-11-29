@@ -65,9 +65,9 @@ class InsightsHeader extends ConsumerWidget {
                 final suggestions = suggestionsAsync.value ?? [];
                 if (suggestions.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('No suggestions available to explain right now.'),
-                      duration: Duration(seconds: 2),
+                    SnackBar(
+                      content: Text(context.l10n.noSuggestionsAvailable),
+                      duration: const Duration(seconds: 2),
                     ),
                   );
                   return;
@@ -119,7 +119,7 @@ class InsightsHeader extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             ChoiceChip(
-              label: const Text('7 Days'),
+              label: Text(context.l10n.days7),
               selected: selectedDays == 7,
               selectedColor: colors.primaryContainer,
               labelStyle: TextStyle(
@@ -142,7 +142,7 @@ class InsightsHeader extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             ChoiceChip(
-              label: const Text('30 Days'),
+              label: Text(context.l10n.days30),
               selected: selectedDays == 30,
               selectedColor: colors.primaryContainer,
               labelStyle: TextStyle(

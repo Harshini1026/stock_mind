@@ -53,15 +53,15 @@ class ReportsTabView extends ConsumerWidget {
                 ],
                 selected: {periodType},
                 onSelectionChanged: (set) {
-                  ref
-                      .read(reportPeriodTypeProvider.notifier)
-                      .select(set.first);
+                  ref.read(reportPeriodTypeProvider.notifier).select(set.first);
                 },
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: colors.primaryContainer,
                   selectedForegroundColor: colors.onPrimaryContainer,
                   textStyle: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -93,19 +93,22 @@ class ReportsTabView extends ConsumerWidget {
                     selectedBackgroundColor: colors.primary,
                     selectedForegroundColor: colors.onPrimary,
                     textStyle: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
             ] else ...[
               // Month Selector Row with < Month Year >
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -120,19 +123,28 @@ class ReportsTabView extends ConsumerWidget {
                       },
                     ),
                     InkWell(
-                      onTap: () => _showMonthPicker(context, ref, selectedMonth),
+                      onTap: () =>
+                          _showMonthPicker(context, ref, selectedMonth),
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.calendar_today_rounded,
-                                size: 16, color: colors.primary),
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 16,
+                              color: colors.primary,
+                            ),
                             const SizedBox(width: 8),
                             Text(
-                              AppDateFormatter.formatMonthYear(selectedMonth, language: context.l10n.language),
+                              AppDateFormatter.formatMonthYear(
+                                selectedMonth,
+                                language: context.l10n.language,
+                              ),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
@@ -140,8 +152,11 @@ class ReportsTabView extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(Icons.arrow_drop_down,
-                                size: 20, color: colors.onSurfaceVariant),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              size: 20,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ],
                         ),
                       ),
@@ -161,7 +176,9 @@ class ReportsTabView extends ConsumerWidget {
 
             // Performance Report Card (Daily or Monthly)
             if (periodType == ReportPeriodType.daily)
-              ref.watch(dailyReportProvider).when(
+              ref
+                  .watch(dailyReportProvider)
+                  .when(
                     loading: () => const Center(
                       child: Padding(
                         padding: EdgeInsets.all(32.0),
@@ -181,7 +198,9 @@ class ReportsTabView extends ConsumerWidget {
                     data: (report) => DailyReportCard(report: report),
                   )
             else
-              ref.watch(monthlyReportProvider).when(
+              ref
+                  .watch(monthlyReportProvider)
+                  .when(
                     loading: () => const Center(
                       child: Padding(
                         padding: EdgeInsets.all(32.0),
@@ -212,7 +231,10 @@ class ReportsTabView extends ConsumerWidget {
   }
 
   Future<void> _showMonthPicker(
-      BuildContext context, WidgetRef ref, DateTime current) async {
+    BuildContext context,
+    WidgetRef ref,
+    DateTime current,
+  ) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,

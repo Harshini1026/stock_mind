@@ -138,7 +138,10 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(context.l10n.addExpense, style: AppTextStyles.headlineMedium),
+                  Text(
+                    context.l10n.addExpense,
+                    style: AppTextStyles.headlineMedium,
+                  ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(context).pop(),
@@ -171,8 +174,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                       color: isSelected
                           ? colors.onPrimaryContainer
                           : colors.onSurface,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                   );
                 }).toList(),
@@ -182,8 +186,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               // Amount field
               TextFormField(
                 controller: _amountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: context.l10n.expenseAmount,
                   hintText: 'e.g. 500',
@@ -191,8 +196,10 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
@@ -208,16 +215,20 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               const SizedBox(height: 16),
 
               // Date selector row
-              const Text('Date', style: AppTextStyles.labelMedium),
+              Text(context.l10n.dateLabel, style: AppTextStyles.labelMedium),
               const SizedBox(height: 8),
               InkWell(
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
-                    border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: colors.outline.withValues(alpha: 0.3),
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -225,11 +236,17 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.calendar_today_rounded,
-                              size: 18, color: colors.onSurfaceVariant),
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
                           const SizedBox(width: 10),
                           Text(
-                            AppDateFormatter.formatDate(_selectedDate, language: context.l10n.language),
+                            AppDateFormatter.formatDate(
+                              _selectedDate,
+                              language: context.l10n.language,
+                            ),
                             style: AppTextStyles.bodyMedium,
                           ),
                         ],
@@ -257,8 +274,10 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -286,7 +305,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                     : Text(
                         context.l10n.save,
                         style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/theme.dart';
 
 /// Interactive Voice Microphone Button featuring:
 /// - Blue/Sky gradient circle with crisp white icon
@@ -77,17 +78,19 @@ class _MicButtonState extends State<MicButton>
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    final semantics = context.semanticColors;
+
     final gradientColors = widget.isListening
-        ? const [
-            Color(0xFFE65100),
-            Color(0xFFFFB74D),
+        ? [
+            semantics.warning,
+            semantics.warningContainer,
           ] // Listening amber/orange pulse
         : (isDark
               ? [colors.primaryContainer, colors.primary]
               : [colors.onPrimaryContainer, colors.primary]);
 
     final glowColor = widget.isListening
-        ? const Color(0xFFE65100)
+        ? semantics.warning
         : colors.primary;
 
     return AnimatedBuilder(

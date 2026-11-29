@@ -10,16 +10,10 @@ import '../../domain/voice/voice_models.dart';
 import '../../domain/voice/voice_providers.dart';
 
 /// Selection between Daily and Monthly views
-enum ReportPeriodType {
-  daily,
-  monthly,
-}
+enum ReportPeriodType { daily, monthly }
 
 /// For Daily view: Today vs Yesterday
-enum DailyPeriodSelection {
-  today,
-  yesterday,
-}
+enum DailyPeriodSelection { today, yesterday }
 
 class ReportPeriodTypeNotifier extends Notifier<ReportPeriodType> {
   @override
@@ -30,7 +24,8 @@ class ReportPeriodTypeNotifier extends Notifier<ReportPeriodType> {
 
 final reportPeriodTypeProvider =
     NotifierProvider<ReportPeriodTypeNotifier, ReportPeriodType>(
-        ReportPeriodTypeNotifier.new);
+      ReportPeriodTypeNotifier.new,
+    );
 
 class DailyPeriodSelectionNotifier extends Notifier<DailyPeriodSelection> {
   @override
@@ -41,7 +36,8 @@ class DailyPeriodSelectionNotifier extends Notifier<DailyPeriodSelection> {
 
 final dailyPeriodSelectionProvider =
     NotifierProvider<DailyPeriodSelectionNotifier, DailyPeriodSelection>(
-        DailyPeriodSelectionNotifier.new);
+      DailyPeriodSelectionNotifier.new,
+    );
 
 class SelectedMonthNotifier extends Notifier<DateTime> {
   @override
@@ -63,8 +59,9 @@ class SelectedMonthNotifier extends Notifier<DateTime> {
   }
 }
 
-final selectedMonthProvider =
-    NotifierProvider<SelectedMonthNotifier, DateTime>(SelectedMonthNotifier.new);
+final selectedMonthProvider = NotifierProvider<SelectedMonthNotifier, DateTime>(
+  SelectedMonthNotifier.new,
+);
 
 /// Computed target date for Daily view
 final selectedDailyDateProvider = Provider<DateTime>((ref) {
@@ -92,10 +89,14 @@ final dailyReportProvider = Provider<AsyncValue<DailyReportResult>>((ref) {
     return const AsyncValue.loading();
   }
 
-  if (productsAsync.hasError) return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
-  if (salesAsync.hasError) return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
-  if (saleItemsAsync.hasError) return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
-  if (expensesAsync.hasError) return AsyncValue.error(expensesAsync.error!, expensesAsync.stackTrace!);
+  if (productsAsync.hasError)
+    return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
+  if (salesAsync.hasError)
+    return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  if (saleItemsAsync.hasError)
+    return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
+  if (expensesAsync.hasError)
+    return AsyncValue.error(expensesAsync.error!, expensesAsync.stackTrace!);
 
   final products = productsAsync.value ?? [];
   final sales = salesAsync.value ?? [];
@@ -131,10 +132,14 @@ final monthlyReportProvider = Provider<AsyncValue<MonthlyReportResult>>((ref) {
     return const AsyncValue.loading();
   }
 
-  if (productsAsync.hasError) return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
-  if (salesAsync.hasError) return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
-  if (saleItemsAsync.hasError) return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
-  if (expensesAsync.hasError) return AsyncValue.error(expensesAsync.error!, expensesAsync.stackTrace!);
+  if (productsAsync.hasError)
+    return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
+  if (salesAsync.hasError)
+    return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  if (saleItemsAsync.hasError)
+    return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
+  if (expensesAsync.hasError)
+    return AsyncValue.error(expensesAsync.error!, expensesAsync.stackTrace!);
 
   final products = productsAsync.value ?? [];
   final sales = salesAsync.value ?? [];
@@ -161,7 +166,11 @@ final filteredExpensesProvider = Provider<AsyncValue<List<Expense>>>((ref) {
   return expensesAsync.whenData((expenses) {
     if (periodType == ReportPeriodType.daily) {
       final targetDate = ref.watch(selectedDailyDateProvider);
-      final dayStart = DateTime(targetDate.year, targetDate.month, targetDate.day);
+      final dayStart = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+      );
       final dayEnd = dayStart.add(const Duration(days: 1));
 
       final filtered = expenses
@@ -175,7 +184,9 @@ final filteredExpensesProvider = Provider<AsyncValue<List<Expense>>>((ref) {
       final monthEnd = DateTime(selectedMonth.year, selectedMonth.month + 1, 1);
 
       final filtered = expenses
-          .where((e) => !e.date.isBefore(monthStart) && e.date.isBefore(monthEnd))
+          .where(
+            (e) => !e.date.isBefore(monthStart) && e.date.isBefore(monthEnd),
+          )
           .toList();
       filtered.sort((a, b) => b.date.compareTo(a.date));
       return filtered;
@@ -202,8 +213,9 @@ class ReportsVoiceState {
     bool? isMuted,
   }) {
     return ReportsVoiceState(
-      activeReportId:
-          clearActiveReport ? null : (activeReportId ?? this.activeReportId),
+      activeReportId: clearActiveReport
+          ? null
+          : (activeReportId ?? this.activeReportId),
       isSpeaking: isSpeaking ?? this.isSpeaking,
       isMuted: isMuted ?? this.isMuted,
     );
@@ -218,7 +230,9 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
   @override
   ReportsVoiceState build() {
     _speechOutput = ref.read(speechOutputServiceProvider);
-    final isMuted = ref.watch(assistantNotifierProvider.select((s) => s.isMuted));
+    final isMuted = ref.watch(
+      assistantNotifierProvider.select((s) => s.isMuted),
+    );
 
     _sub?.cancel();
     _sub = _speechOutput.isSpeakingStream.listen((speaking) {
@@ -244,7 +258,9 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
 
     await _speechOutput.stop();
 
-    final isMuted = ref.read(assistantNotifierProvider.select((s) => s.isMuted));
+    final isMuted = ref.read(
+      assistantNotifierProvider.select((s) => s.isMuted),
+    );
     if (isMuted) {
       state = state.copyWith(isMuted: true);
       return;
@@ -270,7 +286,8 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
       isMuted: false,
     );
 
-    final isTamil = (lang == AppLanguage.tamil && hasTamilVoice) ||
+    final isTamil =
+        (lang == AppLanguage.tamil && hasTamilVoice) ||
         (lang == AppLanguage.tanglish && hasTamilVoice);
     final targetLocale = isTamil ? 'ta-IN' : 'en-IN';
     final rate = isTamil ? 0.48 : 0.50;
@@ -290,4 +307,5 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
 
 final reportsVoiceNotifierProvider =
     NotifierProvider<ReportsVoiceNotifier, ReportsVoiceState>(
-        ReportsVoiceNotifier.new);
+      ReportsVoiceNotifier.new,
+    );

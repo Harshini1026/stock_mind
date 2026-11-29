@@ -275,7 +275,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: () => ref.refresh(allProductsStreamProvider),
-                child: const Text('Retry'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),

@@ -203,7 +203,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                 ),
                 ButtonSegment(
                   value: StockAdjustmentMode.setExactCount,
-                  label: const Text('Set Count'),
+                  label: Text(context.l10n.setCount),
                   icon: const Icon(Icons.pin_outlined, size: 16),
                 ),
               ],

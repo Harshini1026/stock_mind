@@ -46,7 +46,7 @@ class AppDateFormatter {
   ];
 
   /// Formats date for display in the app header (e.g. "Sunday, 29 November 2026").
-  static String formatHeaderDate(DateTime date, AppLanguage language) {
+  static String formatHeaderDate(DateTime date, {AppLanguage language = AppLanguage.tanglish}) {
     if (language == AppLanguage.tamil) {
       final weekday = _taWeekdays[date.weekday];
       final month = _taMonths[date.month];
@@ -57,7 +57,7 @@ class AppDateFormatter {
   }
 
   /// Formats medium date (e.g. "29 Nov 2026").
-  static String formatMediumDate(DateTime date, AppLanguage language) {
+  static String formatMediumDate(DateTime date, {AppLanguage language = AppLanguage.tanglish}) {
     if (language == AppLanguage.tamil) {
       final month = _taMonthsShort[date.month];
       return '${date.day} $month ${date.year}';
@@ -65,12 +65,13 @@ class AppDateFormatter {
     return DateFormat('d MMM yyyy').format(date);
   }
 
-  /// Formats date (e.g. "29 Nov 2026") supporting named [language].
-  static String formatDate(DateTime date, {AppLanguage language = AppLanguage.english}) =>
-      formatMediumDate(date, language);
+  /// Convenience alias for formatMediumDate
+  static String formatDate(DateTime date, {AppLanguage language = AppLanguage.tanglish}) {
+    return formatMediumDate(date, language: language);
+  }
 
-  /// Formats month and year (e.g. "November 2026") supporting positional or named [language].
-  static String formatMonthYear(DateTime date, {AppLanguage language = AppLanguage.english}) {
+  /// Formats month and year (e.g. "November 2026").
+  static String formatMonthYear(DateTime date, {AppLanguage language = AppLanguage.tanglish}) {
     if (language == AppLanguage.tamil) {
       final month = _taMonths[date.month];
       return '$month ${date.year}';

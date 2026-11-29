@@ -505,7 +505,7 @@ class _EmptyInventoryView extends StatelessWidget {
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: onReset,
-              child: const Text('Reset Search & Filters'),
+              child: Text(context.l10n.resetFilters),
             ),
           ],
         ),

@@ -68,7 +68,7 @@ class _HomeDashboardContent extends ConsumerWidget {
     final now = DateTime.now();
     final lang = ref.watch(appLanguageProvider);
     final profile = ref.watch(shopProfileProvider);
-    final formattedDate = AppDateFormatter.formatHeaderDate(now, lang);
+    final formattedDate = AppDateFormatter.formatHeaderDate(now, language: lang);
     final l10n = context.l10n;
 
     final theme = Theme.of(context);

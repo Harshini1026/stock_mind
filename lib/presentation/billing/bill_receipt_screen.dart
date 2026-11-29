@@ -34,14 +34,16 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
       final totalRounded = widget.result.totalAmount.toInt();
       final lang = ref.read(appLanguageProvider);
       final speechText = UiStrings.billReadySpeech(totalRounded);
-      final spoken = speechText.forSpeech(lang, hasTamilVoice: assistantState.hasTamilVoice);
-      final localeCode = (lang == AppLanguage.tamil || (lang == AppLanguage.tanglish && assistantState.hasTamilVoice))
+      final spoken = speechText.forSpeech(
+        lang,
+        hasTamilVoice: assistantState.hasTamilVoice,
+      );
+      final localeCode =
+          (lang == AppLanguage.tamil ||
+              (lang == AppLanguage.tanglish && assistantState.hasTamilVoice))
           ? 'ta-IN'
           : 'en-IN';
-      tts.speak(
-        spoken,
-        languageCode: localeCode,
-      );
+      tts.speak(spoken, languageCode: localeCode);
     }
   }
 
@@ -58,7 +60,10 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.receiptTitle, style: AppTextStyles.titleMedium),
+        title: Text(
+          context.l10n.receiptTitle,
+          style: AppTextStyles.titleMedium,
+        ),
         automaticallyImplyLeading: false,
         elevation: 0,
       ),
@@ -88,13 +93,17 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
               Center(
                 child: Text(
                   context.l10n.billSuccess,
-                  style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
+                  style: AppTextStyles.titleLarge.copyWith(
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
               Center(
                 child: Text(
                   'Sale #${result.saleId} • $formattedTime',
-                  style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -152,24 +161,40 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                         ),
                       ],
                     ),
-                    Divider(height: 24, color: colors.outline.withValues(alpha: 0.2)),
+                    Divider(
+                      height: 24,
+                      color: colors.outline.withValues(alpha: 0.2),
+                    ),
 
                     // Items list
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Item & Stock After',
-                            style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant)),
-                        Text('Qty x Price',
-                            style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant)),
-                        Text('Total',
-                            style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant)),
+                        Text(
+                          'Item & Stock After',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          'Qty x Price',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          'Total',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
 
                     ...result.items.map((item) {
-                      final newStock = result.newStockMap[item.product.id] ?? 0.0;
+                      final newStock =
+                          result.newStockMap[item.product.id] ?? 0.0;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(
@@ -192,13 +217,14 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                                     'Stock: ${newStock.toStringAsFixed(newStock % 1 == 0 ? 0 : 1)} ${item.product.unit}',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: newStock <= item.product.safetyStock
+                                      color:
+                                          newStock <= item.product.safetyStock
                                           ? semantics.error
                                           : colors.onSurfaceVariant,
                                       fontWeight:
                                           newStock <= item.product.safetyStock
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
                                   ),
                                 ],
@@ -209,7 +235,9 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                               child: Text(
                                 '${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 1)} x ₹${item.unitPrice.toStringAsFixed(0)}',
                                 textAlign: TextAlign.center,
-                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ),
                             Expanded(
@@ -229,7 +257,10 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       );
                     }),
 
-                    Divider(height: 24, color: colors.outline.withValues(alpha: 0.2)),
+                    Divider(
+                      height: 24,
+                      color: colors.outline.withValues(alpha: 0.2),
+                    ),
 
                     // Total & Profit
                     Row(
@@ -259,7 +290,9 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       children: [
                         Text(
                           context.l10n.statEstimatedProfit,
-                          style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                         Text(
                           '+${formatRupees(result.estimatedProfit)}',
@@ -285,7 +318,9 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       onPressed: () {
                         // Switch tab to Home
                         ref.read(selectedTabProvider.notifier).setTab(0);
-                        Navigator.of(context).popUntil((route) => route.isFirst);
+                        Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst);
                       },
                       icon: const Icon(Icons.home_rounded),
                       label: Text(context.l10n.navHome),

@@ -26,7 +26,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Orders & Reports', style: AppTextStyles.titleMedium),
+        title: Text(context.l10n.reportsTabOrdersReports, style: AppTextStyles.titleMedium),
         elevation: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),

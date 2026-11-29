@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../domain/services/domain_providers.dart';
 import '../../domain/services/metrics_service.dart';
 import 'insights_voice_notifier.dart';
@@ -20,7 +21,7 @@ class InsightsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Business Insights'),
+        title: Text(context.l10n.insightsTitle),
         elevation: 0,
         actions: [
           IconButton(

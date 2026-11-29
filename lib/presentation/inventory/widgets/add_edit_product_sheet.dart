@@ -15,7 +15,8 @@ class AddEditProductSheet extends ConsumerStatefulWidget {
   const AddEditProductSheet({super.key, this.productToEdit});
 
   @override
-  ConsumerState<AddEditProductSheet> createState() => _AddEditProductSheetState();
+  ConsumerState<AddEditProductSheet> createState() =>
+      _AddEditProductSheetState();
 }
 
 class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
@@ -56,11 +57,21 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
     _aliasesController = TextEditingController(text: p?.aliases ?? '');
     _categoryController = TextEditingController(text: p?.category ?? 'Staples');
     _unitController = TextEditingController(text: p?.unit ?? 'packet');
-    _sellingPriceController = TextEditingController(text: p != null ? p.sellingPrice.toStringAsFixed(2) : '');
-    _costPriceController = TextEditingController(text: p != null ? p.costPrice.toStringAsFixed(2) : '');
-    _stockController = TextEditingController(text: p != null ? p.stock.toStringAsFixed(1) : '10');
-    _safetyStockController = TextEditingController(text: p != null ? p.safetyStock.toStringAsFixed(1) : '5');
-    _deliveryDaysController = TextEditingController(text: p != null ? p.supplierDeliveryDays.toString() : '2');
+    _sellingPriceController = TextEditingController(
+      text: p != null ? p.sellingPrice.toStringAsFixed(2) : '',
+    );
+    _costPriceController = TextEditingController(
+      text: p != null ? p.costPrice.toStringAsFixed(2) : '',
+    );
+    _stockController = TextEditingController(
+      text: p != null ? p.stock.toStringAsFixed(1) : '10',
+    );
+    _safetyStockController = TextEditingController(
+      text: p != null ? p.safetyStock.toStringAsFixed(1) : '5',
+    );
+    _deliveryDaysController = TextEditingController(
+      text: p != null ? p.supplierDeliveryDays.toString() : '2',
+    );
     _selectedExpiryDate = p?.expiryDate;
   }
 
@@ -87,7 +98,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
   }
 
   Future<void> _pickExpiryDate() async {
-    final initialDate = _selectedExpiryDate ?? DateTime.now().add(const Duration(days: 30));
+    final initialDate =
+        _selectedExpiryDate ?? DateTime.now().add(const Duration(days: 30));
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
@@ -158,9 +170,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving product: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error saving product: $e')));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -190,7 +202,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _isEditing ? context.l10n.editProduct : context.l10n.addProduct,
+                    _isEditing
+                        ? context.l10n.editProduct
+                        : context.l10n.addProduct,
                     style: AppTextStyles.headlineLarge,
                   ),
                   IconButton(
@@ -211,7 +225,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   prefixIcon: const Icon(Icons.shopping_bag_outlined),
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (val) => val == null || val.trim().isEmpty ? context.l10n.fieldRequired : null,
+                validator: (val) => val == null || val.trim().isEmpty
+                    ? context.l10n.fieldRequired
+                    : null,
               ),
               const SizedBox(height: 14),
 
@@ -233,7 +249,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _commonCategories.contains(_categoryController.text)
+                      initialValue:
+                          _commonCategories.contains(_categoryController.text)
                           ? _categoryController.text
                           : _commonCategories.first,
                       decoration: InputDecoration(
@@ -241,7 +258,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                         border: const OutlineInputBorder(),
                       ),
                       items: _commonCategories
-                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
                           .toList(),
                       onChanged: (val) {
                         if (val != null) _categoryController.text = val;
@@ -259,7 +278,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                         border: const OutlineInputBorder(),
                       ),
                       items: _commonUnits
-                          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                          .map(
+                            (u) => DropdownMenuItem(value: u, child: Text(u)),
+                          )
                           .toList(),
                       onChanged: (val) {
                         if (val != null) _unitController.text = val;
@@ -276,7 +297,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _sellingPriceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: '${context.l10n.sellingPrice} (₹) *',
                         border: const OutlineInputBorder(),
@@ -284,7 +307,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed <= 0) return context.l10n.greaterThanZero;
+                        if (parsed == null || parsed <= 0)
+                          return context.l10n.greaterThanZero;
                         return null;
                       },
                       onChanged: (_) => setState(() {}),
@@ -294,7 +318,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _costPriceController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: '${context.l10n.costPrice} (₹) *',
                         border: const OutlineInputBorder(),
@@ -302,7 +328,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
+                        if (parsed == null || parsed < 0)
+                          return context.l10n.invalidNumber;
                         return null;
                       },
                       onChanged: (_) => setState(() {}),
@@ -315,15 +342,24 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
               if (_hasSellingPriceBelowCost) ...[
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: semantics.warningContainer,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: semantics.warning.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: semantics.warning.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: semantics.onWarningContainer, size: 20),
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: semantics.onWarningContainer,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -348,14 +384,19 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _stockController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
-                        labelText: _isEditing ? '${context.l10n.currentStock} *' : 'Opening Stock *',
+                        labelText: _isEditing
+                            ? '${context.l10n.currentStock} *'
+                            : 'Opening Stock *',
                         border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
+                        if (parsed == null || parsed < 0)
+                          return context.l10n.invalidNumber;
                         return null;
                       },
                     ),
@@ -364,14 +405,17 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _safetyStockController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       decoration: InputDecoration(
                         labelText: '${context.l10n.safetyStock} *',
                         border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
+                        if (parsed == null || parsed < 0)
+                          return context.l10n.invalidNumber;
                         return null;
                       },
                     ),
@@ -411,13 +455,21 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                           suffixIcon: _selectedExpiryDate != null
                               ? IconButton(
                                   icon: const Icon(Icons.clear, size: 18),
-                                  onPressed: () => setState(() => _selectedExpiryDate = null),
+                                  onPressed: () => setState(
+                                    () => _selectedExpiryDate = null,
+                                  ),
                                 )
-                              : const Icon(Icons.calendar_today_rounded, size: 18),
+                              : const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 18,
+                                ),
                         ),
                         child: Text(
                           _selectedExpiryDate != null
-                              ? AppDateFormatter.formatDate(_selectedExpiryDate!, language: context.l10n.language)
+                              ? AppDateFormatter.formatDate(
+                                  _selectedExpiryDate!,
+                                  language: context.l10n.language,
+                                )
                               : context.l10n.noExpiryDate,
                           style: TextStyle(
                             fontSize: 13,
@@ -443,9 +495,16 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       ? SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(color: colors.onPrimary, strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            color: colors.onPrimary,
+                            strokeWidth: 2,
+                          ),
                         )
-                      : Text(_isEditing ? context.l10n.saveProduct : context.l10n.addProduct),
+                      : Text(
+                          _isEditing
+                              ? context.l10n.saveProduct
+                              : context.l10n.addProduct,
+                        ),
                 ),
               ),
               const SizedBox(height: 16),

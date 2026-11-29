@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
@@ -171,7 +172,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 RadioListTile<ThemeMode>(
                   title: Text(l10n.themeLight),
-                  subtitle: const Text('Clean white & sky blue styling', style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.themeLightDesc, style: const TextStyle(fontSize: 12)),
                   value: ThemeMode.light,
                   groupValue: currentTheme,
                   onChanged: (mode) {
@@ -182,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 RadioListTile<ThemeMode>(
                   title: Text(l10n.themeDark),
-                  subtitle: const Text('Midnight blue & high contrast', style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.themeDarkDesc, style: const TextStyle(fontSize: 12)),
                   value: ThemeMode.dark,
                   groupValue: currentTheme,
                   onChanged: (mode) {
@@ -193,7 +194,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 RadioListTile<ThemeMode>(
                   title: Text(l10n.themeSystem),
-                  subtitle: const Text('Follow system brightness', style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.themeSystemDesc, style: const TextStyle(fontSize: 12)),
                   value: ThemeMode.system,
                   groupValue: currentTheme,
                   onChanged: (mode) {
@@ -274,7 +275,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: const Icon(Icons.hearing_rounded),
                   title: Text(l10n.voiceTest),
-                  subtitle: const Text('Test voice playback in all 3 languages', style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.voiceTestDesc, style: const TextStyle(fontSize: 12)),
                   trailing: ElevatedButton.icon(
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
                     label: Text(l10n.voiceTest),
@@ -322,14 +323,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: Icon(Icons.restart_alt_rounded, color: semantics.warning),
                   title: Text(l10n.resetDemoData),
-                  subtitle: const Text('Restore 15 deterministic products & 30-day sales history', style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.resetDemoDesc, style: const TextStyle(fontSize: 12)),
                   onTap: () => _confirmResetDemo(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: Icon(Icons.sync_rounded, color: colors.primary),
                   title: Text(l10n.reloadTodaySales),
-                  subtitle: const Text("Re-seed today's non-zero sales transactions", style: TextStyle(fontSize: 12)),
+                  subtitle: Text(l10n.reloadTodayDesc, style: const TextStyle(fontSize: 12)),
                   onTap: () => _confirmReloadToday(context),
                 ),
               ],
@@ -364,7 +365,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             l10n.appVersion,
                             style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.bold),
                           ),
-                          const Text('Google DeepMind Agent Demo', style: TextStyle(fontSize: 12)),
+                          Text(l10n.demoSubtitle, style: const TextStyle(fontSize: 12)),
                         ],
                       ),
                     ],
@@ -384,7 +385,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           children: [
                             Icon(Icons.wifi_off_rounded, size: 16, color: colors.primary),
                             const SizedBox(width: 6),
-                            Text('100% Offline by Default', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.primary)),
+                            Text(l10n.offlineSafeDesc, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.primary)),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -394,7 +395,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           children: [
                             Icon(Icons.security_rounded, size: 16, color: semantics.success),
                             const SizedBox(width: 6),
-                            Text('Privacy Safe', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: semantics.success)),
+                            Text(l10n.privacySafeDesc, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: semantics.success)),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -447,19 +448,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             ElevatedButton.icon(
               icon: const Icon(Icons.volume_up_rounded),
-              label: const Text('Test English (en-IN)'),
+              label: Text(l10n.testEnglish),
               onPressed: () => notifier.runVoiceTest(AppLanguage.english),
             ),
             const SizedBox(height: 8),
             ElevatedButton.icon(
               icon: const Icon(Icons.volume_up_rounded),
-              label: const Text('Test Tamil (ta-IN)'),
+              label: Text(l10n.testTamil),
               onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
             ),
             const SizedBox(height: 8),
             ElevatedButton.icon(
               icon: const Icon(Icons.volume_up_rounded),
-              label: const Text('Test Tanglish (ta-IN voice)'),
+              label: Text(l10n.testTanglish),
               onPressed: () => notifier.runVoiceTest(AppLanguage.tanglish),
             ),
           ],
@@ -474,10 +475,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _confirmResetDemo(BuildContext ctxParam) async {
-    final l10n = ctxParam.l10n;
+  Future<void> _confirmResetDemo(BuildContext context) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
-      context: ctxParam,
+      context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.resetDemoData),
         content: Text(l10n.resetDemoConfirm),
@@ -497,20 +498,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (confirmed == true && mounted) {
       final db = ref.read(appDatabaseProvider);
       await DatabaseSeeder(db).resetDatabase();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demo data reset to original seed successfully.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.resetDemoSuccess)),
+        );
+      }
     }
   }
 
-  Future<void> _confirmReloadToday(BuildContext ctxParam) async {
-    final l10n = ctxParam.l10n;
+  Future<void> _confirmReloadToday(BuildContext context) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
-      context: ctxParam,
+      context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.reloadTodaySales),
-        content: const Text("Re-seed today's non-zero sales transactions?"),
+        content: Text(l10n.reloadTodayDesc),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -527,10 +529,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (confirmed == true && mounted) {
       final db = ref.read(appDatabaseProvider);
       await DatabaseSeeder(db).reloadTodaySales();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Today's sales reloaded successfully.")),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.reloadTodaySuccess)),
+        );
+      }
     }
   }
 }
+

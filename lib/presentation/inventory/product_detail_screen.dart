@@ -45,8 +45,8 @@ class ProductDetailScreen extends ConsumerWidget {
 
         if (product == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Product')),
-            body: const Center(child: Text('Product not found or deleted.')),
+            appBar: AppBar(title: Text(context.l10n.productName)),
+            body: Center(child: Text(context.l10n.productNotFound)),
           );
         }
 

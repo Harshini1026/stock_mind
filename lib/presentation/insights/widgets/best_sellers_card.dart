@@ -192,9 +192,9 @@ class BestSellersCard extends ConsumerWidget {
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16.0),
-                    child: Center(child: Text('No sales in selected period.')),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                    child: Center(child: Text(context.l10n.noSalesInPeriod)),
                   );
                 }
 

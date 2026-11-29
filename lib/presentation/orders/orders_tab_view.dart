@@ -62,7 +62,9 @@ class OrdersTabView extends ConsumerWidget {
   }
 
   Future<void> _generateDraftFromSuggestions(
-      BuildContext context, WidgetRef ref) async {
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final draftService = ref.read(purchaseDraftServiceProvider);
     final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
@@ -73,7 +75,9 @@ class OrdersTabView extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('No products need ordering right now! Stock is healthy.'),
+              content: const Text(
+                'No products need ordering right now! Stock is healthy.',
+              ),
               backgroundColor: colors.primary,
             ),
           );
@@ -83,7 +87,9 @@ class OrdersTabView extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Draft #$draftId created with reorder suggestions!'),
+              content: Text(
+                'Draft #$draftId created with reorder suggestions!',
+              ),
               backgroundColor: colors.primary,
             ),
           );
@@ -184,8 +190,9 @@ class OrdersTabView extends ConsumerWidget {
                 itemCount: drafts.length,
                 itemBuilder: (ctx, i) {
                   final draft = drafts[i];
-                  final formattedDate =
-                      DateFormat('dd MMM yyyy, hh:mm a').format(draft.createdAt);
+                  final formattedDate = DateFormat(
+                    'dd MMM yyyy, hh:mm a',
+                  ).format(draft.createdAt);
 
                   return _DraftCard(
                     draft: draft,
@@ -277,7 +284,10 @@ class _DraftCard extends ConsumerWidget {
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusBgColor,
                       borderRadius: BorderRadius.circular(8),
@@ -297,7 +307,9 @@ class _DraftCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 formattedDate,
-                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
 
               const SizedBox(height: 12),
@@ -306,7 +318,10 @@ class _DraftCard extends ConsumerWidget {
 
               // Bottom Row: Line Count & Total Cost
               detailAsync.when(
-                loading: () => const Text('Loading details...', style: AppTextStyles.bodySmall),
+                loading: () => const Text(
+                  'Loading details...',
+                  style: AppTextStyles.bodySmall,
+                ),
                 error: (_, _) => const SizedBox.shrink(),
                 data: (detail) {
                   if (detail == null) return const SizedBox.shrink();

@@ -111,10 +111,10 @@ class UiStrings {
   );
 
   static LocalizedText ownerGreeting(String name) => LocalizedText(
-        en: 'Vanakkam, $name',
-        ta: 'வணக்கம், $name',
-        tanglish: 'Vanakkam, $name',
-      );
+    en: 'Vanakkam, $name',
+    ta: 'வணக்கம், $name',
+    tanglish: 'Vanakkam, $name',
+  );
 
   static const dailyStorePulse = LocalizedText(
     en: 'Daily Store Pulse',
@@ -245,11 +245,7 @@ class UiStrings {
     tanglish: 'Category',
   );
 
-  static const unit = LocalizedText(
-    en: 'Unit',
-    ta: 'அளவீடு',
-    tanglish: 'Unit',
-  );
+  static const unit = LocalizedText(en: 'Unit', ta: 'அளவீடு', tanglish: 'Unit');
 
   static const costPrice = LocalizedText(
     en: 'Cost Price (₹)',
@@ -383,6 +379,24 @@ class UiStrings {
     tanglish: 'No Expiry Date (Optional)',
   );
 
+  static const productNotFound = LocalizedText(
+    en: 'Product not found or deleted.',
+    ta: 'பொருள் கிடைக்கவில்லை அல்லது நீக்கப்பட்டது.',
+    tanglish: 'Product kedaikala or delete aayiduchu.',
+  );
+
+  static const resetFilters = LocalizedText(
+    en: 'Reset Search & Filters',
+    ta: 'தேடல் மற்றும் வடிகட்டிகளை மீட்டமை',
+    tanglish: 'Search & Filters Reset Pannu',
+  );
+
+  static const setCount = LocalizedText(
+    en: 'Set Count',
+    ta: 'எண்ணிக்கை அமை',
+    tanglish: 'Count Set Pannu',
+  );
+
   // =========================================================================
   // 4. BILLING SCREEN & CART
   // =========================================================================
@@ -398,11 +412,7 @@ class UiStrings {
     tanglish: 'Product thedunga illa mic tap pannunga...',
   );
 
-  static const cart = LocalizedText(
-    en: 'Cart',
-    ta: 'கூடை',
-    tanglish: 'Cart',
-  );
+  static const cart = LocalizedText(en: 'Cart', ta: 'கூடை', tanglish: 'Cart');
 
   static const cartEmpty = LocalizedText(
     en: 'Cart is empty. Add products to bill.',
@@ -423,10 +433,10 @@ class UiStrings {
   );
 
   static LocalizedText itemsCount(int count) => LocalizedText(
-        en: '$count items',
-        ta: '$count பொருட்கள்',
-        tanglish: '$count items',
-      );
+    en: '$count items',
+    ta: '$count பொருட்கள்',
+    tanglish: '$count items',
+  );
 
   static const checkout = LocalizedText(
     en: 'Checkout',
@@ -447,10 +457,10 @@ class UiStrings {
   );
 
   static LocalizedText billReadySpeech(int total) => LocalizedText(
-        en: 'Bill ready. Total $total rupees.',
-        ta: 'பில் ரெடி. மொத்தம் $total ரூபாய்.',
-        tanglish: 'Bill ready. Total $total rupees.',
-      );
+    en: 'Bill ready. Total $total rupees.',
+    ta: 'பில் தயார். மொத்தம் $total ரூபாய்.',
+    tanglish: 'Bill ready. Moththam $total rupees.',
+  );
 
   static const printOrShare = LocalizedText(
     en: 'Share / Done',
@@ -470,11 +480,7 @@ class UiStrings {
     tanglish: 'Cash',
   );
 
-  static const upi = LocalizedText(
-    en: 'UPI',
-    ta: 'யுபிஐ',
-    tanglish: 'UPI',
-  );
+  static const upi = LocalizedText(en: 'UPI', ta: 'யுபிஐ', tanglish: 'UPI');
 
   static const customDiscount = LocalizedText(
     en: 'Discount',
@@ -593,6 +599,42 @@ class UiStrings {
     tanglish: 'Profit increase panna tips',
   );
 
+  static const noSalesInPeriod = LocalizedText(
+    en: 'No sales in selected period.',
+    ta: 'தேர்ந்தெடுக்கப்பட்ட காலத்தில் விற்பனை இல்லை.',
+    tanglish: 'Select panna period-la sales illa.',
+  );
+
+  static const noForecastData = LocalizedText(
+    en: 'No forecast data available.',
+    ta: 'முன்னறிவிப்பு தரவு எதுவும் இல்லை.',
+    tanglish: 'Forecast data edhuvum illa.',
+  );
+
+  static const noSuggestionsAvailable = LocalizedText(
+    en: 'No suggestions available to explain right now.',
+    ta: 'விளக்குவதற்கு தற்போது பரிந்துரைகள் எதுவும் இல்லை.',
+    tanglish: 'Ippo explain panna suggestions edhuvum illa.',
+  );
+
+  static const days7 = LocalizedText(
+    en: '7 Days',
+    ta: '7 நாட்கள்',
+    tanglish: '7 Days',
+  );
+
+  static const days30 = LocalizedText(
+    en: '30 Days',
+    ta: '30 நாட்கள்',
+    tanglish: '30 Days',
+  );
+
+  static const noSalesThisWeek = LocalizedText(
+    en: 'No sales recorded this week.',
+    ta: 'இந்த வாரம் விற்பனை எதுவும் பதிவாகவில்லை.',
+    tanglish: 'Indha vaaram sales edhuvum illa.',
+  );
+
   // =========================================================================
   // 6. ORDERS & REPORTS SCREEN
   // =========================================================================
@@ -654,6 +696,90 @@ class UiStrings {
     en: 'Discard Draft',
     ta: 'டிராஃப்ட் நீக்கு',
     tanglish: 'Discard Draft',
+  );
+
+  static const reportsTabOrdersReports = LocalizedText(
+    en: 'Orders & Reports',
+    ta: 'ஆர்டர்கள் மற்றும் அறிக்கைகள்',
+    tanglish: 'Orders & Reports',
+  );
+
+  static const dateLabel = LocalizedText(
+    en: 'Date',
+    ta: 'தேதி',
+    tanglish: 'Date',
+  );
+
+  static const approveDraftTitle = LocalizedText(
+    en: 'Approve Draft Order?',
+    ta: 'வரைவு ஆர்டரை அங்கீகரிக்கவா?',
+    tanglish: 'Draft Order-ah approve pannalaama?',
+  );
+
+  static const approveDraftSuccess = LocalizedText(
+    en: 'Order approved! Ready to receive when goods arrive.',
+    ta: 'ஆர்டர் அங்கீகரிக்கப்பட்டது! பொருட்கள் வரும்போது பெற தயாராக உள்ளது.',
+    tanglish: 'Order approve aayiduchu! Goods varum pothu receive pannalaam.',
+  );
+
+  static const approve = LocalizedText(
+    en: 'Approve',
+    ta: 'அங்கீகரி',
+    tanglish: 'Approve Pannu',
+  );
+
+  static const discardDraftTitle = LocalizedText(
+    en: 'Discard Draft Order?',
+    ta: 'வரைவு ஆர்டரை நிராகரிக்கவா?',
+    tanglish: 'Draft Order-ah discard pannalaama?',
+  );
+
+  static const discardDraftSuccess = LocalizedText(
+    en: 'Draft discarded.',
+    ta: 'வரைவு நிராகரிக்கப்பட்டது.',
+    tanglish: 'Draft discard aayiduchu.',
+  );
+
+  static const discard = LocalizedText(
+    en: 'Discard',
+    ta: 'நிராகரி',
+    tanglish: 'Discard',
+  );
+
+  static const markOrderReceivedTitle = LocalizedText(
+    en: 'Mark Order Received?',
+    ta: 'ஆர்டர் பெறப்பட்டதாக குறிக்கவா?',
+    tanglish: 'Order receive aayiduchu-nu mark pannalaama?',
+  );
+
+  static const markOrderReceivedSuccess = LocalizedText(
+    en: 'Items received! Inventory stocks have been updated.',
+    ta: 'பொருட்கள் பெறப்பட்டன! சரக்கு இருப்பு புதுப்பிக்கப்பட்டது.',
+    tanglish: 'Items receive aayiduchu! Inventory stock update aayiduchu.',
+  );
+
+  static const confirmReceived = LocalizedText(
+    en: 'Confirm Received',
+    ta: 'பெற்றதை உறுதிசெய்',
+    tanglish: 'Received Confirm Pannu',
+  );
+
+  static const draftNotFound = LocalizedText(
+    en: 'Draft not found',
+    ta: 'வரைவு கிடைக்கவில்லை',
+    tanglish: 'Draft kedaikala',
+  );
+
+  static const approveDraftButton = LocalizedText(
+    en: 'Approve Draft',
+    ta: 'வரைவை அங்கீகரி',
+    tanglish: 'Draft Approve',
+  );
+
+  static const markReceivedSimulate = LocalizedText(
+    en: 'Mark Received (Simulate Arrival)',
+    ta: 'பெறப்பட்டதாக குறி (வரவை உருவகப்படுத்து)',
+    tanglish: 'Mark Received (Simulate Arrival)',
   );
 
   static const noOrdersFound = LocalizedText(
@@ -723,16 +849,16 @@ class UiStrings {
   );
 
   static LocalizedText billsCount(int count) => LocalizedText(
-        en: '$count bills',
-        ta: '$count பில்கள்',
-        tanglish: '$count bills',
-      );
+    en: '$count bills',
+    ta: '$count பில்கள்',
+    tanglish: '$count bills',
+  );
 
   static LocalizedText productsSold(int count) => LocalizedText(
-        en: '$count items sold',
-        ta: '$count பொருட்கள் விற்பனை',
-        tanglish: '$count items sold',
-      );
+    en: '$count items sold',
+    ta: '$count பொருட்கள் விற்பனை',
+    tanglish: '$count items sold',
+  );
 
   static const addExpense = LocalizedText(
     en: 'Add Expense',
@@ -822,10 +948,10 @@ class UiStrings {
   );
 
   static LocalizedText statusExpiringInDays(int days) => LocalizedText(
-        en: 'Expiring in $days days',
-        ta: '$days நாட்களில் காலாவதி',
-        tanglish: '$days days-la expiry',
-      );
+    en: 'Expiring in $days days',
+    ta: '$days நாட்களில் காலாவதி',
+    tanglish: '$days days-la expiry',
+  );
 
   // =========================================================================
   // 8. ASSISTANT TAB & EMPTY STATES
@@ -882,6 +1008,84 @@ class UiStrings {
     en: 'Clear Chat',
     ta: 'அரட்டையை அழி',
     tanglish: 'Clear Chat',
+  );
+
+  static const allowMic = LocalizedText(
+    en: 'Allow Mic',
+    ta: 'மைக் அனுமதி',
+    tanglish: 'Mic Allow Pannu',
+  );
+
+  static const openSettings = LocalizedText(
+    en: 'Open Settings',
+    ta: 'அமைப்புகளைத் திற',
+    tanglish: 'Settings Open Pannu',
+  );
+
+  static const installTamilVoiceTitle = LocalizedText(
+    en: 'Install Tamil Voice',
+    ta: 'தமிழ் குரலை நிறுவுக',
+    tanglish: 'Tamil Voice Install Pannunga',
+  );
+
+  static const installTamilVoiceDesc = LocalizedText(
+    en: 'Google TTS provides natural Tamil pronunciation on Android:',
+    ta: 'Google TTS ஆண்ட்ராய்டில் இயல்பான தமிழ் உச்சரிப்பை வழங்குகிறது:',
+    tanglish: 'Google TTS Android-la natural Tamil pronunciation tharum:',
+  );
+
+  static const installTamilVoiceStep1 = LocalizedText(
+    en: '1. Open Phone Settings > Accessibility > Text-to-speech output.',
+    ta: '1. போன் Settings > Accessibility > Text-to-speech output திறக்கவும்.',
+    tanglish: '1. Phone Settings > Accessibility > Text-to-speech output open pannunga.',
+  );
+
+  static const installTamilVoiceStep2 = LocalizedText(
+    en: '2. Tap Gear (⚙) next to Speech Recognition and Synthesis from Google.',
+    ta: '2. Speech Recognition and Synthesis from Google அருகில் உள்ள Gear (⚙) தொடவும்.',
+    tanglish: '2. Speech Recognition and Synthesis from Google pakkathula Gear (⚙) tap pannunga.',
+  );
+
+  static const installTamilVoiceStep3 = LocalizedText(
+    en: '3. Tap Install voice data > Tamil (India).',
+    ta: '3. Install voice data > Tamil (India) தொடவும்.',
+    tanglish: '3. Install voice data > Tamil (India) tap pannunga.',
+  );
+
+  static const installTamilVoiceStep4 = LocalizedText(
+    en: '4. Download the Tamil voice pack (~15 MB).',
+    ta: '4. தமிழ் குரல் தொகுப்பை (~15 MB) பதிவிறக்கவும்.',
+    tanglish: '4. Tamil voice pack-ah (~15 MB) download pannunga.',
+  );
+
+  static const ttsVoiceTestTitle = LocalizedText(
+    en: 'TTS Voice Test',
+    ta: 'TTS குரல் சோதனை',
+    tanglish: 'TTS Voice Test',
+  );
+
+  static const ttsVoiceTestPrompt = LocalizedText(
+    en: 'Tap a button to test speech output:',
+    ta: 'குரல் வெளியீட்டை சோதிக்க பொத்தானைத் தொடவும்:',
+    tanglish: 'Speech test panna button tap pannunga:',
+  );
+
+  static const testEnglish = LocalizedText(
+    en: 'Test English (en-IN)',
+    ta: 'ஆங்கில சோதனை (en-IN)',
+    tanglish: 'English Test (en-IN)',
+  );
+
+  static const testTamil = LocalizedText(
+    en: 'Test Tamil (ta-IN)',
+    ta: 'தமிழ் சோதனை (ta-IN)',
+    tanglish: 'Tamil Test (ta-IN)',
+  );
+
+  static const testTanglish = LocalizedText(
+    en: 'Test Tanglish (ta-IN voice)',
+    ta: 'தங்கிலீஷ் சோதனை (ta-IN)',
+    tanglish: 'Tanglish Test (ta-IN voice)',
   );
 
   static const voiceTest = LocalizedText(
@@ -1105,7 +1309,7 @@ class UiStrings {
 
   static const offlineNote = LocalizedText(
     en: 'StockMind works 100% offline without any API keys or network connection.',
-    ta: 'StockMind இணையம் மற்றும் எந்த API கீயும் இல்லாமல் ஆஃப்லைனில் முழுமையாக இயங்கும்.',
+    ta: 'StockMind இணையம் மற்றும் எந்த API கீயும் இல்லாமல் 100% ஆஃப்லைனில் இயங்கும்.',
     tanglish: 'StockMind 100% offline-la network illaama vela seiyum.',
   );
 
@@ -1113,6 +1317,72 @@ class UiStrings {
     en: 'Privacy Guarantee: All business and inventory data stays securely on your phone. Gemini only receives product names and summary figures when explicitly enabled.',
     ta: 'தனியுரிமை உறுதி: உங்கள் வியாபாரத் தரவுகள் அனைத்தும் உங்கள் போனிலேயே பாதுகாப்பாக இருக்கும்.',
     tanglish: 'Privacy: Ella business data-vum unga phone-la dhaan irukkum.',
+  );
+
+  static const themeLightDesc = LocalizedText(
+    en: 'Clean white & sky blue styling',
+    ta: 'வெள்ளை மற்றும் நீல வடிவமைப்பு',
+    tanglish: 'Clean white & sky blue styling',
+  );
+
+  static const themeDarkDesc = LocalizedText(
+    en: 'Midnight blue & high contrast',
+    ta: 'நள்ளிரவு நீலம் மற்றும் உயர் மாறுபாடு',
+    tanglish: 'Midnight blue & high contrast',
+  );
+
+  static const themeSystemDesc = LocalizedText(
+    en: 'Follow system brightness',
+    ta: 'கணினி அமைப்பைப் பின்தொடரவும்',
+    tanglish: 'System brightness follow pannum',
+  );
+
+  static const voiceTestDesc = LocalizedText(
+    en: 'Test voice playback in all 3 languages',
+    ta: 'அனைத்து 3 மொழிகளிலும் குரல் சோதிக்கவும்',
+    tanglish: 'Ellam 3 languages-layum voice test pannunga',
+  );
+
+  static const resetDemoDesc = LocalizedText(
+    en: 'Restore 15 deterministic products & 30-day sales history',
+    ta: '15 தயாரிப்புகள் & 30 நாள் விற்பனை வரலாற்றை மீட்டமைக்கவும்',
+    tanglish: '15 products & 30-day sales history restore pannum',
+  );
+
+  static const reloadTodayDesc = LocalizedText(
+    en: "Re-seed today's non-zero sales transactions",
+    ta: 'இன்றைய விற்பனைப் பரிவர்த்தனைகளை மீண்டும் விதைக்கவும்',
+    tanglish: "Innaiku non-zero sales transactions re-seed pannum",
+  );
+
+  static const demoSubtitle = LocalizedText(
+    en: 'Google DeepMind Agent Demo',
+    ta: 'கூகிள் டீப்மைண்ட் ஏஜென்ட் டெமோ',
+    tanglish: 'Google DeepMind Agent Demo',
+  );
+
+  static const offlineSafeDesc = LocalizedText(
+    en: '100% Offline by Default',
+    ta: '100% இயல்பாகவே ஆஃப்லைனில் இயங்கும்',
+    tanglish: '100% Offline by Default',
+  );
+
+  static const privacySafeDesc = LocalizedText(
+    en: 'Privacy Safe',
+    ta: 'தனியுரிமை பாதுகாப்பானது',
+    tanglish: 'Privacy Safe',
+  );
+
+  static const resetDemoSuccess = LocalizedText(
+    en: 'Demo data reset to original seed successfully.',
+    ta: 'டெமோ தரவு அசல் நிலைக்கு வெற்றிகரமாக மீட்டமைக்கப்பட்டது.',
+    tanglish: 'Demo data original seed-ku reset aayiduchu.',
+  );
+
+  static const reloadTodaySuccess = LocalizedText(
+    en: "Today's sales reloaded successfully.",
+    ta: 'இன்றைய விற்பனை வெற்றிகரமாக மீண்டும் ஏற்றப்பட்டது.',
+    tanglish: "Innaiku sales reload aayiduchu.",
   );
 
   // =========================================================================
@@ -1130,11 +1400,7 @@ class UiStrings {
     tanglish: 'Cancel',
   );
 
-  static const save = LocalizedText(
-    en: 'Save',
-    ta: 'சேமி',
-    tanglish: 'Save',
-  );
+  static const save = LocalizedText(en: 'Save', ta: 'சேமி', tanglish: 'Save');
 
   static const delete = LocalizedText(
     en: 'Delete',
@@ -1190,33 +1456,46 @@ class UiStringsResolver {
   String get offlineStore => UiStrings.offlineStore.forLanguage(language);
   String get newBillButton => UiStrings.newBillButton.forLanguage(language);
   String get keyMetrics => UiStrings.keyMetrics.forLanguage(language);
-  String get recentTransactions => UiStrings.recentTransactions.forLanguage(language);
+  String get recentTransactions =>
+      UiStrings.recentTransactions.forLanguage(language);
   String get salesTrend7Days => UiStrings.salesTrend7Days.forLanguage(language);
-  String get noTransactionsYet => UiStrings.noTransactionsYet.forLanguage(language);
+  String get noTransactionsYet =>
+      UiStrings.noTransactionsYet.forLanguage(language);
   String get statTodaySales => UiStrings.statTodaySales.forLanguage(language);
-  String get statEstimatedProfit => UiStrings.statEstimatedProfit.forLanguage(language);
-  String get statLowStockAlerts => UiStrings.statLowStockAlerts.forLanguage(language);
-  String get statActiveProducts => UiStrings.statActiveProducts.forLanguage(language);
+  String get statEstimatedProfit =>
+      UiStrings.statEstimatedProfit.forLanguage(language);
+  String get statLowStockAlerts =>
+      UiStrings.statLowStockAlerts.forLanguage(language);
+  String get statActiveProducts =>
+      UiStrings.statActiveProducts.forLanguage(language);
   String get askStockMind => UiStrings.askStockMind.forLanguage(language);
-  String ownerGreeting(String name) => UiStrings.ownerGreeting(name).forLanguage(language);
+  String ownerGreeting(String name) =>
+      UiStrings.ownerGreeting(name).forLanguage(language);
   String get dailyStorePulse => UiStrings.dailyStorePulse.forLanguage(language);
   String get totalRevenue => UiStrings.totalRevenue.forLanguage(language);
   String get vsYesterday => UiStrings.vsYesterday.forLanguage(language);
-  String get thirtyDayRecorded => UiStrings.thirtyDayRecorded.forLanguage(language);
-  String get afterCostExpenses => UiStrings.afterCostExpenses.forLanguage(language);
+  String get thirtyDayRecorded =>
+      UiStrings.thirtyDayRecorded.forLanguage(language);
+  String get afterCostExpenses =>
+      UiStrings.afterCostExpenses.forLanguage(language);
   String get totalProducts => UiStrings.totalProducts.forLanguage(language);
   String get activeInventory => UiStrings.activeInventory.forLanguage(language);
-  String get lowStockProducts => UiStrings.lowStockProducts.forLanguage(language);
-  String get requiresRestocking => UiStrings.requiresRestocking.forLanguage(language);
+  String get lowStockProducts =>
+      UiStrings.lowStockProducts.forLanguage(language);
+  String get requiresRestocking =>
+      UiStrings.requiresRestocking.forLanguage(language);
   String get allHealthyStock => UiStrings.allHealthyStock.forLanguage(language);
   String get needRestock => UiStrings.needRestock.forLanguage(language);
   String get allHealthy => UiStrings.allHealthy.forLanguage(language);
-  String get loadingDashboard => UiStrings.loadingDashboard.forLanguage(language);
-  String get failedToLoadDashboard => UiStrings.failedToLoadDashboard.forLanguage(language);
+  String get loadingDashboard =>
+      UiStrings.loadingDashboard.forLanguage(language);
+  String get failedToLoadDashboard =>
+      UiStrings.failedToLoadDashboard.forLanguage(language);
 
   // 3. Inventory
   String get inventoryTitle => UiStrings.inventoryTitle.forLanguage(language);
-  String get searchProductHint => UiStrings.searchProductHint.forLanguage(language);
+  String get searchProductHint =>
+      UiStrings.searchProductHint.forLanguage(language);
   String get addProduct => UiStrings.addProduct.forLanguage(language);
   String get editProduct => UiStrings.editProduct.forLanguage(language);
   String get productName => UiStrings.productName.forLanguage(language);
@@ -1237,27 +1516,36 @@ class UiStringsResolver {
   String get lowStockFilter => UiStrings.lowStockFilter.forLanguage(language);
   String get expiringFilter => UiStrings.expiringFilter.forLanguage(language);
   String get noProductsFound => UiStrings.noProductsFound.forLanguage(language);
-  String get sellingBelowCostWarning => UiStrings.sellingBelowCostWarning.forLanguage(language);
+  String get sellingBelowCostWarning =>
+      UiStrings.sellingBelowCostWarning.forLanguage(language);
   String get aliasesLabel => UiStrings.aliasesLabel.forLanguage(language);
   String get fieldRequired => UiStrings.fieldRequired.forLanguage(language);
   String get invalidNumber => UiStrings.invalidNumber.forLanguage(language);
   String get greaterThanZero => UiStrings.greaterThanZero.forLanguage(language);
-  String get deliveryDaysLabel => UiStrings.deliveryDaysLabel.forLanguage(language);
-  String get selectExpiryDate => UiStrings.selectExpiryDate.forLanguage(language);
+  String get deliveryDaysLabel =>
+      UiStrings.deliveryDaysLabel.forLanguage(language);
+  String get selectExpiryDate =>
+      UiStrings.selectExpiryDate.forLanguage(language);
   String get noExpiryDate => UiStrings.noExpiryDate.forLanguage(language);
+  String get productNotFound => UiStrings.productNotFound.forLanguage(language);
+  String get resetFilters => UiStrings.resetFilters.forLanguage(language);
+  String get setCount => UiStrings.setCount.forLanguage(language);
 
   // 4. Billing
   String get billingTitle => UiStrings.billingTitle.forLanguage(language);
-  String get searchOrVoiceHint => UiStrings.searchOrVoiceHint.forLanguage(language);
+  String get searchOrVoiceHint =>
+      UiStrings.searchOrVoiceHint.forLanguage(language);
   String get cart => UiStrings.cart.forLanguage(language);
   String get cartEmpty => UiStrings.cartEmpty.forLanguage(language);
   String get clearCart => UiStrings.clearCart.forLanguage(language);
   String get totalAmount => UiStrings.totalAmount.forLanguage(language);
-  String itemsCount(int count) => UiStrings.itemsCount(count).forLanguage(language);
+  String itemsCount(int count) =>
+      UiStrings.itemsCount(count).forLanguage(language);
   String get checkout => UiStrings.checkout.forLanguage(language);
   String get billSuccess => UiStrings.billSuccess.forLanguage(language);
   String get receiptTitle => UiStrings.receiptTitle.forLanguage(language);
-  String billReadySpeech(int total) => UiStrings.billReadySpeech(total).forLanguage(language);
+  String billReadySpeech(int total) =>
+      UiStrings.billReadySpeech(total).forLanguage(language);
   String get printOrShare => UiStrings.printOrShare.forLanguage(language);
   String get paymentMode => UiStrings.paymentMode.forLanguage(language);
   String get cash => UiStrings.cash.forLanguage(language);
@@ -1270,31 +1558,77 @@ class UiStringsResolver {
 
   // 5. Insights
   String get insightsTitle => UiStrings.insightsTitle.forLanguage(language);
-  String get insightsSubtitle => UiStrings.insightsSubtitle.forLanguage(language);
+  String get insightsSubtitle =>
+      UiStrings.insightsSubtitle.forLanguage(language);
   String get explainAll => UiStrings.explainAll.forLanguage(language);
   String get stopAudio => UiStrings.stopAudio.forLanguage(language);
-  String get bestSellersCardTitle => UiStrings.bestSellersCardTitle.forLanguage(language);
-  String get bestSellersCardSubtitle => UiStrings.bestSellersCardSubtitle.forLanguage(language);
-  String get slowMoversCardTitle => UiStrings.slowMoversCardTitle.forLanguage(language);
-  String get slowMoversCardSubtitle => UiStrings.slowMoversCardSubtitle.forLanguage(language);
-  String get demandForecastCardTitle => UiStrings.demandForecastCardTitle.forLanguage(language);
-  String get demandForecastCardSubtitle => UiStrings.demandForecastCardSubtitle.forLanguage(language);
-  String get salesComparisonCardTitle => UiStrings.salesComparisonCardTitle.forLanguage(language);
-  String get salesComparisonCardSubtitle => UiStrings.salesComparisonCardSubtitle.forLanguage(language);
-  String get topSuggestionsCardTitle => UiStrings.topSuggestionsCardTitle.forLanguage(language);
-  String get topSuggestionsCardSubtitle => UiStrings.topSuggestionsCardSubtitle.forLanguage(language);
+  String get bestSellersCardTitle =>
+      UiStrings.bestSellersCardTitle.forLanguage(language);
+  String get bestSellersCardSubtitle =>
+      UiStrings.bestSellersCardSubtitle.forLanguage(language);
+  String get slowMoversCardTitle =>
+      UiStrings.slowMoversCardTitle.forLanguage(language);
+  String get slowMoversCardSubtitle =>
+      UiStrings.slowMoversCardSubtitle.forLanguage(language);
+  String get demandForecastCardTitle =>
+      UiStrings.demandForecastCardTitle.forLanguage(language);
+  String get demandForecastCardSubtitle =>
+      UiStrings.demandForecastCardSubtitle.forLanguage(language);
+  String get salesComparisonCardTitle =>
+      UiStrings.salesComparisonCardTitle.forLanguage(language);
+  String get salesComparisonCardSubtitle =>
+      UiStrings.salesComparisonCardSubtitle.forLanguage(language);
+  String get topSuggestionsCardTitle =>
+      UiStrings.topSuggestionsCardTitle.forLanguage(language);
+  String get topSuggestionsCardSubtitle =>
+      UiStrings.topSuggestionsCardSubtitle.forLanguage(language);
+  String get noSalesInPeriod => UiStrings.noSalesInPeriod.forLanguage(language);
+  String get noForecastData => UiStrings.noForecastData.forLanguage(language);
+  String get noSuggestionsAvailable =>
+      UiStrings.noSuggestionsAvailable.forLanguage(language);
+  String get days7 => UiStrings.days7.forLanguage(language);
+  String get days30 => UiStrings.days30.forLanguage(language);
+  String get noSalesThisWeek => UiStrings.noSalesThisWeek.forLanguage(language);
 
   // 6. Orders & Reports
   String get ordersTab => UiStrings.ordersTab.forLanguage(language);
   String get reportsTab => UiStrings.reportsTab.forLanguage(language);
-  String get createPurchaseDraft => UiStrings.createPurchaseDraft.forLanguage(language);
-  String get draftStatusDraft => UiStrings.draftStatusDraft.forLanguage(language);
-  String get draftStatusApproved => UiStrings.draftStatusApproved.forLanguage(language);
-  String get draftStatusReceived => UiStrings.draftStatusReceived.forLanguage(language);
-  String get draftStatusDiscarded => UiStrings.draftStatusDiscarded.forLanguage(language);
+  String get createPurchaseDraft =>
+      UiStrings.createPurchaseDraft.forLanguage(language);
+  String get draftStatusDraft =>
+      UiStrings.draftStatusDraft.forLanguage(language);
+  String get draftStatusApproved =>
+      UiStrings.draftStatusApproved.forLanguage(language);
+  String get draftStatusReceived =>
+      UiStrings.draftStatusReceived.forLanguage(language);
+  String get draftStatusDiscarded =>
+      UiStrings.draftStatusDiscarded.forLanguage(language);
   String get markReceived => UiStrings.markReceived.forLanguage(language);
   String get approveDraft => UiStrings.approveDraft.forLanguage(language);
   String get discardDraft => UiStrings.discardDraft.forLanguage(language);
+  String get reportsTabOrdersReports =>
+      UiStrings.reportsTabOrdersReports.forLanguage(language);
+  String get dateLabel => UiStrings.dateLabel.forLanguage(language);
+  String get approveDraftTitle =>
+      UiStrings.approveDraftTitle.forLanguage(language);
+  String get approveDraftSuccess =>
+      UiStrings.approveDraftSuccess.forLanguage(language);
+  String get approve => UiStrings.approve.forLanguage(language);
+  String get discardDraftTitle =>
+      UiStrings.discardDraftTitle.forLanguage(language);
+  String get discardDraftSuccess =>
+      UiStrings.discardDraftSuccess.forLanguage(language);
+  String get discard => UiStrings.discard.forLanguage(language);
+  String get markOrderReceivedTitle =>
+      UiStrings.markOrderReceivedTitle.forLanguage(language);
+  String get markOrderReceivedSuccess =>
+      UiStrings.markOrderReceivedSuccess.forLanguage(language);
+  String get confirmReceived => UiStrings.confirmReceived.forLanguage(language);
+  String get draftNotFound => UiStrings.draftNotFound.forLanguage(language);
+  String get approveDraftButton =>
+      UiStrings.approveDraftButton.forLanguage(language);
+  String get markReceivedSimulate =>
+      UiStrings.markReceivedSimulate.forLanguage(language);
   String get noOrdersFound => UiStrings.noOrdersFound.forLanguage(language);
   String get dailyReport => UiStrings.dailyReport.forLanguage(language);
   String get monthlyReport => UiStrings.monthlyReport.forLanguage(language);
@@ -1306,29 +1640,37 @@ class UiStringsResolver {
   String get cogs => UiStrings.cogs.forLanguage(language);
   String get expenses => UiStrings.expenses.forLanguage(language);
   String get netProfit => UiStrings.netProfit.forLanguage(language);
-  String billsCount(int count) => UiStrings.billsCount(count).forLanguage(language);
-  String productsSold(int count) => UiStrings.productsSold(count).forLanguage(language);
+  String billsCount(int count) =>
+      UiStrings.billsCount(count).forLanguage(language);
+  String productsSold(int count) =>
+      UiStrings.productsSold(count).forLanguage(language);
   String get addExpense => UiStrings.addExpense.forLanguage(language);
   String get expenseCategory => UiStrings.expenseCategory.forLanguage(language);
   String get expenseAmount => UiStrings.expenseAmount.forLanguage(language);
   String get expenseNote => UiStrings.expenseNote.forLanguage(language);
-  String get deleteExpenseConfirm => UiStrings.deleteExpenseConfirm.forLanguage(language);
+  String get deleteExpenseConfirm =>
+      UiStrings.deleteExpenseConfirm.forLanguage(language);
   String get categoryRent => UiStrings.categoryRent.forLanguage(language);
-  String get categoryElectricity => UiStrings.categoryElectricity.forLanguage(language);
-  String get categoryTransport => UiStrings.categoryTransport.forLanguage(language);
+  String get categoryElectricity =>
+      UiStrings.categoryElectricity.forLanguage(language);
+  String get categoryTransport =>
+      UiStrings.categoryTransport.forLanguage(language);
   String get categoryWages => UiStrings.categoryWages.forLanguage(language);
   String get categoryOther => UiStrings.categoryOther.forLanguage(language);
 
   // 7. Status Chips
   String get statusInStock => UiStrings.statusInStock.forLanguage(language);
   String get statusLowStock => UiStrings.statusLowStock.forLanguage(language);
-  String get statusOutOfStock => UiStrings.statusOutOfStock.forLanguage(language);
+  String get statusOutOfStock =>
+      UiStrings.statusOutOfStock.forLanguage(language);
   String get statusExpired => UiStrings.statusExpired.forLanguage(language);
-  String statusExpiringInDays(int days) => UiStrings.statusExpiringInDays(days).forLanguage(language);
+  String statusExpiringInDays(int days) =>
+      UiStrings.statusExpiringInDays(days).forLanguage(language);
 
   // 8. Assistant
   String get assistantTitle => UiStrings.assistantTitle.forLanguage(language);
-  String get assistantEmptyHint => UiStrings.assistantEmptyHint.forLanguage(language);
+  String get assistantEmptyHint =>
+      UiStrings.assistantEmptyHint.forLanguage(language);
   String get onboardingCmd1 => UiStrings.onboardingCmd1.forLanguage(language);
   String get onboardingCmd2 => UiStrings.onboardingCmd2.forLanguage(language);
   String get onboardingCmd3 => UiStrings.onboardingCmd3.forLanguage(language);
@@ -1336,18 +1678,44 @@ class UiStringsResolver {
   String get typeMessageHint => UiStrings.typeMessageHint.forLanguage(language);
   String get sendButton => UiStrings.sendButton.forLanguage(language);
   String get clearChat => UiStrings.clearChat.forLanguage(language);
+  String get allowMic => UiStrings.allowMic.forLanguage(language);
+  String get openSettings => UiStrings.openSettings.forLanguage(language);
+  String get installTamilVoiceTitle =>
+      UiStrings.installTamilVoiceTitle.forLanguage(language);
+  String get installTamilVoiceDesc =>
+      UiStrings.installTamilVoiceDesc.forLanguage(language);
+  String get installTamilVoiceStep1 =>
+      UiStrings.installTamilVoiceStep1.forLanguage(language);
+  String get installTamilVoiceStep2 =>
+      UiStrings.installTamilVoiceStep2.forLanguage(language);
+  String get installTamilVoiceStep3 =>
+      UiStrings.installTamilVoiceStep3.forLanguage(language);
+  String get installTamilVoiceStep4 =>
+      UiStrings.installTamilVoiceStep4.forLanguage(language);
+  String get ttsVoiceTestTitle =>
+      UiStrings.ttsVoiceTestTitle.forLanguage(language);
+  String get ttsVoiceTestPrompt =>
+      UiStrings.ttsVoiceTestPrompt.forLanguage(language);
+  String get testEnglish => UiStrings.testEnglish.forLanguage(language);
+  String get testTamil => UiStrings.testTamil.forLanguage(language);
+  String get testTanglish => UiStrings.testTanglish.forLanguage(language);
   String get voiceTest => UiStrings.voiceTest.forLanguage(language);
-  String get missingTamilVoiceTitle => UiStrings.missingTamilVoiceTitle.forLanguage(language);
-  String get installVoiceAction => UiStrings.installVoiceAction.forLanguage(language);
+  String get missingTamilVoiceTitle =>
+      UiStrings.missingTamilVoiceTitle.forLanguage(language);
+  String get installVoiceAction =>
+      UiStrings.installVoiceAction.forLanguage(language);
 
   // 9. Settings
   String get settingsTitle => UiStrings.settingsTitle.forLanguage(language);
-  String get shopProfileSection => UiStrings.shopProfileSection.forLanguage(language);
+  String get shopProfileSection =>
+      UiStrings.shopProfileSection.forLanguage(language);
   String get shopNameLabel => UiStrings.shopNameLabel.forLanguage(language);
   String get ownerNameLabel => UiStrings.ownerNameLabel.forLanguage(language);
   String get languageSection => UiStrings.languageSection.forLanguage(language);
-  String get languageDescription => UiStrings.languageDescription.forLanguage(language);
-  String get appearanceSection => UiStrings.appearanceSection.forLanguage(language);
+  String get languageDescription =>
+      UiStrings.languageDescription.forLanguage(language);
+  String get appearanceSection =>
+      UiStrings.appearanceSection.forLanguage(language);
   String get themeLight => UiStrings.themeLight.forLanguage(language);
   String get themeDark => UiStrings.themeDark.forLanguage(language);
   String get themeSystem => UiStrings.themeSystem.forLanguage(language);
@@ -1358,24 +1726,42 @@ class UiStringsResolver {
   String get autoListenDesc => UiStrings.autoListenDesc.forLanguage(language);
   String get speechSpeed => UiStrings.speechSpeed.forLanguage(language);
   String get speechSpeedSlow => UiStrings.speechSpeedSlow.forLanguage(language);
-  String get speechSpeedNormal => UiStrings.speechSpeedNormal.forLanguage(language);
+  String get speechSpeedNormal =>
+      UiStrings.speechSpeedNormal.forLanguage(language);
   String get speechSpeedFast => UiStrings.speechSpeedFast.forLanguage(language);
-  String get tamilVoiceStatus => UiStrings.tamilVoiceStatus.forLanguage(language);
+  String get tamilVoiceStatus =>
+      UiStrings.tamilVoiceStatus.forLanguage(language);
   String get voiceInstalled => UiStrings.voiceInstalled.forLanguage(language);
   String get voiceMissing => UiStrings.voiceMissing.forLanguage(language);
   String get openTtsSettings => UiStrings.openTtsSettings.forLanguage(language);
   String get aiSection => UiStrings.aiSection.forLanguage(language);
   String get aiStatusEnabled => UiStrings.aiStatusEnabled.forLanguage(language);
-  String get aiStatusDisabled => UiStrings.aiStatusDisabled.forLanguage(language);
+  String get aiStatusDisabled =>
+      UiStrings.aiStatusDisabled.forLanguage(language);
   String get aiSettingsLink => UiStrings.aiSettingsLink.forLanguage(language);
   String get dataSection => UiStrings.dataSection.forLanguage(language);
   String get resetDemoData => UiStrings.resetDemoData.forLanguage(language);
-  String get resetDemoConfirm => UiStrings.resetDemoConfirm.forLanguage(language);
-  String get reloadTodaySales => UiStrings.reloadTodaySales.forLanguage(language);
+  String get resetDemoConfirm =>
+      UiStrings.resetDemoConfirm.forLanguage(language);
+  String get reloadTodaySales =>
+      UiStrings.reloadTodaySales.forLanguage(language);
   String get aboutSection => UiStrings.aboutSection.forLanguage(language);
   String get appVersion => UiStrings.appVersion.forLanguage(language);
   String get offlineNote => UiStrings.offlineNote.forLanguage(language);
   String get privacyNote => UiStrings.privacyNote.forLanguage(language);
+  String get themeLightDesc => UiStrings.themeLightDesc.forLanguage(language);
+  String get themeDarkDesc => UiStrings.themeDarkDesc.forLanguage(language);
+  String get themeSystemDesc => UiStrings.themeSystemDesc.forLanguage(language);
+  String get voiceTestDesc => UiStrings.voiceTestDesc.forLanguage(language);
+  String get resetDemoDesc => UiStrings.resetDemoDesc.forLanguage(language);
+  String get reloadTodayDesc => UiStrings.reloadTodayDesc.forLanguage(language);
+  String get demoSubtitle => UiStrings.demoSubtitle.forLanguage(language);
+  String get offlineSafeDesc => UiStrings.offlineSafeDesc.forLanguage(language);
+  String get privacySafeDesc => UiStrings.privacySafeDesc.forLanguage(language);
+  String get resetDemoSuccess =>
+      UiStrings.resetDemoSuccess.forLanguage(language);
+  String get reloadTodaySuccess =>
+      UiStrings.reloadTodaySuccess.forLanguage(language);
 
   // 10. Common
   String get confirm => UiStrings.confirm.forLanguage(language);
@@ -1401,7 +1787,8 @@ class AppLocalizationScope extends InheritedWidget {
   }) : strings = UiStringsResolver(language);
 
   static UiStringsResolver of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppLocalizationScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AppLocalizationScope>();
     return scope?.strings ?? const UiStringsResolver(AppLanguage.tanglish);
   }
 

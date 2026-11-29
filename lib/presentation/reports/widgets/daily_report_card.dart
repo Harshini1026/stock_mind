@@ -18,7 +18,8 @@ class DailyReportCard extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
     final voiceState = ref.watch(reportsVoiceNotifierProvider);
-    final isSpeaking = voiceState.isSpeaking &&
+    final isSpeaking =
+        voiceState.isSpeaking &&
         voiceState.activeReportId == 'daily_${report.date.toIso8601String()}';
 
     final isProfitPositive = report.estimatedProfit >= 0;
@@ -50,9 +51,13 @@ class DailyReportCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      AppDateFormatter.formatDate(report.date, language: context.l10n.language),
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: colors.onSurfaceVariant),
+                      AppDateFormatter.formatDate(
+                        report.date,
+                        language: context.l10n.language,
+                      ),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -69,14 +74,17 @@ class DailyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
-                    final localizedSpeech = AssistantStrings.dailyReportExplanation(
-                      report.revenue.toInt(),
-                      report.estimatedProfit.toInt(),
-                      report.billsCount,
-                      report.lowStockAlerts.length,
-                    );
+                    final localizedSpeech =
+                        AssistantStrings.dailyReportExplanation(
+                          report.revenue.toInt(),
+                          report.estimatedProfit.toInt(),
+                          report.billsCount,
+                          report.lowStockAlerts.length,
+                        );
 
-                    ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
+                    ref
+                        .read(reportsVoiceNotifierProvider.notifier)
+                        .speakReport(
                           'daily_${report.date.toIso8601String()}',
                           localizedSpeech,
                         );
@@ -91,7 +99,9 @@ class DailyReportCard extends ConsumerWidget {
                         : colors.onSurfaceVariant,
                   ),
                   label: Text(
-                    isSpeaking ? context.l10n.stopReadAloud : context.l10n.readAloud,
+                    isSpeaking
+                        ? context.l10n.stopReadAloud
+                        : context.l10n.readAloud,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -104,8 +114,10 @@ class DailyReportCard extends ConsumerWidget {
                     backgroundColor: isSpeaking
                         ? colors.primaryContainer
                         : colors.surfaceContainer,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -230,7 +242,9 @@ class DailyReportCard extends ConsumerWidget {
                   ),
                   _statItem(
                     context: context,
-                    label: context.l10n.productsSold(report.productsSold.length),
+                    label: context.l10n.productsSold(
+                      report.productsSold.length,
+                    ),
                     value: '${report.productsSold.length}',
                     icon: Icons.shopping_bag_outlined,
                   ),
@@ -263,8 +277,11 @@ class DailyReportCard extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: colors.primary),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: colors.primary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -309,8 +326,9 @@ class DailyReportCard extends ConsumerWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: AppTextStyles.bodySmall
-                      .copyWith(color: colors.onSurfaceVariant),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
