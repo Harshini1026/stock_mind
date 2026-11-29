@@ -48,14 +48,18 @@ class ExpensesListCard extends ConsumerWidget {
                     expensesAsync.maybeWhen(
                       data: (expenses) {
                         final total = expenses.fold<double>(
-                            0.0, (sum, e) => sum + e.amount);
-                        final recordsLabel = context.appLanguage == AppLanguage.tamil
+                          0.0,
+                          (sum, e) => sum + e.amount,
+                        );
+                        final recordsLabel =
+                            context.appLanguage == AppLanguage.tamil
                             ? '${expenses.length} பதிவுகள் • ${context.l10n.total}: ${CurrencyFormatter.format(total)}'
                             : '${expenses.length} records • ${context.l10n.total}: ${CurrencyFormatter.format(total)}';
                         return Text(
                           recordsLabel,
-                          style: AppTextStyles.bodySmall
-                              .copyWith(color: colors.onSurfaceVariant),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         );
                       },
                       orElse: () => const SizedBox.shrink(),
@@ -70,7 +74,9 @@ class ExpensesListCard extends ConsumerWidget {
                     backgroundColor: colors.primary,
                     foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     textStyle: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -163,7 +169,10 @@ class ExpensesListCard extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, WidgetRef ref, Expense expense) async {
+    BuildContext context,
+    WidgetRef ref,
+    Expense expense,
+  ) async {
     final semantics = context.semanticColors;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -280,8 +289,11 @@ class _ExpenseItemRow extends StatelessWidget {
 
           // Delete button
           IconButton(
-            icon: Icon(Icons.delete_outline_rounded,
-                size: 20, color: colors.onSurfaceVariant),
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              size: 20,
+              color: colors.onSurfaceVariant,
+            ),
             tooltip: 'Delete expense',
             onPressed: onDelete,
             visualDensity: VisualDensity.compact,

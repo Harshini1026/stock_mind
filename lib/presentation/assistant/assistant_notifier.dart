@@ -62,7 +62,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
         if (state.autoListenAfterQuestions && state.messages.isNotEmpty) {
           final last = state.messages.last;
           if (last.role == MessageRole.assistant &&
-              (last.kind == ReplyKind.confirmation || last.kind == ReplyKind.clarification)) {
+              (last.kind == ReplyKind.confirmation ||
+                  last.kind == ReplyKind.clarification)) {
             startListening();
           }
         }
@@ -76,7 +77,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
       final savedLang = prefs.getString(_prefKeyLanguage);
       final savedMuted = prefs.getBool(_prefKeyMuted) ?? false;
       final lang = AppLanguage.fromString(savedLang);
-      final savedTtsLang = prefs.getString(_prefKeyTtsLanguage) ?? lang.ttsLocaleId;
+      final savedTtsLang =
+          prefs.getString(_prefKeyTtsLanguage) ?? lang.ttsLocaleId;
 
       state = state.copyWith(
         currentLanguage: lang,
@@ -95,17 +97,23 @@ class AssistantNotifier extends Notifier<AssistantState> {
   Future<void> validateLocales() async {
     if (_isDisposed) return;
     try {
-      final inputLocales = await _speechInput
-          .availableLocales()
-          .timeout(const Duration(seconds: 3), onTimeout: () => <String>[]);
+      final inputLocales = await _speechInput.availableLocales().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => <String>[],
+      );
       final targetInput = state.currentLanguage.inputLocaleId;
 
       String? localeWarn;
       if (inputLocales.isNotEmpty) {
-        final hasExact = inputLocales.any((l) => l.toLowerCase() == targetInput.toLowerCase());
-        final hasClose = inputLocales.any((l) =>
-            l.toLowerCase().replaceAll('-', '_') == targetInput.toLowerCase().replaceAll('-', '_') ||
-            l.toLowerCase().startsWith(state.currentLanguage.ttsLanguageCode));
+        final hasExact = inputLocales.any(
+          (l) => l.toLowerCase() == targetInput.toLowerCase(),
+        );
+        final hasClose = inputLocales.any(
+          (l) =>
+              l.toLowerCase().replaceAll('-', '_') ==
+                  targetInput.toLowerCase().replaceAll('-', '_') ||
+              l.toLowerCase().startsWith(state.currentLanguage.ttsLanguageCode),
+        );
 
         if (!hasExact && !hasClose) {
           localeWarn = state.currentLanguage == AppLanguage.tamil
@@ -114,20 +122,25 @@ class AssistantNotifier extends Notifier<AssistantState> {
         }
       }
 
-      final ttsLangs = await _speechOutput
-          .availableLanguages()
-          .timeout(const Duration(seconds: 3), onTimeout: () => <String>[]);
-      final hasTamilVoice = await _speechOutput
-          .isTamilVoiceAvailable()
-          .timeout(const Duration(seconds: 3), onTimeout: () => true);
+      final ttsLangs = await _speechOutput.availableLanguages().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => <String>[],
+      );
+      final hasTamilVoice = await _speechOutput.isTamilVoiceAvailable().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => true,
+      );
       final targetTts = state.outputLanguageCode;
       String? ttsWarn;
       String effectiveTts = targetTts;
 
       if (ttsLangs.isNotEmpty) {
-        final hasTts = ttsLangs.any((l) =>
-            l.toLowerCase() == targetTts.toLowerCase() ||
-            l.toLowerCase().replaceAll('_', '-') == targetTts.toLowerCase().replaceAll('_', '-'));
+        final hasTts = ttsLangs.any(
+          (l) =>
+              l.toLowerCase() == targetTts.toLowerCase() ||
+              l.toLowerCase().replaceAll('_', '-') ==
+                  targetTts.toLowerCase().replaceAll('_', '-'),
+        );
 
         if (!hasTts) {
           effectiveTts = 'en-IN';
@@ -139,7 +152,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
       String? tamilBanner;
       if (state.currentLanguage == AppLanguage.tamil && !hasTamilVoice) {
-        tamilBanner = 'Tamil voice not installed. Please install it in TTS Settings.';
+        tamilBanner =
+            'Tamil voice not installed. Please install it in TTS Settings.';
       }
 
       if (_isDisposed) return;
@@ -202,7 +216,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
   /// Toggles auto-listening after question.
   void toggleAutoListen() {
-    state = state.copyWith(autoListenAfterQuestions: !state.autoListenAfterQuestions);
+    state = state.copyWith(
+      autoListenAfterQuestions: !state.autoListenAfterQuestions,
+    );
   }
 
   /// Central mic button tap handler.
@@ -248,7 +264,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
       state = state.copyWith(
         status: AssistantStatus.error,
         errorReason: AssistantErrorReason.permissionDenied,
-        errorMessage: 'Microphone permission theva. Voice-la pesa permission allow pannunga.',
+        errorMessage:
+            'Microphone permission theva. Voice-la pesa permission allow pannunga.',
       );
       return;
     }
@@ -328,7 +345,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
     // Underscore vs hyphen match (e.g. en_IN vs en-IN)
     for (final l in locales) {
-      if (l.toLowerCase().replaceAll('-', '_') == target.toLowerCase().replaceAll('-', '_')) {
+      if (l.toLowerCase().replaceAll('-', '_') ==
+          target.toLowerCase().replaceAll('-', '_')) {
         return l;
       }
     }
@@ -387,7 +405,10 @@ class AssistantNotifier extends Notifier<AssistantState> {
     );
 
     try {
-      final reply = await _engine.handle(cleanText, language: state.currentLanguage);
+      final reply = await _engine.handle(
+        cleanText,
+        language: state.currentLanguage,
+      );
 
       final assistantMsg = ChatMessage(
         id: (DateTime.now().microsecondsSinceEpoch + 1).toString(),
@@ -404,15 +425,21 @@ class AssistantNotifier extends Notifier<AssistantState> {
       );
 
       final updatedMessages = [...state.messages, assistantMsg];
-      final newChips = reply.suggestedChips.isNotEmpty ? reply.suggestedChips : state.suggestedChips;
+      final newChips = reply.suggestedChips.isNotEmpty
+          ? reply.suggestedChips
+          : state.suggestedChips;
 
       if (!state.isMuted) {
         final hasTamil = state.hasTamilVoice;
         final targetText = (reply.localizedText != null)
-            ? reply.localizedText!.forSpeech(state.currentLanguage, hasTamilVoice: hasTamil)
+            ? reply.localizedText!.forSpeech(
+                state.currentLanguage,
+                hasTamilVoice: hasTamil,
+              )
             : reply.spokenText;
 
-        final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && hasTamil);
+        final isTamilOutput =
+            (state.currentLanguage == AppLanguage.tamil && hasTamil);
         final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
         final speechRate = isTamilOutput ? 0.48 : 0.50;
 
@@ -432,7 +459,10 @@ class AssistantNotifier extends Notifier<AssistantState> {
       } else {
         final hasTamil = state.hasTamilVoice;
         final targetText = (reply.localizedText != null)
-            ? reply.localizedText!.forSpeech(state.currentLanguage, hasTamilVoice: hasTamil)
+            ? reply.localizedText!.forSpeech(
+                state.currentLanguage,
+                hasTamilVoice: hasTamil,
+              )
             : reply.spokenText;
 
         state = state.copyWith(
@@ -462,7 +492,8 @@ class AssistantNotifier extends Notifier<AssistantState> {
     await _speechOutput.stop();
 
     if (!state.isMuted) {
-      final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && state.hasTamilVoice);
+      final isTamilOutput =
+          (state.currentLanguage == AppLanguage.tamil && state.hasTamilVoice);
       final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
       final speechRate = isTamilOutput ? 0.48 : 0.50;
 
@@ -485,16 +516,17 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
     final targetText = switch (language) {
       AppLanguage.english => TtsTextHelper.formatForSpeech(
-          'StockMind business assistant is ready. Today sales 8500 rupees.',
-          AppLanguage.english,
-        ),
+        'StockMind business assistant is ready. Today sales 8500 rupees.',
+        AppLanguage.english,
+      ),
       AppLanguage.tamil => TtsTextHelper.formatForSpeech(
-          'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
-          AppLanguage.tamil,
-        ),
+        'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
+        AppLanguage.tamil,
+      ),
     };
 
-    final isTamilOutput = (language == AppLanguage.tamil && state.hasTamilVoice);
+    final isTamilOutput =
+        (language == AppLanguage.tamil && state.hasTamilVoice);
     final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
     final speechRate = isTamilOutput ? 0.48 : 0.50;
 

@@ -7,11 +7,7 @@ class LargeMicButton extends StatefulWidget {
   final AssistantStatus status;
   final VoidCallback onTap;
 
-  const LargeMicButton({
-    super.key,
-    required this.status,
-    required this.onTap,
-  });
+  const LargeMicButton({super.key, required this.status, required this.onTap});
 
   @override
   State<LargeMicButton> createState() => _LargeMicButtonState();
@@ -70,7 +66,9 @@ class _LargeMicButtonState extends State<LargeMicButton>
       case AssistantStatus.speaking:
         return isTamil ? 'பேசுகிறேன்...' : 'Speaking...';
       case AssistantStatus.error:
-        return isTamil ? 'பிழை ஏற்பட்டது (மீண்டும் முயற்சி)' : 'Something went wrong (Retry)';
+        return isTamil
+            ? 'பிழை ஏற்பட்டது (மீண்டும் முயற்சி)'
+            : 'Something went wrong (Retry)';
       case AssistantStatus.idle:
         return isTamil ? 'பேசுங்கள்' : 'Tap to speak';
     }
@@ -98,11 +96,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
     final semantics = context.semanticColors;
     switch (widget.status) {
       case AssistantStatus.listening:
-        return Icon(
-          Icons.mic_rounded,
-          size: 42,
-          color: semantics.onError,
-        );
+        return Icon(Icons.mic_rounded, size: 42, color: semantics.onError);
       case AssistantStatus.processing:
         return SizedBox(
           width: 36,
@@ -113,11 +107,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
           ),
         );
       case AssistantStatus.speaking:
-        return Icon(
-          Icons.volume_up_rounded,
-          size: 42,
-          color: colors.onPrimary,
-        );
+        return Icon(Icons.volume_up_rounded, size: 42, color: colors.onPrimary);
       case AssistantStatus.error:
         return Icon(
           Icons.refresh_rounded,
@@ -125,11 +115,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
           color: semantics.onWarning,
         );
       case AssistantStatus.idle:
-        return Icon(
-          Icons.mic_rounded,
-          size: 42,
-          color: colors.onPrimary,
-        );
+        return Icon(Icons.mic_rounded, size: 42, color: colors.onPrimary);
     }
   }
 
@@ -145,10 +131,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
           animation: _scaleAnimation,
           builder: (context, child) {
             final scale = isListening ? _scaleAnimation.value : 1.0;
-            return Transform.scale(
-              scale: scale,
-              child: child,
-            );
+            return Transform.scale(scale: scale, child: child);
           },
           child: Semantics(
             button: true,
@@ -167,16 +150,16 @@ class _LargeMicButtonState extends State<LargeMicButton>
                     color: btnColor,
                     boxShadow: [
                       BoxShadow(
-                        color: btnColor.withValues(alpha: isListening ? 0.45 : 0.25),
+                        color: btnColor.withValues(
+                          alpha: isListening ? 0.45 : 0.25,
+                        ),
                         blurRadius: isListening ? 16 : 8,
                         spreadRadius: isListening ? 4 : 1,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: _buildIcon(context),
-                  ),
+                  child: Center(child: _buildIcon(context)),
                 ),
               ),
             ),

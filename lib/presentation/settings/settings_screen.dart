@@ -32,8 +32,8 @@ class SpeechSpeedNotifier extends Notifier<SpeechSpeedOption> {
 
 final speechSpeedProvider =
     NotifierProvider<SpeechSpeedNotifier, SpeechSpeedOption>(
-  SpeechSpeedNotifier.new,
-);
+      SpeechSpeedNotifier.new,
+    );
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -64,7 +64,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _saveProfile() {
-    ref.read(shopProfileProvider.notifier).updateProfile(
+    ref
+        .read(shopProfileProvider.notifier)
+        .updateProfile(
           shopName: _shopNameController.text,
           ownerName: _ownerNameController.text,
         );
@@ -104,7 +106,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.all(24.0),
         child: Card(
           color: semantics.errorContainer,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(20.0),
             child: Column(
@@ -113,8 +117,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.error_outline_rounded,
-                        color: semantics.error, size: 28),
+                    Icon(
+                      Icons.error_outline_rounded,
+                      color: semantics.error,
+                      size: 28,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -143,7 +150,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     '$_lastStack',
-                    style: TextStyle(fontSize: 11, color: semantics.onErrorContainer),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: semantics.onErrorContainer,
+                    ),
                     maxLines: 6,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -192,7 +202,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -223,7 +235,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     selected: {currentLang},
                     onSelectionChanged: (set) {
                       final newLang = set.first;
-                      ref.read(appLanguageProvider.notifier).setLanguage(newLang);
+                      ref
+                          .read(appLanguageProvider.notifier)
+                          .setLanguage(newLang);
                       ref
                           .read(assistantNotifierProvider.notifier)
                           .setLanguage(newLang);
@@ -254,7 +268,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -298,7 +314,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -321,7 +339,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ButtonSegment(
                         value: ThemeMode.system,
                         label: Text(l10n.themeSystem),
-                        icon: const Icon(Icons.brightness_auto_outlined, size: 18),
+                        icon: const Icon(
+                          Icons.brightness_auto_outlined,
+                          size: 18,
+                        ),
                       ),
                     ],
                     selected: {currentTheme},
@@ -356,7 +377,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Column(
@@ -399,8 +422,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.speed_rounded,
-                              size: 20, color: colors.onSurfaceVariant),
+                          Icon(
+                            Icons.speed_rounded,
+                            size: 20,
+                            color: colors.onSurfaceVariant,
+                          ),
                           const SizedBox(width: 12),
                           Text(
                             l10n.speechSpeed,
@@ -515,8 +541,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: const Icon(Icons.hearing_rounded),
                   title: Text(l10n.voiceTest),
-                  subtitle: Text(l10n.voiceTestDesc,
-                      style: const TextStyle(fontSize: 12)),
+                  subtitle: Text(
+                    l10n.voiceTestDesc,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   trailing: ElevatedButton.icon(
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
                     label: Text(l10n.voiceTest),
@@ -539,7 +567,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: ListTile(
             leading: Icon(
               Icons.smart_toy_rounded,
@@ -593,8 +623,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   l10n.resetDemoData,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(l10n.resetDemoDesc,
-                    style: const TextStyle(fontSize: 12)),
+                subtitle: Text(
+                  l10n.resetDemoDesc,
+                  style: const TextStyle(fontSize: 12),
+                ),
                 onTap: _confirmResetDemo,
               ),
               const Divider(height: 1),
@@ -604,8 +636,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   l10n.reloadTodaySales,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(l10n.reloadTodayDesc,
-                    style: const TextStyle(fontSize: 12)),
+                subtitle: Text(
+                  l10n.reloadTodayDesc,
+                  style: const TextStyle(fontSize: 12),
+                ),
                 onTap: _confirmReloadToday,
               ),
             ],
@@ -623,7 +657,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         Card(
           elevation: 0.5,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -653,8 +689,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        Text(l10n.demoSubtitle,
-                            style: const TextStyle(fontSize: 12)),
+                        Text(
+                          l10n.demoSubtitle,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ],
                     ),
                   ],
@@ -680,11 +718,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             color: colors.primary,
                           ),
                           const SizedBox(width: 6),
-                          Text(l10n.offlineSafeDesc,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.primary)),
+                          Text(
+                            l10n.offlineSafeDesc,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: colors.primary,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -701,11 +742,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             color: semantics.success,
                           ),
                           const SizedBox(width: 6),
-                          Text(l10n.privacySafeDesc,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: semantics.success)),
+                          Text(
+                            l10n.privacySafeDesc,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: semantics.success,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -827,9 +871,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(reorderSuggestionsProvider);
 
     if (mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.resetDemoSuccess)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.resetDemoSuccess)));
     }
   }
 
@@ -872,9 +914,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(reorderSuggestionsProvider);
 
     if (mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.reloadTodaySuccess)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l10n.reloadTodaySuccess)));
     }
   }
 }
