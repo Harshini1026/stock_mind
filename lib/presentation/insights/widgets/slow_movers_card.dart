@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/discount_models.dart';
@@ -48,12 +49,12 @@ class SlowMoversCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Slow Movers & Discounts',
+                      Text(
+                        context.l10n.slowMoversCardTitle,
                         style: AppTextStyles.titleMedium,
                       ),
                       Text(
-                        'Weekly sales < 10% of stock',
+                        context.l10n.slowMoversCardSubtitle,
                         style: TextStyle(
                           fontSize: 11,
                           color: colors.onSurfaceVariant,
@@ -68,7 +69,7 @@ class SlowMoversCard extends ConsumerWidget {
                     return VoiceExplainButton(
                       cardId: 'card_slow_movers',
                       textToSpeak: speech,
-                      tooltip: 'Explain slow movers',
+                      tooltip: context.l10n.readAloud,
                     );
                   },
                   orElse: () => const SizedBox.shrink(),

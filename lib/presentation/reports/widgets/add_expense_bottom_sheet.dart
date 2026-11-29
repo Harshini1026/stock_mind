@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+
+import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
@@ -116,7 +118,6 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final dateFormatter = DateFormat('dd MMM yyyy');
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -137,7 +138,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Add Expense', style: AppTextStyles.headlineMedium),
+                  Text(context.l10n.addExpense, style: AppTextStyles.headlineMedium),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(context).pop(),
@@ -147,8 +148,8 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               const SizedBox(height: 16),
 
               // Category Choice Chips
-              const Text(
-                'Category',
+              Text(
+                context.l10n.expenseCategory,
                 style: AppTextStyles.labelMedium,
               ),
               const SizedBox(height: 8),
@@ -184,7 +185,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: 'Amount (₹)',
+                  labelText: context.l10n.expenseAmount,
                   hintText: 'e.g. 500',
                   prefixIcon: const Icon(Icons.currency_rupee_rounded),
                   border: OutlineInputBorder(
@@ -228,7 +229,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                               size: 18, color: colors.onSurfaceVariant),
                           const SizedBox(width: 10),
                           Text(
-                            dateFormatter.format(_selectedDate),
+                            AppDateFormatter.formatDate(_selectedDate, language: context.l10n.language),
                             style: AppTextStyles.bodyMedium,
                           ),
                         ],
@@ -251,7 +252,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
               TextFormField(
                 controller: _noteController,
                 decoration: InputDecoration(
-                  labelText: 'Note (Optional)',
+                  labelText: context.l10n.expenseNote,
                   hintText: 'e.g. Shop electricity bill, EB meter',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -282,9 +283,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                           color: colors.onPrimary,
                         ),
                       )
-                    : const Text(
-                        'Save Expense',
-                        style: TextStyle(
+                    : Text(
+                        context.l10n.save,
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
                       ),
               ),

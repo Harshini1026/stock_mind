@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
@@ -163,7 +164,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Cancel'),
+                      child: Text(context.l10n.cancel),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -201,7 +202,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         backgroundColor: colors.primary,
                         foregroundColor: colors.onPrimary,
                       ),
-                      child: const Text('Confirm & Print'),
+                      child: Text(context.l10n.checkout),
                     ),
                   ),
                 ],
@@ -223,25 +224,25 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New Bill', style: AppTextStyles.titleMedium),
+        title: Text(context.l10n.newBillButton, style: AppTextStyles.titleMedium),
         elevation: 0,
         actions: [
           if (!cartState.isEmpty)
             IconButton(
               icon: Icon(Icons.delete_sweep_rounded, color: semantics.error),
-              tooltip: 'Clear Cart',
+              tooltip: context.l10n.clearCart,
               onPressed: () {
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Clear Bill?'),
+                    title: Text(context.l10n.clearCart),
                     content: const Text(
                       'Are you sure you want to remove all items from this bill?',
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Cancel'),
+                        child: Text(context.l10n.cancel),
                       ),
                       TextButton(
                         onPressed: () {
@@ -249,7 +250,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           Navigator.pop(ctx);
                         },
                         child: Text(
-                          'Clear',
+                          context.l10n.delete,
                           style: TextStyle(color: semantics.error),
                         ),
                       ),
@@ -417,17 +418,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Bill is empty',
+                              context.l10n.cartEmpty,
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tap products above or use mic to add items.',
-                              style: AppTextStyles.bodySmall.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
@@ -515,7 +509,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           Row(
                             children: [
                               ChoiceChip(
-                                label: const Text('Cash'),
+                                label: Text(context.l10n.cash),
                                 selected: cartState.paymentMode == 'Cash',
                                 onSelected: (sel) {
                                   if (sel) cartNotifier.setPaymentMode('Cash');
@@ -530,7 +524,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               ),
                               const SizedBox(width: 8),
                               ChoiceChip(
-                                label: const Text('UPI'),
+                                label: Text(context.l10n.upi),
                                 selected: cartState.paymentMode == 'UPI',
                                 onSelected: (sel) {
                                   if (sel) cartNotifier.setPaymentMode('UPI');
@@ -566,8 +560,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           ),
                           child: Text(
                             cartState.isEmpty
-                                ? 'Add Items to Confirm'
-                                : 'Confirm Bill (${formatRupees(cartState.totalAmount)})',
+                                ? context.l10n.cartEmpty
+                                : '${context.l10n.checkout} (${formatRupees(cartState.totalAmount)})',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

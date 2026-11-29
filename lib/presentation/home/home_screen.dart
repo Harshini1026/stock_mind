@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_constants.dart';
+import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/ui_strings.dart';
+import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/services/metrics_service.dart';
 import '../../domain/voice/voice.dart';
 import '../billing/billing_screen.dart';
 import '../common/common.dart';
+import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -19,6 +23,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final metricsAsync = ref.watch(dashboardMetricsProvider);
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -44,24 +49,27 @@ class HomeScreen extends ConsumerWidget {
         foregroundColor: colors.onPrimary,
         elevation: 4,
         icon: const Icon(Icons.mic_rounded, size: 28),
-        label: const Text(
-          'Ask StockMind',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        label: Text(
+          l10n.askStockMind,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
       ),
     );
   }
 }
 
-class _HomeDashboardContent extends StatelessWidget {
+class _HomeDashboardContent extends ConsumerWidget {
   final DashboardMetrics metrics;
 
   const _HomeDashboardContent({required this.metrics});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final formattedDate = DateFormat('EEEE, d MMMM yyyy').format(now);
+    final lang = ref.watch(appLanguageProvider);
+    final profile = ref.watch(shopProfileProvider);
+    final formattedDate = AppDateFormatter.formatHeaderDate(now, lang);
+    final l10n = context.l10n;
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -69,8 +77,13 @@ class _HomeDashboardContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
-        // 1. Greeting Header with App Name and Today's Date
-        _GreetingHeader(appName: appName, dateString: formattedDate),
+        // 1. Greeting Header with Owner/Shop Name, Date & Settings Button
+        _GreetingHeader(
+          greeting: profile.ownerName.isNotEmpty
+              ? l10n.ownerGreeting(profile.ownerName)
+              : appName,
+          dateString: formattedDate,
+        ),
 
         const SizedBox(height: 12),
 
@@ -86,9 +99,9 @@ class _HomeDashboardContent extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.point_of_sale_rounded, size: 22),
-            label: const Text(
-              'New Bill • பில் போடு',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            label: Text(
+              l10n.newBillButton,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: colors.primary,
@@ -110,8 +123,8 @@ class _HomeDashboardContent extends StatelessWidget {
         const SizedBox(height: 20),
 
         // 3. Stat Cards in 2-Column Grid
-        const Text(
-          'Key Metrics',
+        Text(
+          l10n.keyMetrics,
           style: AppTextStyles.titleMedium,
         ),
         const SizedBox(height: 10),
@@ -132,11 +145,11 @@ class _HomeDashboardContent extends StatelessWidget {
 }
 
 class _GreetingHeader extends StatelessWidget {
-  final String appName;
+  final String greeting;
   final String dateString;
 
   const _GreetingHeader({
-    required this.appName,
+    required this.greeting,
     required this.dateString,
   });
 
@@ -145,6 +158,7 @@ class _GreetingHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final semantics = context.semanticColors;
+    final l10n = context.l10n;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -168,7 +182,7 @@ class _GreetingHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                appName,
+                greeting,
                 style: AppTextStyles.headlineLarge.copyWith(
                   fontWeight: FontWeight.w800,
                   color: colors.onSurface,
@@ -205,7 +219,7 @@ class _GreetingHeader extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Offline Store',
+                l10n.offlineStore,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -214,6 +228,17 @@ class _GreetingHeader extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(width: 6),
+        IconButton(
+          tooltip: l10n.settingsTitle,
+          icon: Icon(Icons.settings_outlined, color: colors.onSurfaceVariant),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            );
+          },
         ),
       ],
     );
@@ -262,7 +287,7 @@ class _AiSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Daily Store Pulse',
+                  context.l10n.dailyStorePulse,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -301,6 +326,7 @@ class _MetricsGrid extends StatelessWidget {
     final colors = theme.colorScheme;
     final semantics = context.semanticColors;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final containerBg = isDark
         ? colors.surfaceContainerHigh
@@ -316,9 +342,9 @@ class _MetricsGrid extends StatelessWidget {
                 icon: Icons.today_rounded,
                 iconColor: colors.primary,
                 iconBgColor: containerBg,
-                title: "Today's Sales",
+                title: l10n.statTodaySales,
                 value: metrics.todaySales.toInrCompact(),
-                subtitle: 'vs yesterday',
+                subtitle: l10n.vsYesterday,
               ),
             ),
             const SizedBox(width: 12),
@@ -327,9 +353,9 @@ class _MetricsGrid extends StatelessWidget {
                 icon: Icons.account_balance_wallet_rounded,
                 iconColor: colors.secondary,
                 iconBgColor: containerBg,
-                title: 'Total Revenue',
+                title: l10n.totalRevenue,
                 value: metrics.totalRevenue.toInrCompact(),
-                subtitle: '30-day recorded',
+                subtitle: l10n.thirtyDayRecorded,
               ),
             ),
           ],
@@ -343,9 +369,9 @@ class _MetricsGrid extends StatelessWidget {
                 icon: Icons.trending_up_rounded,
                 iconColor: semantics.success,
                 iconBgColor: semantics.successContainer,
-                title: 'Estimated Profit',
+                title: l10n.statEstimatedProfit,
                 value: metrics.todayEstimatedProfit.toInrCompact(),
-                subtitle: 'After cost & expenses',
+                subtitle: l10n.afterCostExpenses,
               ),
             ),
             const SizedBox(width: 12),
@@ -354,9 +380,9 @@ class _MetricsGrid extends StatelessWidget {
                 icon: Icons.inventory_2_rounded,
                 iconColor: colors.tertiary,
                 iconBgColor: containerBg,
-                title: 'Total Products',
+                title: l10n.totalProducts,
                 value: '${metrics.totalProducts} Items',
-                subtitle: 'Active inventory',
+                subtitle: l10n.activeInventory,
               ),
             ),
           ],
@@ -367,13 +393,13 @@ class _MetricsGrid extends StatelessWidget {
           icon: Icons.warning_amber_rounded,
           iconColor: hasLowStock ? semantics.error : semantics.success,
           iconBgColor: hasLowStock ? semantics.errorContainer : semantics.successContainer,
-          title: 'Low-Stock Products',
+          title: l10n.lowStockProducts,
           value: '${metrics.lowStockCount} Products',
-          subtitle: hasLowStock ? 'Requires restocking (Stock <= Safety stock)' : 'All products have healthy stock',
+          subtitle: hasLowStock ? l10n.requiresRestocking : l10n.allHealthyStock,
           accentColor: hasLowStock ? semantics.error : null,
           badge: hasLowStock
-              ? StatusChip.lowStock(label: '${metrics.lowStockCount} Need Restock', isCompact: true)
-              : StatusChip.ok(label: 'All Healthy', isCompact: true),
+              ? StatusChip.lowStock(label: '${metrics.lowStockCount} ${l10n.needRestock}', isCompact: true)
+              : StatusChip.ok(label: l10n.allHealthy, isCompact: true),
         ),
       ],
     );
@@ -474,11 +500,12 @@ class _WeeklySalesChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     if (salesPoints.isEmpty) {
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Center(child: Text('No weekly sales data available.')),
+          padding: const EdgeInsets.all(24.0),
+          child: Center(child: Text(l10n.noTransactionsYet)),
         ),
       );
     }
@@ -507,12 +534,12 @@ class _WeeklySalesChartCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Last 7 Days Sales',
+                      l10n.salesTrend7Days,
                       style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Daily sales trend & weekend bump',
+                      l10n.salesTrend7Days,
                       style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
                     ),
                   ],
@@ -524,7 +551,7 @@ class _WeeklySalesChartCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Today Highlighted',
+                    l10n.today,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -646,6 +673,7 @@ class _RecentTransactionsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
 
     if (transactions.isEmpty) {
       return Card(
@@ -655,8 +683,8 @@ class _RecentTransactionsSection extends StatelessWidget {
             children: [
               Icon(Icons.receipt_long_outlined, size: 40, color: colors.onSurfaceVariant.withValues(alpha: 0.4)),
               const SizedBox(height: 8),
-              const Text(
-                'No transactions recorded yet',
+              Text(
+                l10n.noTransactionsYet,
                 style: AppTextStyles.bodyMedium,
               ),
             ],
@@ -677,8 +705,8 @@ class _RecentTransactionsSection extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Recent Transactions',
+                Text(
+                  l10n.recentTransactions,
                   style: AppTextStyles.titleMedium,
                 ),
                 Text(
@@ -698,7 +726,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                 final item = transactions[index];
                 final isToday = MetricsService.isSameDay(item.sale.createdAt, DateTime.now());
                 final timeDisplay = isToday
-                    ? 'Today, ${timeFormatter.format(item.sale.createdAt)}'
+                    ? '${l10n.today}, ${timeFormatter.format(item.sale.createdAt)}'
                     : DateFormat('d MMM, h:mm a').format(item.sale.createdAt);
 
                 final isVoice = item.sale.source == 'voice';
@@ -754,7 +782,7 @@ class _HomeLoadingState extends StatelessWidget {
         children: [
           CircularProgressIndicator(color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 16),
-          const Text('Loading store metrics...', style: AppTextStyles.bodyMedium),
+          Text(context.l10n.loadingDashboard, style: AppTextStyles.bodyMedium),
         ],
       ),
     );
@@ -777,14 +805,14 @@ class _HomeErrorState extends StatelessWidget {
           children: [
             Icon(Icons.error_outline_rounded, size: 48, color: context.semanticColors.error),
             const SizedBox(height: 12),
-            const Text('Failed to load store metrics', style: AppTextStyles.headlineMedium),
+            Text(context.l10n.failedToLoadDashboard, style: AppTextStyles.headlineMedium),
             const SizedBox(height: 8),
             Text(error, style: AppTextStyles.bodySmall, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(context.l10n.retry),
             ),
           ],
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
@@ -42,9 +43,9 @@ class SalesComparisonCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Sales Comparison',
+                    context.l10n.salesComparisonCardTitle,
                     style: AppTextStyles.titleMedium,
                   ),
                 ),
@@ -57,7 +58,7 @@ class SalesComparisonCard extends ConsumerWidget {
                     return VoiceExplainButton(
                       cardId: 'card_sales_comparison',
                       textToSpeak: speech,
-                      tooltip: 'Explain sales comparison',
+                      tooltip: context.l10n.readAloud,
                     );
                   },
                   orElse: () => const SizedBox.shrink(),
@@ -82,8 +83,8 @@ class SalesComparisonCard extends ConsumerWidget {
                         Expanded(
                           child: _buildTile(
                             context: context,
-                            title: 'Today',
-                            sub: 'vs yesterday',
+                            title: context.l10n.today,
+                            sub: context.l10n.vsYesterday,
                             result: comp.todayVsYesterday,
                           ),
                         ),

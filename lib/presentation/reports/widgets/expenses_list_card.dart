@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/database/app_database.dart';
@@ -36,7 +37,7 @@ class ExpensesListCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Expenses',
+                      context.l10n.expenses,
                       style: AppTextStyles.titleMedium.copyWith(
                         color: colors.onSurface,
                       ),
@@ -59,7 +60,7 @@ class ExpensesListCard extends ConsumerWidget {
                 FilledButton.icon(
                   onPressed: () => AddExpenseBottomSheet.show(context),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Expense'),
+                  label: Text(context.l10n.addExpense),
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
                     foregroundColor: colors.onPrimary,
@@ -157,19 +158,19 @@ class ExpensesListCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Expense?'),
+        title: Text(context.l10n.deleteExpenseConfirm),
         content: Text(
           'Are you sure you want to delete this ${expense.category} expense of ${CurrencyFormatter.format(expense.amount)}?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(foregroundColor: semantics.error),
-            child: const Text('Delete'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),

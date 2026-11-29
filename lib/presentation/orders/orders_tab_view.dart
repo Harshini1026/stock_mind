@@ -1,12 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/domain_providers.dart';
 import 'draft_detail_screen.dart';
 import 'orders_providers.dart';
+
+String _localizedStatus(BuildContext context, String status) {
+  switch (status.toLowerCase()) {
+    case 'draft':
+      return context.l10n.draftStatusDraft;
+    case 'approved':
+      return context.l10n.draftStatusApproved;
+    case 'received':
+      return context.l10n.draftStatusReceived;
+    case 'discarded':
+      return context.l10n.draftStatusDiscarded;
+    default:
+      return status.toUpperCase();
+  }
+}
 
 class OrdersTabView extends ConsumerWidget {
   const OrdersTabView({super.key});
@@ -108,9 +124,9 @@ class OrdersTabView extends ConsumerWidget {
                 child: ElevatedButton.icon(
                   onPressed: () => _generateDraftFromSuggestions(context, ref),
                   icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                  label: const Text(
-                    'Generate from Low Stock',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  label: Text(
+                    context.l10n.createPurchaseDraft,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.primary,
@@ -147,8 +163,8 @@ class OrdersTabView extends ConsumerWidget {
                           color: colors.onSurfaceVariant.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'No Purchase Drafts Yet',
+                        Text(
+                          context.l10n.noOrdersFound,
                           style: AppTextStyles.titleMedium,
                         ),
                         const SizedBox(height: 8),
@@ -267,7 +283,7 @@ class _DraftCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      draft.status.toUpperCase(),
+                      _localizedStatus(context, draft.status),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,

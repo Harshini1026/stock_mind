@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../../../domain/services/domain_providers.dart';
@@ -46,12 +47,12 @@ class DemandForecastCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Next-Week Demand Forecast',
+                      Text(
+                        context.l10n.demandForecastCardTitle,
                         style: AppTextStyles.titleMedium,
                       ),
                       Text(
-                        'Top 6 products by anticipated sales',
+                        context.l10n.demandForecastCardSubtitle,
                         style: TextStyle(
                           fontSize: 11,
                           color: colors.onSurfaceVariant,
@@ -70,7 +71,7 @@ class DemandForecastCard extends ConsumerWidget {
                     return VoiceExplainButton(
                       cardId: 'card_demand_forecast',
                       textToSpeak: speech,
-                      tooltip: 'Explain demand forecast',
+                      tooltip: context.l10n.readAloud,
                     );
                   },
                   orElse: () => const SizedBox.shrink(),

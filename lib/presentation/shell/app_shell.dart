@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/ui_strings.dart';
 import '../assistant/assistant_screen.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
@@ -35,6 +36,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(selectedTabProvider);
+    final l10n = context.l10n;
 
     return Scaffold(
       body: IndexedStack(
@@ -46,31 +48,31 @@ class AppShell extends ConsumerWidget {
         onDestinationSelected: (index) {
           ref.read(selectedTabProvider.notifier).setTab(index);
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: l10n.navHome,
           ),
           NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2_rounded),
-            label: 'Inventory',
+            icon: const Icon(Icons.inventory_2_outlined),
+            selectedIcon: const Icon(Icons.inventory_2_rounded),
+            label: l10n.navInventory,
           ),
           NavigationDestination(
-            icon: Icon(Icons.mic_none_outlined),
-            selectedIcon: Icon(Icons.mic_rounded),
-            label: 'Assistant',
+            icon: const Icon(Icons.mic_none_outlined),
+            selectedIcon: const Icon(Icons.mic_rounded),
+            label: l10n.navAssistant,
           ),
           NavigationDestination(
-            icon: Icon(Icons.auto_graph_outlined),
-            selectedIcon: Icon(Icons.auto_graph_rounded),
-            label: 'Insights',
+            icon: const Icon(Icons.auto_graph_outlined),
+            selectedIcon: const Icon(Icons.auto_graph_rounded),
+            label: l10n.navInsights,
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Orders',
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long_rounded),
+            label: l10n.navOrders,
           ),
         ],
       ),

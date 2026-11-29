@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/l10n/app_language.dart';
 import '../../domain/assistant/engine/tts_text_helper.dart';
 import '../../domain/voice/speech_services.dart';
+import '../../domain/voice/voice_models.dart';
 import '../../domain/voice/voice_providers.dart';
 
 class InsightsVoiceState {
@@ -38,7 +38,7 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
   @override
   InsightsVoiceState build() {
     _speechOutput = ref.read(speechOutputServiceProvider);
-    final assistantState = ref.watch(assistantNotifierProvider);
+    final isMuted = ref.watch(assistantNotifierProvider.select((s) => s.isMuted));
 
     _sub?.cancel();
     _sub = _speechOutput.isSpeakingStream.listen((speaking) {
@@ -53,12 +53,13 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
       _sub?.cancel();
     });
 
-    return InsightsVoiceState(isMuted: assistantState.isMuted);
+    return InsightsVoiceState(isMuted: isMuted);
   }
 
-  /// Speaks a single card's Tanglish explanation.
+  /// Speaks a single card's explanation.
+  /// Accepts either [LocalizedText] or [String].
   /// Stops current speech first. If already speaking this card, cancels speech.
-  Future<void> speakCard(String cardId, String text) async {
+  Future<void> speakCard(String cardId, dynamic text) async {
     if (state.isSpeaking && state.activeCardId == cardId) {
       await stop();
       return;
@@ -66,7 +67,7 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
 
     await _speechOutput.stop();
 
-    final isMuted = ref.read(assistantNotifierProvider).isMuted;
+    final isMuted = ref.read(assistantNotifierProvider.select((s) => s.isMuted));
     if (isMuted) {
       state = state.copyWith(isMuted: true);
       return;
@@ -74,7 +75,16 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
 
     final assistantState = ref.read(assistantNotifierProvider);
     final lang = assistantState.currentLanguage;
-    final speechText = TtsTextHelper.formatForSpeech(text, lang);
+    final hasTamilVoice = assistantState.hasTamilVoice;
+
+    String rawText;
+    if (text is LocalizedText) {
+      rawText = text.forSpeech(lang, hasTamilVoice: hasTamilVoice);
+    } else {
+      rawText = text.toString();
+    }
+
+    final speechText = TtsTextHelper.formatForSpeech(rawText, lang);
     if (speechText.isEmpty) return;
 
     state = state.copyWith(
@@ -83,8 +93,8 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
       isMuted: false,
     );
 
-    final isTamil = (lang == AppLanguage.tamil && assistantState.hasTamilVoice) ||
-        (lang == AppLanguage.tanglish && assistantState.hasTamilVoice);
+    final isTamil = (lang == AppLanguage.tamil && hasTamilVoice) ||
+        (lang == AppLanguage.tanglish && hasTamilVoice);
     final targetLocale = isTamil ? 'ta-IN' : 'en-IN';
     final rate = isTamil ? 0.48 : 0.50;
 
@@ -95,8 +105,8 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
     );
   }
 
-  /// Speaks a sequence of texts for 'Explain everything'.
-  Future<void> speakEverything(List<String> texts) async {
+  /// Speaks a sequence of texts or LocalizedTexts for 'Explain all'.
+  Future<void> speakEverything(List<dynamic> items) async {
     const cardId = 'explain_everything';
     if (state.isSpeaking && state.activeCardId == cardId) {
       await stop();
@@ -105,7 +115,7 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
 
     await _speechOutput.stop();
 
-    final isMuted = ref.read(assistantNotifierProvider).isMuted;
+    final isMuted = ref.read(assistantNotifierProvider.select((s) => s.isMuted));
     if (isMuted) {
       state = state.copyWith(isMuted: true);
       return;
@@ -113,7 +123,15 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
 
     final assistantState = ref.read(assistantNotifierProvider);
     final lang = assistantState.currentLanguage;
-    final combined = texts
+    final hasTamilVoice = assistantState.hasTamilVoice;
+
+    final combined = items
+        .map((item) {
+          if (item is LocalizedText) {
+            return item.forSpeech(lang, hasTamilVoice: hasTamilVoice);
+          }
+          return item.toString();
+        })
         .where((t) => t.trim().isNotEmpty)
         .map((t) => TtsTextHelper.formatForSpeech(t, lang))
         .join('. ');
@@ -126,8 +144,8 @@ class InsightsVoiceNotifier extends Notifier<InsightsVoiceState> {
       isMuted: false,
     );
 
-    final isTamil = (lang == AppLanguage.tamil && assistantState.hasTamilVoice) ||
-        (lang == AppLanguage.tanglish && assistantState.hasTamilVoice);
+    final isTamil = (lang == AppLanguage.tamil && hasTamilVoice) ||
+        (lang == AppLanguage.tanglish && hasTamilVoice);
     final targetLocale = isTamil ? 'ta-IN' : 'en-IN';
     final rate = isTamil ? 0.48 : 0.50;
 

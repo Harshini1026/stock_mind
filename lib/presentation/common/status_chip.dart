@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 
 enum StockStatusType {
@@ -100,6 +101,24 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semantics = context.semanticColors;
+    final l10n = context.l10n;
+
+    String displayLabel = label;
+    if (label == 'In Stock' && type == StockStatusType.ok) {
+      displayLabel = l10n.statusInStock;
+    } else if (label == 'Low Stock' && type == StockStatusType.lowStock) {
+      displayLabel = l10n.statusLowStock;
+    } else if (label == 'Expired' && type == StockStatusType.expired) {
+      displayLabel = l10n.statusExpired;
+    } else if (label == 'Expiring Soon' && type == StockStatusType.expiring) {
+      displayLabel = l10n.statusExpiringInDays(7);
+    } else if (label.startsWith('Expiring in ') && label.endsWith(' d')) {
+      final daysStr = label.substring(12, label.length - 2).trim();
+      final days = int.tryParse(daysStr);
+      if (days != null) {
+        displayLabel = l10n.statusExpiringInDays(days);
+      }
+    }
 
     Color bg;
     Color fg;
@@ -150,7 +169,7 @@ class StatusChip extends StatelessWidget {
             SizedBox(width: isCompact ? 4 : 5),
           ],
           Text(
-            label,
+            displayLabel,
             style: TextStyle(
               fontFamily: AppTextStyles.primaryFontFamily,
               fontFamilyFallback: AppTextStyles.fontFallbackChain,

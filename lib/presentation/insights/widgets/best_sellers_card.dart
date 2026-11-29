@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
+import '../../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
@@ -15,7 +17,6 @@ class BestSellersCard extends ConsumerWidget {
     final bestSellersAsync = ref.watch(bestSellersInsightsProvider);
     final byRevenue = ref.watch(insightsBestSellerByRevenueProvider);
     final selectedDays = ref.watch(insightsBestSellerDaysProvider);
-    final analytics = ref.watch(analyticsServiceProvider);
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -51,12 +52,12 @@ class BestSellersCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Best Sellers',
+                      Text(
+                        context.l10n.bestSellersCardTitle,
                         style: AppTextStyles.titleMedium,
                       ),
                       Text(
-                        'Top 5 ranking products',
+                        context.l10n.bestSellersCardSubtitle,
                         style: TextStyle(
                           fontSize: 11,
                           color: colors.onSurfaceVariant,
@@ -67,15 +68,14 @@ class BestSellersCard extends ConsumerWidget {
                 ),
                 bestSellersAsync.maybeWhen(
                   data: (items) {
-                    final speech = analytics.bestSellersExplanation(
-                      items,
-                      byRevenue: byRevenue,
-                      days: selectedDays,
+                    final speech = AssistantStrings.bestSellersExplanation(
+                      items.length,
+                      selectedDays,
                     );
                     return VoiceExplainButton(
                       cardId: 'card_best_sellers',
                       textToSpeak: speech,
-                      tooltip: 'Explain best sellers',
+                      tooltip: context.l10n.readAloud,
                     );
                   },
                   orElse: () => const SizedBox.shrink(),

@@ -1,9 +1,10 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/theme/theme.dart';
+import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/ui_strings.dart';
+import '../../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -189,7 +190,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _isEditing ? 'Edit Product' : 'Add New Product',
+                    _isEditing ? context.l10n.editProduct : context.l10n.addProduct,
                     style: AppTextStyles.headlineLarge,
                   ),
                   IconButton(
@@ -203,25 +204,25 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
               // Product Name
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Product Name *',
+                decoration: InputDecoration(
+                  labelText: '${context.l10n.productName} *',
                   hintText: 'e.g. Sona Masoori Rice',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.shopping_bag_outlined),
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.shopping_bag_outlined),
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (val) => val == null || val.trim().isEmpty ? 'Enter product name' : null,
+                validator: (val) => val == null || val.trim().isEmpty ? context.l10n.fieldRequired : null,
               ),
               const SizedBox(height: 14),
 
               // Aliases for Tamil voice matching
               TextFormField(
                 controller: _aliasesController,
-                decoration: const InputDecoration(
-                  labelText: 'Tamil / Tanglish Aliases',
+                decoration: InputDecoration(
+                  labelText: context.l10n.aliasesLabel,
                   hintText: 'e.g. arisi,ponni arisi,chawal (comma separated)',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.translate_rounded),
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.translate_rounded),
                   helperText: 'Enables regional voice & search matching',
                 ),
               ),
@@ -235,9 +236,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       initialValue: _commonCategories.contains(_categoryController.text)
                           ? _categoryController.text
                           : _commonCategories.first,
-                      decoration: const InputDecoration(
-                        labelText: 'Category *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.category} *',
+                        border: const OutlineInputBorder(),
                       ),
                       items: _commonCategories
                           .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -253,9 +254,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       initialValue: _commonUnits.contains(_unitController.text)
                           ? _unitController.text
                           : _commonUnits.first,
-                      decoration: const InputDecoration(
-                        labelText: 'Unit *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.unit} *',
+                        border: const OutlineInputBorder(),
                       ),
                       items: _commonUnits
                           .map((u) => DropdownMenuItem(value: u, child: Text(u)))
@@ -276,14 +277,14 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     child: TextFormField(
                       controller: _sellingPriceController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Selling Price (₹) *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.sellingPrice} (₹) *',
+                        border: const OutlineInputBorder(),
                         prefixText: '₹ ',
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed <= 0) return 'Enter valid price';
+                        if (parsed == null || parsed <= 0) return context.l10n.greaterThanZero;
                         return null;
                       },
                       onChanged: (_) => setState(() {}),
@@ -294,14 +295,14 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     child: TextFormField(
                       controller: _costPriceController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Cost Price (₹) *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.costPrice} (₹) *',
+                        border: const OutlineInputBorder(),
                         prefixText: '₹ ',
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return 'Enter valid cost';
+                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
                         return null;
                       },
                       onChanged: (_) => setState(() {}),
@@ -326,7 +327,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Warning: Selling price is below cost price (negative margin).',
+                          context.l10n.sellingBelowCostWarning,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -349,12 +350,12 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       controller: _stockController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: _isEditing ? 'Current Stock *' : 'Opening Stock *',
+                        labelText: _isEditing ? '${context.l10n.currentStock} *' : 'Opening Stock *',
                         border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return 'Invalid stock';
+                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
                         return null;
                       },
                     ),
@@ -364,13 +365,13 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     child: TextFormField(
                       controller: _safetyStockController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Safety Stock *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.safetyStock} *',
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (val) {
                         final parsed = double.tryParse(val ?? '');
-                        if (parsed == null || parsed < 0) return 'Invalid safety stock';
+                        if (parsed == null || parsed < 0) return context.l10n.invalidNumber;
                         return null;
                       },
                     ),
@@ -386,9 +387,9 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                     child: TextFormField(
                       controller: _deliveryDaysController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Delivery Days (1-3) *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: '${context.l10n.deliveryDaysLabel} *',
+                        border: const OutlineInputBorder(),
                         suffixText: 'days',
                       ),
                       validator: (val) {
@@ -405,7 +406,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                       borderRadius: BorderRadius.circular(8),
                       child: InputDecorator(
                         decoration: InputDecoration(
-                          labelText: 'Expiry Date',
+                          labelText: context.l10n.selectExpiryDate,
                           border: const OutlineInputBorder(),
                           suffixIcon: _selectedExpiryDate != null
                               ? IconButton(
@@ -416,8 +417,8 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                         ),
                         child: Text(
                           _selectedExpiryDate != null
-                              ? DateFormat('d MMM yyyy').format(_selectedExpiryDate!)
-                              : 'None (optional)',
+                              ? AppDateFormatter.formatDate(_selectedExpiryDate!, language: context.l10n.language)
+                              : context.l10n.noExpiryDate,
                           style: TextStyle(
                             fontSize: 13,
                             color: _selectedExpiryDate != null
@@ -444,7 +445,7 @@ class _AddEditProductSheetState extends ConsumerState<AddEditProductSheet> {
                           height: 24,
                           child: CircularProgressIndicator(color: colors.onPrimary, strokeWidth: 2),
                         )
-                      : Text(_isEditing ? 'Save Changes' : 'Add to Inventory'),
+                      : Text(_isEditing ? context.l10n.saveProduct : context.l10n.addProduct),
                 ),
               ),
               const SizedBox(height: 16),

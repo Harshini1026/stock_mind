@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/theme.dart';
+import '../../../../core/l10n/ui_strings.dart';
+import '../../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/providers.dart';
 
@@ -167,7 +168,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Adjust Stock',
+                  context.l10n.adjustStock,
                   style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
                 ),
                 Text(
@@ -189,21 +190,21 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
 
             // Mode Selector Segmented Buttons
             SegmentedButton<StockAdjustmentMode>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: StockAdjustmentMode.addStock,
-                  label: Text('Add'),
-                  icon: Icon(Icons.add_circle_outline, size: 16),
+                  label: Text(context.l10n.addStock),
+                  icon: const Icon(Icons.add_circle_outline, size: 16),
                 ),
                 ButtonSegment(
                   value: StockAdjustmentMode.removeStock,
-                  label: Text('Remove'),
-                  icon: Icon(Icons.remove_circle_outline, size: 16),
+                  label: Text(context.l10n.reduceStock),
+                  icon: const Icon(Icons.remove_circle_outline, size: 16),
                 ),
                 ButtonSegment(
                   value: StockAdjustmentMode.setExactCount,
-                  label: Text('Set Count'),
-                  icon: Icon(Icons.pin_outlined, size: 16),
+                  label: const Text('Set Count'),
+                  icon: const Icon(Icons.pin_outlined, size: 16),
                 ),
               ],
               selected: {_mode},
@@ -320,7 +321,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _isSaving ? null : _submitAdjustment,
@@ -330,7 +331,7 @@ class _StockAdjustmentDialogState extends ConsumerState<StockAdjustmentDialog> {
                   height: 20,
                   child: CircularProgressIndicator(color: colors.onPrimary, strokeWidth: 2),
                 )
-              : const Text('Confirm Adjustment'),
+              : Text(context.l10n.confirm),
         ),
       ],
     );

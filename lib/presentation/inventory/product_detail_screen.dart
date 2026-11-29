@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
@@ -60,7 +62,7 @@ class ProductDetailScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Edit Product',
+                tooltip: context.l10n.editProduct,
                 onPressed: () {
                   showModalBottomSheet(
                     context: context,
@@ -135,7 +137,7 @@ class ProductDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Current Stock',
+                                context.l10n.currentStock,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),
@@ -155,7 +157,7 @@ class ProductDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Safety Stock Threshold',
+                                context.l10n.safetyStock,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),
@@ -194,9 +196,9 @@ class ProductDetailScreen extends ConsumerWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.tune_rounded),
-                label: const Text(
-                  'Adjust Stock (Add / Remove / Set Count)',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                label: Text(
+                  context.l10n.adjustStock,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
 
@@ -216,18 +218,18 @@ class ProductDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       Divider(color: colors.outline.withValues(alpha: 0.2)),
                       const SizedBox(height: 8),
-                      _detailRow('Selling Price', product.sellingPrice.toInr()),
-                      _detailRow('Cost Price', product.costPrice.toInr()),
+                      _detailRow(context.l10n.sellingPrice, product.sellingPrice.toInr()),
+                      _detailRow(context.l10n.costPrice, product.costPrice.toInr()),
                       _detailRow(
                         'Gross Margin / Unit',
                         '${(product.sellingPrice - product.costPrice).toInr()} (${((product.sellingPrice - product.costPrice) / (product.sellingPrice > 0 ? product.sellingPrice : 1) * 100).toStringAsFixed(1)}%)',
                       ),
-                      _detailRow('Supplier Delivery Days', '${product.supplierDeliveryDays} days'),
+                      _detailRow(context.l10n.deliveryDaysLabel, '${product.supplierDeliveryDays} days'),
                       _detailRow(
                         'Expiry Date',
                         product.expiryDate != null
-                            ? DateFormat('d MMMM yyyy').format(product.expiryDate!)
-                            : 'No Expiry (Non-perishable)',
+                            ? AppDateFormatter.formatDate(product.expiryDate!, language: context.l10n.language)
+                            : context.l10n.noExpiryDate,
                       ),
                     ],
                   ),

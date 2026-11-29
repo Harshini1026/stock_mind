@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../core/l10n/ui_strings.dart';
+import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/billing/cart_models.dart';
@@ -27,12 +29,18 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
 
   void _speakConfirmation() {
     final tts = ref.read(speechOutputServiceProvider);
-    final isMuted = ref.read(assistantNotifierProvider).isMuted;
-    if (!isMuted) {
+    final assistantState = ref.read(assistantNotifierProvider);
+    if (!assistantState.isMuted) {
       final totalRounded = widget.result.totalAmount.toInt();
+      final lang = ref.read(appLanguageProvider);
+      final speechText = UiStrings.billReadySpeech(totalRounded);
+      final spoken = speechText.forSpeech(lang, hasTamilVoice: assistantState.hasTamilVoice);
+      final localeCode = (lang == AppLanguage.tamil || (lang == AppLanguage.tanglish && assistantState.hasTamilVoice))
+          ? 'ta-IN'
+          : 'en-IN';
       tts.speak(
-        'Bill ready. Total $totalRounded rupees.',
-        languageCode: 'en-IN',
+        spoken,
+        languageCode: localeCode,
       );
     }
   }
@@ -42,6 +50,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
     final result = widget.result;
     final now = DateTime.now();
     final formattedTime = DateFormat('dd MMM yyyy, hh:mm a').format(now);
+    final shopProfile = ref.watch(shopProfileProvider);
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -49,7 +58,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bill Receipt', style: AppTextStyles.titleMedium),
+        title: Text(context.l10n.receiptTitle, style: AppTextStyles.titleMedium),
         automaticallyImplyLeading: false,
         elevation: 0,
       ),
@@ -78,7 +87,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
               const SizedBox(height: 12),
               Center(
                 child: Text(
-                  'Bill Created Successfully!',
+                  context.l10n.billSuccess,
                   style: AppTextStyles.titleLarge.copyWith(color: colors.onSurface),
                 ),
               ),
@@ -116,7 +125,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'StockMind Store',
+                          shopProfile.shopName,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -227,7 +236,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Grand Total',
+                          context.l10n.netTotal,
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -249,7 +258,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Estimated Bill Profit',
+                          context.l10n.statEstimatedProfit,
                           style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
                         ),
                         Text(
@@ -279,7 +288,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                         Navigator.of(context).popUntil((route) => route.isFirst);
                       },
                       icon: const Icon(Icons.home_rounded),
-                      label: const Text('Back to Home'),
+                      label: Text(context.l10n.navHome),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -296,7 +305,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                         Navigator.of(context).pop();
                       },
                       icon: const Icon(Icons.add_shopping_cart_rounded),
-                      label: const Text('New Bill'),
+                      label: Text(context.l10n.newSale),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: colors.primary,
                         foregroundColor: colors.onPrimary,

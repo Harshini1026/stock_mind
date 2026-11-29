@@ -4,7 +4,7 @@ import '../insights_voice_notifier.dart';
 
 class VoiceExplainButton extends ConsumerWidget {
   final String cardId;
-  final String textToSpeak;
+  final dynamic textToSpeak;
   final String tooltip;
 
   const VoiceExplainButton({

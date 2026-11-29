@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
@@ -47,11 +48,11 @@ class InventoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Inventory'),
+        title: Text(context.l10n.inventoryTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded, size: 28),
-            tooltip: 'Add Product',
+            tooltip: context.l10n.addProduct,
             onPressed: () => _openAddProductSheet(context),
           ),
         ],
@@ -130,7 +131,7 @@ class InventoryScreen extends ConsumerWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Product', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(context.l10n.addProduct, style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -220,7 +221,7 @@ class _SearchBarState extends State<_SearchBar> {
       controller: _controller,
       onChanged: widget.onChanged,
       decoration: InputDecoration(
-        hintText: 'Search product or Tamil alias (e.g. sakkarai)...',
+        hintText: context.l10n.searchProductHint,
         hintStyle: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
         prefixIcon: Icon(Icons.search_rounded, color: colors.primary),
         suffixIcon: _controller.text.isNotEmpty
@@ -289,11 +290,20 @@ class _FilterChipsBar extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final filter = _filters[index];
-          final isSelected = selectedFilter.toLowerCase() == filter['id']!.toLowerCase();
+          final filterId = filter['id']!;
+          String label = filter['label']!;
+          if (filterId == 'all') {
+            label = context.l10n.allFilter;
+          } else if (filterId == 'low_stock') {
+            label = '⚠️ ${context.l10n.lowStockFilter}';
+          } else if (filterId == 'expiring_soon') {
+            label = '⏰ ${context.l10n.expiringFilter}';
+          }
+          final isSelected = selectedFilter.toLowerCase() == filterId.toLowerCase();
 
           return FilterChip(
             label: Text(
-              filter['label']!,
+              label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -397,7 +407,7 @@ class _ProductCard extends StatelessWidget {
                           size: 16, color: colors.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Text(
-                        'Stock: ',
+                        '${context.l10n.currentStock}: ',
                         style: AppTextStyles.bodySmall.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -412,7 +422,7 @@ class _ProductCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Cost: ${product.costPrice.toInr()}',
+                        '${context.l10n.costPrice}: ${product.costPrice.toInr()}',
                         style: TextStyle(
                           fontSize: 11,
                           color: colors.onSurfaceVariant,
@@ -481,8 +491,8 @@ class _EmptyInventoryView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               searchQuery.isNotEmpty
-                  ? 'No products matching "$searchQuery"'
-                  : 'No products in this category',
+                  ? '${context.l10n.noProductsFound} ("$searchQuery")'
+                  : context.l10n.noProductsFound,
               style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
               textAlign: TextAlign.center,
             ),

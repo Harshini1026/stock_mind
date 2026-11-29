@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
@@ -48,8 +49,8 @@ class SalesTrendCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '7-Day Sales Trend',
+                      Text(
+                        context.l10n.salesTrend7Days,
                         style: AppTextStyles.titleMedium,
                       ),
                       Text(
@@ -66,7 +67,7 @@ class SalesTrendCard extends ConsumerWidget {
                   data: (trend) => VoiceExplainButton(
                     cardId: 'card_sales_trend',
                     textToSpeak: trend.explanation,
-                    tooltip: 'Explain 7-day trend',
+                    tooltip: context.l10n.readAloud,
                   ),
                   orElse: () => const SizedBox.shrink(),
                 ),

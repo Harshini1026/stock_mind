@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/services/domain_providers.dart';
 import '../insights_voice_notifier.dart';
@@ -28,13 +29,13 @@ class InsightsHeader extends ConsumerWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Business Insights',
+                Text(
+                  context.l10n.insightsTitle,
                   style: AppTextStyles.headlineMedium,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Live shop performance & forecasts',
+                  context.l10n.insightsSubtitle,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -86,7 +87,7 @@ class InsightsHeader extends ConsumerWidget {
                 size: 16,
               ),
               label: Text(
-                isSpeakingAll ? 'Stop audio' : 'Explain all',
+                isSpeakingAll ? context.l10n.stopAudio : context.l10n.explainAll,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               style: ElevatedButton.styleFrom(

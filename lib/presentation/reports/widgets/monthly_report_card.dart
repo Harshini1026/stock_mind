@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../domain/models/analytics_models.dart';
-import '../../../domain/voice/voice_providers.dart';
 import '../reports_providers.dart';
 
 class MonthlyReportCard extends ConsumerWidget {
@@ -42,14 +43,14 @@ class MonthlyReportCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Monthly P&L',
+                      context.l10n.monthlyReport,
                       style: AppTextStyles.titleMedium.copyWith(
                         color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_monthName(report.month)} ${report.year}',
+                      AppDateFormatter.formatMonthYear(DateTime(report.year, report.month, 1), language: context.l10n.language),
                       style: AppTextStyles.bodySmall
                           .copyWith(color: colors.onSurfaceVariant),
                     ),
@@ -68,7 +69,6 @@ class MonthlyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
-                    final currentLang = ref.read(assistantNotifierProvider).currentLanguage;
                     final localizedSpeech = AssistantStrings.monthlyReportExplanation(
                       _monthName(report.month),
                       report.year,
@@ -76,7 +76,7 @@ class MonthlyReportCard extends ConsumerWidget {
                       report.cogs.toInt(),
                       report.expensesTotal.toInt(),
                       report.estimatedProfit.toInt(),
-                    ).forLanguage(currentLang);
+                    );
 
                     ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
                           reportKey,
@@ -93,7 +93,7 @@ class MonthlyReportCard extends ConsumerWidget {
                         : colors.onSurfaceVariant,
                   ),
                   label: Text(
-                    isSpeaking ? 'Speaking...' : 'Read aloud',
+                    isSpeaking ? context.l10n.stopReadAloud : context.l10n.readAloud,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -135,7 +135,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Net Profit',
+                    context.l10n.statEstimatedProfit,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: isProfitPositive
                           ? semantics.onSuccessContainer
@@ -179,7 +179,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'Revenue',
+                    label: context.l10n.revenue,
                     value: CurrencyFormatter.format(report.revenue),
                     icon: Icons.payments_outlined,
                     iconColor: colors.primary,
@@ -189,7 +189,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'COGS',
+                    label: context.l10n.cogs,
                     value: CurrencyFormatter.format(report.cogs),
                     icon: Icons.inventory_2_outlined,
                     iconColor: colors.onSurfaceVariant,
@@ -199,7 +199,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'Operating Exp',
+                    label: context.l10n.expenses,
                     value: CurrencyFormatter.format(report.expensesTotal),
                     icon: Icons.receipt_outlined,
                     iconColor: semantics.warning,

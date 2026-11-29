@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/services/metrics_service.dart';
 import 'reports_providers.dart';
@@ -38,16 +39,16 @@ class ReportsTabView extends ConsumerWidget {
             SizedBox(
               width: double.infinity,
               child: SegmentedButton<ReportPeriodType>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReportPeriodType.daily,
-                    label: Text('Daily'),
-                    icon: Icon(Icons.today_rounded, size: 18),
+                    label: Text(context.l10n.dailyReport),
+                    icon: const Icon(Icons.today_rounded, size: 18),
                   ),
                   ButtonSegment(
                     value: ReportPeriodType.monthly,
-                    label: Text('Monthly'),
-                    icon: Icon(Icons.calendar_month_rounded, size: 18),
+                    label: Text(context.l10n.monthlyReport),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 18),
                   ),
                 ],
                 selected: {periodType},
@@ -71,14 +72,14 @@ class ReportsTabView extends ConsumerWidget {
               // Today | Yesterday Segmented / Chips
               Center(
                 child: SegmentedButton<DailyPeriodSelection>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: DailyPeriodSelection.today,
-                      label: Text('Today'),
+                      label: Text(context.l10n.today),
                     ),
                     ButtonSegment(
                       value: DailyPeriodSelection.yesterday,
-                      label: Text('Yesterday'),
+                      label: Text(context.l10n.yesterday),
                     ),
                   ],
                   selected: {dailySelection},
@@ -131,7 +132,7 @@ class ReportsTabView extends ConsumerWidget {
                                 size: 16, color: colors.primary),
                             const SizedBox(width: 8),
                             Text(
-                              DateFormat('MMMM yyyy').format(selectedMonth),
+                              AppDateFormatter.formatMonthYear(selectedMonth, language: context.l10n.language),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,

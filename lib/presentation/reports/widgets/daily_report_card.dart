@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../domain/models/analytics_models.dart';
-import '../../../domain/voice/voice_providers.dart';
 import '../reports_providers.dart';
 
 class DailyReportCard extends ConsumerWidget {
@@ -23,7 +23,6 @@ class DailyReportCard extends ConsumerWidget {
 
     final isProfitPositive = report.estimatedProfit >= 0;
     final profitColor = isProfitPositive ? semantics.success : semantics.error;
-    final dateFormatter = DateFormat('EEE, dd MMM yyyy');
 
     return Card(
       elevation: 0,
@@ -44,14 +43,14 @@ class DailyReportCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Daily Performance',
+                      context.l10n.dailyReport,
                       style: AppTextStyles.titleMedium.copyWith(
                         color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      dateFormatter.format(report.date),
+                      AppDateFormatter.formatDate(report.date, language: context.l10n.language),
                       style: AppTextStyles.bodySmall
                           .copyWith(color: colors.onSurfaceVariant),
                     ),
@@ -70,13 +69,12 @@ class DailyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
-                    final currentLang = ref.read(assistantNotifierProvider).currentLanguage;
                     final localizedSpeech = AssistantStrings.dailyReportExplanation(
                       report.revenue.toInt(),
                       report.estimatedProfit.toInt(),
                       report.billsCount,
                       report.lowStockAlerts.length,
-                    ).forLanguage(currentLang);
+                    );
 
                     ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
                           'daily_${report.date.toIso8601String()}',
@@ -93,7 +91,7 @@ class DailyReportCard extends ConsumerWidget {
                         : colors.onSurfaceVariant,
                   ),
                   label: Text(
-                    isSpeaking ? 'Speaking...' : 'Read aloud',
+                    isSpeaking ? context.l10n.stopReadAloud : context.l10n.readAloud,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -135,7 +133,7 @@ class DailyReportCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Estimated Net Profit',
+                    context.l10n.statEstimatedProfit,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: isProfitPositive
                           ? semantics.onSuccessContainer
@@ -179,7 +177,7 @@ class DailyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'Revenue',
+                    label: context.l10n.revenue,
                     value: CurrencyFormatter.format(report.revenue),
                     icon: Icons.payments_outlined,
                     iconColor: colors.primary,
@@ -189,7 +187,7 @@ class DailyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'Product Cost',
+                    label: context.l10n.cogs,
                     value: CurrencyFormatter.format(report.cogs),
                     icon: Icons.inventory_2_outlined,
                     iconColor: colors.onSurfaceVariant,
@@ -199,7 +197,7 @@ class DailyReportCard extends ConsumerWidget {
                 Expanded(
                   child: _metricBox(
                     context: context,
-                    label: 'Expense Share',
+                    label: context.l10n.expenses,
                     value: CurrencyFormatter.format(report.expenseShare),
                     icon: Icons.receipt_outlined,
                     iconColor: semantics.warning,
@@ -221,7 +219,7 @@ class DailyReportCard extends ConsumerWidget {
                 children: [
                   _statItem(
                     context: context,
-                    label: 'Bills Count',
+                    label: context.l10n.billsCount(report.billsCount),
                     value: '${report.billsCount}',
                     icon: Icons.receipt_long_outlined,
                   ),
@@ -232,7 +230,7 @@ class DailyReportCard extends ConsumerWidget {
                   ),
                   _statItem(
                     context: context,
-                    label: 'Products Sold',
+                    label: context.l10n.productsSold(report.productsSold.length),
                     value: '${report.productsSold.length}',
                     icon: Icons.shopping_bag_outlined,
                   ),
@@ -243,7 +241,7 @@ class DailyReportCard extends ConsumerWidget {
                   ),
                   _statItem(
                     context: context,
-                    label: 'Low Stock Alerts',
+                    label: context.l10n.statLowStockAlerts,
                     value: '${report.lowStockAlerts.length}',
                     icon: Icons.warning_amber_rounded,
                     valueColor: report.lowStockAlerts.isNotEmpty

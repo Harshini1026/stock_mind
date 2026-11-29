@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../orders/orders_tab_view.dart';
 import 'reports_tab_view.dart';
@@ -34,16 +35,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<ReportsTabSelection>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ReportsTabSelection.orders,
-                    label: Text('Orders'),
-                    icon: Icon(Icons.inventory_2_outlined),
+                    label: Text(context.l10n.ordersTab),
+                    icon: const Icon(Icons.inventory_2_outlined),
                   ),
                   ButtonSegment(
                     value: ReportsTabSelection.reports,
-                    label: Text('Reports'),
-                    icon: Icon(Icons.bar_chart_rounded),
+                    label: Text(context.l10n.reportsTab),
+                    icon: const Icon(Icons.bar_chart_rounded),
                   ),
                 ],
                 selected: {_currentTab},

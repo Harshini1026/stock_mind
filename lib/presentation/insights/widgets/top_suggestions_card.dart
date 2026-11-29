@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/services/domain_providers.dart';
@@ -71,9 +72,9 @@ class TopSuggestionsCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Top Suggestions',
+                    context.l10n.topSuggestionsCardTitle,
                     style: AppTextStyles.titleMedium,
                   ),
                 ),
@@ -87,7 +88,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                     return VoiceExplainButton(
                       cardId: 'card_top_suggestions',
                       textToSpeak: speechSummary,
-                      tooltip: 'Explain top suggestions',
+                      tooltip: context.l10n.readAloud,
                     );
                   },
                   orElse: () => const SizedBox.shrink(),
