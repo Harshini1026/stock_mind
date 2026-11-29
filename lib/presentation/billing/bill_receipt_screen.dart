@@ -148,7 +148,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            result.paymentMode,
+                            context.l10n.formatPaymentMode(result.paymentMode),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
