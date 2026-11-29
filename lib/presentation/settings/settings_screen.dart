@@ -13,6 +13,7 @@ import '../../domain/services/metrics_service.dart';
 import '../../domain/voice/voice_models.dart';
 import '../../domain/voice/voice_providers.dart';
 import '../assistant/settings/assistant_settings_screen.dart';
+import '../common/common.dart';
 
 enum SpeechSpeedOption {
   slow(0.38),
@@ -200,60 +201,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.languageSection,
           Icons.translate_rounded,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.languageDescription,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+        AppCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.languageDescription,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<AppLanguage>(
-                    segments: [
-                      ButtonSegment(
-                        value: AppLanguage.english,
-                        label: Text(AppLanguage.english.displayName),
-                        icon: const Icon(Icons.language_rounded, size: 18),
-                      ),
-                      ButtonSegment(
-                        value: AppLanguage.tamil,
-                        label: Text(AppLanguage.tamil.displayName),
-                        icon: const Icon(Icons.translate_rounded, size: 18),
-                      ),
-                    ],
-                    selected: {currentLang},
-                    onSelectionChanged: (set) {
-                      final newLang = set.first;
-                      ref
-                          .read(appLanguageProvider.notifier)
-                          .setLanguage(newLang);
-                      ref
-                          .read(assistantNotifierProvider.notifier)
-                          .setLanguage(newLang);
-                    },
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: colors.primaryContainer,
-                      selectedForegroundColor: colors.onPrimaryContainer,
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<AppLanguage>(
+                  segments: [
+                    ButtonSegment(
+                      value: AppLanguage.english,
+                      label: Text(AppLanguage.english.displayName),
+                      icon: const Icon(Icons.language_rounded, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: AppLanguage.tamil,
+                      label: Text(AppLanguage.tamil.displayName),
+                      icon: const Icon(Icons.translate_rounded, size: 18),
+                    ),
+                  ],
+                  selected: {currentLang},
+                  onSelectionChanged: (set) {
+                    final newLang = set.first;
+                    ref
+                        .read(appLanguageProvider.notifier)
+                        .setLanguage(newLang);
+                    ref
+                        .read(assistantNotifierProvider.notifier)
+                        .setLanguage(newLang);
+                  },
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: colors.primaryContainer,
+                    selectedForegroundColor: colors.onPrimaryContainer,
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 20),
@@ -266,40 +261,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.shopProfileSection,
           Icons.storefront_rounded,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _shopNameController,
-                  decoration: InputDecoration(
-                    labelText: l10n.shopNameLabel,
-                    prefixIcon: const Icon(Icons.store_rounded),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+        AppCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              TextField(
+                controller: _shopNameController,
+                decoration: InputDecoration(
+                  labelText: l10n.shopNameLabel,
+                  prefixIcon: const Icon(Icons.store_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  onChanged: (_) => _saveProfile(),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _ownerNameController,
-                  decoration: InputDecoration(
-                    labelText: l10n.ownerNameLabel,
-                    prefixIcon: const Icon(Icons.person_rounded),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                onChanged: (_) => _saveProfile(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _ownerNameController,
+                decoration: InputDecoration(
+                  labelText: l10n.ownerNameLabel,
+                  prefixIcon: const Icon(Icons.person_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  onChanged: (_) => _saveProfile(),
                 ),
-              ],
-            ),
+                onChanged: (_) => _saveProfile(),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 20),
@@ -312,57 +301,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.appearanceSection,
           Icons.palette_outlined,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<ThemeMode>(
-                    segments: [
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text(l10n.themeLight),
-                        icon: const Icon(Icons.light_mode_outlined, size: 18),
+        AppCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text(l10n.themeLight),
+                      icon: const Icon(Icons.light_mode_outlined, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text(l10n.themeDark),
+                      icon: const Icon(Icons.dark_mode_outlined, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text(l10n.themeSystem),
+                      icon: const Icon(
+                        Icons.brightness_auto_outlined,
+                        size: 18,
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text(l10n.themeDark),
-                        icon: const Icon(Icons.dark_mode_outlined, size: 18),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text(l10n.themeSystem),
-                        icon: const Icon(
-                          Icons.brightness_auto_outlined,
-                          size: 18,
-                        ),
-                      ),
-                    ],
-                    selected: {currentTheme},
-                    onSelectionChanged: (set) {
-                      ref
-                          .read(themeModeProvider.notifier)
-                          .setThemeMode(set.first);
-                    },
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: colors.primaryContainer,
-                      selectedForegroundColor: colors.onPrimaryContainer,
-                      textStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    ),
+                  ],
+                  selected: {currentTheme},
+                  onSelectionChanged: (set) {
+                    ref
+                        .read(themeModeProvider.notifier)
+                        .setThemeMode(set.first);
+                  },
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: colors.primaryContainer,
+                    selectedForegroundColor: colors.onPrimaryContainer,
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 20),
@@ -375,16 +358,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.voiceSection,
           Icons.record_voice_over_rounded,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+        AppCard(
+          margin: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.volume_off_rounded),
                   title: Text(l10n.muteVoice),
@@ -554,7 +533,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
           ),
-        ),
         const SizedBox(height: 20),
 
         // =====================================================================
@@ -565,11 +543,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.aiSection,
           Icons.auto_awesome_rounded,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+        AppCard(
+          margin: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AssistantSettingsScreen(),
+              ),
+            );
+          },
           child: ListTile(
             leading: Icon(
               Icons.smart_toy_rounded,
@@ -586,13 +569,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const AssistantSettingsScreen(),
-                ),
-              );
-            },
           ),
         ),
         const SizedBox(height: 20),
@@ -606,12 +582,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Icons.warning_amber_rounded,
           headerColor: semantics.warning,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: semantics.warning.withValues(alpha: 0.3)),
-          ),
+        AppCard(
+          margin: EdgeInsets.zero,
+          padding: EdgeInsets.zero,
+          borderColor: semantics.warning.withValues(alpha: 0.35),
           child: Column(
             children: [
               ListTile(
@@ -655,32 +629,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           l10n.aboutSection,
           Icons.info_outline_rounded,
         ),
-        Card(
-          elevation: 0.5,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.storefront_rounded,
-                        color: colors.onPrimaryContainer,
-                        size: 24,
-                      ),
+        AppCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    const SizedBox(width: 12),
-                    Column(
+                    child: Icon(
+                      Icons.storefront_rounded,
+                      color: colors.onPrimaryContainer,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -688,80 +658,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           style: AppTextStyles.titleMedium.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           l10n.demoSubtitle,
                           style: const TextStyle(fontSize: 12),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: colors.outline.withValues(alpha: 0.3),
-                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.wifi_off_rounded,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.wifi_off_rounded,
+                          size: 16,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
                             l10n.offlineSafeDesc,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: colors.primary,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.offlineNote,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.security_rounded,
-                            size: 16,
-                            color: semantics.success,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.offlineNote,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.security_rounded,
+                          size: 16,
+                          color: semantics.success,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
                             l10n.privacySafeDesc,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: semantics.success,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.privacyNote,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.privacyNote,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 40),
@@ -780,16 +762,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final color = headerColor ?? colors.primary;
 
     return Padding(
-      padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
+      padding: const EdgeInsets.only(left: 4.0, bottom: 8.0, top: 4.0),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: AppTextStyles.titleMedium.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: AppTextStyles.titleMedium.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
