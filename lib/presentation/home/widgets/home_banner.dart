@@ -6,6 +6,7 @@ import '../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/services/metrics_service.dart';
+import '../../common/common.dart';
 import '../../reports/reports_screen.dart';
 import '../../shell/app_shell.dart';
 
@@ -56,14 +57,16 @@ class _HomeBannerState extends ConsumerState<HomeBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final isDark = theme.brightness == Brightness.dark;
+    final activeTab = ref.watch(selectedTabProvider);
 
-    final gradientColors = isDark
-        ? [colors.surfaceContainer, colors.primaryContainer]
-        : [colors.onPrimaryContainer, colors.primary];
+    // Stop timer when Home is not the active tab
+    if (activeTab != 0) {
+      _timer?.cancel();
+    } else if (_timer == null || !_timer!.isActive) {
+      _startTimer();
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -73,14 +76,14 @@ class _HomeBannerState extends ConsumerState<HomeBanner> {
           onPointerUp: (_) => _isUserTouching = false,
           onPointerCancel: (_) => _isUserTouching = false,
           child: SizedBox(
-            height: 154,
+            height: 170,
             child: PageView(
               controller: _pageController,
               onPageChanged: (page) => setState(() => _currentPage = page),
               children: [
                 // Slide 1: Voice Assistant promo
                 _BannerSlide(
-                  gradientColors: gradientColors,
+                  assetPath: AppAssets.shopVoice,
                   title: l10n.bannerSlide1Title,
                   subtitle: l10n.bannerSlide1Sub,
                   buttonLabel: l10n.bannerSlide1Btn,
@@ -91,7 +94,7 @@ class _HomeBannerState extends ConsumerState<HomeBanner> {
 
                 // Slide 2: Low Stock & Restock Orders
                 _BannerSlide(
-                  gradientColors: gradientColors,
+                  assetPath: AppAssets.shopShelves,
                   title: widget.metrics.lowStockCount > 0
                       ? l10n.bannerSlide2LowStock(widget.metrics.lowStockCount)
                       : l10n.bannerSlide2Stocked,
@@ -107,7 +110,7 @@ class _HomeBannerState extends ConsumerState<HomeBanner> {
 
                 // Slide 3: Daily Report & Profit
                 _BannerSlide(
-                  gradientColors: gradientColors,
+                  assetPath: AppAssets.shopGrowth,
                   title: l10n.bannerSlide3Title,
                   subtitle: l10n.bannerSlide3Sub(
                     widget.metrics.todayEstimatedProfit.toInr(),
@@ -151,14 +154,14 @@ class _HomeBannerState extends ConsumerState<HomeBanner> {
 }
 
 class _BannerSlide extends StatelessWidget {
-  final List<Color> gradientColors;
+  final String assetPath;
   final String title;
   final String subtitle;
   final String buttonLabel;
   final VoidCallback onTap;
 
   const _BannerSlide({
-    required this.gradientColors,
+    required this.assetPath,
     required this.title,
     required this.subtitle,
     required this.buttonLabel,
@@ -167,19 +170,13 @@ class _BannerSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
-        ),
         boxShadow: [
           BoxShadow(
             color: colors.shadow.withValues(alpha: isDark ? 0.3 : 0.12),
@@ -197,46 +194,26 @@ class _BannerSlide extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             child: Stack(
               children: [
-                // Faint Background Circles
-                Positioned(
-                  right: -25,
-                  top: -25,
-                  child: Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.onPrimary.withValues(alpha: 0.05),
+                // Background image with gradient overlay
+                Positioned.fill(
+                  child: AppImage(
+                    assetPath: assetPath,
+                    fallbackGradient: HeroGradient.of(context),
+                    overlayGradient: LinearGradient(
+                      colors: [
+                        AppColors.midnight.withValues(alpha: 0.90),
+                        AppColors.navy.withValues(alpha: 0.75),
+                        AppColors.deepBlue.withValues(alpha: 0.60),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
                     ),
-                  ),
-                ),
-                Positioned(
-                  right: 35,
-                  bottom: -35,
-                  child: Container(
-                    width: 90,
-                    height: 90,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.onPrimary.withValues(alpha: 0.04),
-                    ),
-                  ),
-                ),
-
-                // Large Faint Microphone Icon
-                Positioned(
-                  right: 12,
-                  bottom: -8,
-                  child: Icon(
-                    Icons.mic_rounded,
-                    size: 96,
-                    color: colors.onPrimary.withValues(alpha: 0.09),
                   ),
                 ),
 
                 // Content
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -248,7 +225,7 @@ class _BannerSlide extends StatelessWidget {
                           Text(
                             title,
                             style: AppTextStyles.titleMedium.copyWith(
-                              color: colors.onPrimary,
+                              color: Colors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                             ),
@@ -259,7 +236,7 @@ class _BannerSlide extends StatelessWidget {
                           Text(
                             subtitle,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: colors.onPrimary.withValues(alpha: 0.88),
+                              color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -273,7 +250,7 @@ class _BannerSlide extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: colors.onPrimary,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
@@ -289,10 +266,8 @@ class _BannerSlide extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 buttonLabel,
-                                style: TextStyle(
-                                  color: isDark
-                                      ? colors.surface
-                                      : colors.onPrimaryContainer,
+                                style: const TextStyle(
+                                  color: AppColors.navy,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
@@ -301,12 +276,10 @@ class _BannerSlide extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(
+                            const Icon(
                               Icons.arrow_forward_rounded,
                               size: 14,
-                              color: isDark
-                                  ? colors.surface
-                                  : colors.onPrimaryContainer,
+                              color: AppColors.navy,
                             ),
                           ],
                         ),
