@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/services/domain_providers.dart';
+import '../../common/common.dart';
 import '../insights_voice_notifier.dart';
 
+/// Redesigned Insights Header:
+/// - Title and subtitle
+/// - Period chips (7 days, 30 days)
+/// - "Explain all" tonal button that wraps below on narrow widths
 class InsightsHeader extends ConsumerWidget {
   const InsightsHeader({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
+    final l10n = context.l10n;
     final selectedDays = ref.watch(insightsBestSellerDaysProvider);
     final voiceState = ref.watch(insightsVoiceNotifierProvider);
     final suggestionsAsync = ref.watch(businessSuggestionsProvider);
@@ -24,32 +30,70 @@ class InsightsHeader extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Title & Subtitle
+        Text(
+          l10n.insightsTitle,
+          style: AppTextStyles.headlineMedium.copyWith(
+            fontWeight: FontWeight.w900,
+            fontSize: 22,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.insightsSubtitle,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // Controls: Period chips & Explain all button wrapped
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
+          spacing: 10,
           runSpacing: 10,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  context.l10n.insightsTitle,
-                  style: AppTextStyles.headlineMedium,
+            // Period selector (7 days | 30 days)
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                border: Border.all(
+                  color: colors.outline.withValues(alpha: 0.2),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  context.l10n.insightsSubtitle,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: colors.onSurfaceVariant,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _PeriodPill(
+                    label: l10n.days7,
+                    isSelected: selectedDays == 7,
+                    onTap: () {
+                      ref
+                          .read(insightsBestSellerDaysProvider.notifier)
+                          .setDays(7);
+                    },
                   ),
-                ),
-              ],
+                  _PeriodPill(
+                    label: l10n.days30,
+                    isSelected: selectedDays == 30,
+                    onTap: () {
+                      ref
+                          .read(insightsBestSellerDaysProvider.notifier)
+                          .setDays(30);
+                    },
+                  ),
+                ],
+              ),
             ),
-            // Explain Everything Button
-            ElevatedButton.icon(
-              onPressed: () {
+
+            // "Explain all" tonal button
+            PressableScale(
+              onTap: () {
                 if (voiceState.isMuted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -71,7 +115,7 @@ class InsightsHeader extends ConsumerWidget {
                 if (suggestions.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(context.l10n.noSuggestionsAvailable),
+                      content: Text(l10n.noSuggestionsAvailable),
                       duration: const Duration(seconds: 2),
                     ),
                   );
@@ -90,97 +134,88 @@ class InsightsHeader extends ConsumerWidget {
                     .read(insightsVoiceNotifierProvider.notifier)
                     .speakEverything(topTexts);
               },
-              icon: Icon(
-                isSpeakingAll
-                    ? Icons.stop_rounded
-                    : Icons.record_voice_over_rounded,
-                size: 16,
-              ),
-              label: Text(
-                isSpeakingAll
-                    ? context.l10n.stopAudio
-                    : context.l10n.explainAll,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSpeakingAll
+                      ? semantics.error
+                      : colors.primaryContainer.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(
+                    color: isSpeakingAll
+                        ? semantics.error
+                        : colors.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isSpeakingAll
+                          ? Icons.stop_rounded
+                          : Icons.record_voice_over_rounded,
+                      size: 16,
+                      color: isSpeakingAll
+                          ? semantics.onError
+                          : colors.onPrimaryContainer,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isSpeakingAll ? l10n.stopAudio : l10n.explainAll,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                        color: isSpeakingAll
+                            ? semantics.onError
+                            : colors.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isSpeakingAll
-                    ? semantics.error
-                    : colors.primaryContainer,
-                foregroundColor: isSpeakingAll
-                    ? semantics.onError
-                    : colors.onPrimaryContainer,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-
-        // Period filter chip row: 7 Days | 30 Days
-        Row(
-          children: [
-            Text(
-              'Best Sellers Period:',
-              style: AppTextStyles.bodySmall.copyWith(
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(context.l10n.days7),
-              selected: selectedDays == 7,
-              selectedColor: colors.primaryContainer,
-              labelStyle: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selectedDays == 7
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              onSelected: (selected) {
-                if (selected) {
-                  ref.read(insightsBestSellerDaysProvider.notifier).setDays(7);
-                }
-              },
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(context.l10n.days30),
-              selected: selectedDays == 30,
-              selectedColor: colors.primaryContainer,
-              labelStyle: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selectedDays == 30
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              onSelected: (selected) {
-                if (selected) {
-                  ref.read(insightsBestSellerDaysProvider.notifier).setDays(30);
-                }
-              },
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _PeriodPill extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _PeriodPill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return PressableScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? colors.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+            color: isSelected ? colors.onPrimary : colors.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }

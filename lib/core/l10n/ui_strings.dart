@@ -1003,6 +1003,31 @@ class UiStrings {
     ta: 'மீண்டும் பேசு',
   );
 
+  static const bestSellerLabel = LocalizedText(
+    en: 'Best seller',
+    ta: 'அதிக விற்பனை',
+  );
+
+  static const avgPerDayLabel = LocalizedText(
+    en: 'Avg / day',
+    ta: 'சராசரி / நாள்',
+  );
+
+  static const growthLabel = LocalizedText(
+    en: 'Growth',
+    ta: 'வளர்ச்சி',
+  );
+
+  static const salesByCategoryTitle = LocalizedText(
+    en: 'Sales by category',
+    ta: 'பிரிவு வாரியாக விற்பனை',
+  );
+
+  static LocalizedText totalSalesPeriod(int days) => LocalizedText(
+    en: 'Total sales ($days days)',
+    ta: 'மொத்த விற்பனை ($days நாட்கள்)',
+  );
+
   static const allowMic = LocalizedText(
     en: 'Allow Mic',
     ta: 'மைக் அனுமதி',
@@ -2181,6 +2206,13 @@ class UiStringsResolver {
   String get talkHint => UiStrings.talkHint.forLanguage(language);
   String get startTalking => UiStrings.startTalking.forLanguage(language);
   String get allStockedUp => UiStrings.allStockedUp.forLanguage(language);
+  String get bestSellerLabel => UiStrings.bestSellerLabel.forLanguage(language);
+  String get avgPerDayLabel => UiStrings.avgPerDayLabel.forLanguage(language);
+  String get growthLabel => UiStrings.growthLabel.forLanguage(language);
+  String get salesByCategoryTitle =>
+      UiStrings.salesByCategoryTitle.forLanguage(language);
+  String totalSalesPeriod(int days) =>
+      UiStrings.totalSalesPeriod(days).forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
