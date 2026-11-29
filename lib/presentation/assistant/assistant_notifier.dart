@@ -91,10 +91,13 @@ class AssistantNotifier extends Notifier<AssistantState> {
   }
 
   /// Checks if the selected input and output locales are available on the device.
+  /// Enforces a 3-second timeout so slow/unresponsive platform channels never block.
   Future<void> validateLocales() async {
     if (_isDisposed) return;
     try {
-      final inputLocales = await _speechInput.availableLocales();
+      final inputLocales = await _speechInput
+          .availableLocales()
+          .timeout(const Duration(seconds: 3), onTimeout: () => <String>[]);
       final targetInput = state.currentLanguage.inputLocaleId;
 
       String? localeWarn;
@@ -105,12 +108,18 @@ class AssistantNotifier extends Notifier<AssistantState> {
             l.toLowerCase().startsWith(state.currentLanguage.ttsLanguageCode));
 
         if (!hasExact && !hasClose) {
-          localeWarn = '${state.currentLanguage.displayName} recognizer indha device-la kedaikala. Default use aagum.';
+          localeWarn = state.currentLanguage == AppLanguage.tamil
+              ? 'தமிழ் குரல் அடையாளம் இந்த சாதனத்தில் கிடைக்கவில்லை. இயல்புநிலை பயன்படுத்தப்படும்.'
+              : '${state.currentLanguage.displayName} recognizer is not available on this device. Fallback will be used.';
         }
       }
 
-      final ttsLangs = await _speechOutput.availableLanguages();
-      final hasTamilVoice = await _speechOutput.isTamilVoiceAvailable();
+      final ttsLangs = await _speechOutput
+          .availableLanguages()
+          .timeout(const Duration(seconds: 3), onTimeout: () => <String>[]);
+      final hasTamilVoice = await _speechOutput
+          .isTamilVoiceAvailable()
+          .timeout(const Duration(seconds: 3), onTimeout: () => true);
       final targetTts = state.outputLanguageCode;
       String? ttsWarn;
       String effectiveTts = targetTts;
@@ -122,7 +131,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
         if (!hasTts) {
           effectiveTts = 'en-IN';
-          ttsWarn = 'Selected voice ($targetTts) kedaikala. English (en-IN) fallback use aagum.';
+          ttsWarn = state.currentLanguage == AppLanguage.tamil
+              ? 'தேர்ந்தெடுக்கப்பட்ட குரல் கிடைக்கவில்லை. ஆங்கிலம் (en-IN) பயன்படுத்தப்படும்.'
+              : 'Selected voice ($targetTts) is not available. English (en-IN) fallback will be used.';
         }
       }
 
