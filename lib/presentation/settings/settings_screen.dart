@@ -595,7 +595,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 subtitle: Text(l10n.resetDemoDesc,
                     style: const TextStyle(fontSize: 12)),
-                onTap: () => _confirmResetDemo(context),
+                onTap: _confirmResetDemo,
               ),
               const Divider(height: 1),
               ListTile(
@@ -606,7 +606,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 subtitle: Text(l10n.reloadTodayDesc,
                     style: const TextStyle(fontSize: 12)),
-                onTap: () => _confirmReloadToday(context),
+                onTap: _confirmReloadToday,
               ),
             ],
           ),
@@ -788,7 +788,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _confirmResetDemo(BuildContext context) async {
+  Future<void> _confirmResetDemo() async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -808,32 +808,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
 
-    if (confirmed == true && mounted) {
-      final messenger = ScaffoldMessenger.of(context);
-      final db = ref.read(appDatabaseProvider);
-      await DatabaseSeeder(db).resetDatabase();
+    if (confirmed != true) return;
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final db = ref.read(appDatabaseProvider);
+    await DatabaseSeeder(db).resetDatabase();
 
-      // Invalidate all stream and calculation providers so Home, Insights, and Reports update immediately
-      ref.invalidate(allProductsStreamProvider);
-      ref.invalidate(allSalesStreamProvider);
-      ref.invalidate(allSaleItemsStreamProvider);
-      ref.invalidate(allExpensesStreamProvider);
-      ref.invalidate(dashboardMetricsProvider);
-      ref.invalidate(sevenDaySalesTrendProvider);
-      ref.invalidate(bestSellersInsightsProvider);
-      ref.invalidate(salesComparisonProvider);
-      ref.invalidate(businessSuggestionsProvider);
-      ref.invalidate(reorderSuggestionsProvider);
+    // Invalidate all stream and calculation providers so Home, Insights, and Reports update immediately
+    ref.invalidate(allProductsStreamProvider);
+    ref.invalidate(allSalesStreamProvider);
+    ref.invalidate(allSaleItemsStreamProvider);
+    ref.invalidate(allExpensesStreamProvider);
+    ref.invalidate(dashboardMetricsProvider);
+    ref.invalidate(sevenDaySalesTrendProvider);
+    ref.invalidate(bestSellersInsightsProvider);
+    ref.invalidate(salesComparisonProvider);
+    ref.invalidate(businessSuggestionsProvider);
+    ref.invalidate(reorderSuggestionsProvider);
 
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.resetDemoSuccess)),
-        );
-      }
+    if (mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.resetDemoSuccess)),
+      );
     }
   }
 
-  Future<void> _confirmReloadToday(BuildContext context) async {
+  Future<void> _confirmReloadToday() async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -853,28 +853,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
 
-    if (confirmed == true && mounted) {
-      final messenger = ScaffoldMessenger.of(context);
-      final db = ref.read(appDatabaseProvider);
-      await DatabaseSeeder(db).reloadTodaySales();
+    if (confirmed != true) return;
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final db = ref.read(appDatabaseProvider);
+    await DatabaseSeeder(db).reloadTodaySales();
 
-      // Invalidate all stream and calculation providers so Home, Insights, and Reports update immediately
-      ref.invalidate(allProductsStreamProvider);
-      ref.invalidate(allSalesStreamProvider);
-      ref.invalidate(allSaleItemsStreamProvider);
-      ref.invalidate(allExpensesStreamProvider);
-      ref.invalidate(dashboardMetricsProvider);
-      ref.invalidate(sevenDaySalesTrendProvider);
-      ref.invalidate(bestSellersInsightsProvider);
-      ref.invalidate(salesComparisonProvider);
-      ref.invalidate(businessSuggestionsProvider);
-      ref.invalidate(reorderSuggestionsProvider);
+    // Invalidate all stream and calculation providers so Home, Insights, and Reports update immediately
+    ref.invalidate(allProductsStreamProvider);
+    ref.invalidate(allSalesStreamProvider);
+    ref.invalidate(allSaleItemsStreamProvider);
+    ref.invalidate(allExpensesStreamProvider);
+    ref.invalidate(dashboardMetricsProvider);
+    ref.invalidate(sevenDaySalesTrendProvider);
+    ref.invalidate(bestSellersInsightsProvider);
+    ref.invalidate(salesComparisonProvider);
+    ref.invalidate(businessSuggestionsProvider);
+    ref.invalidate(reorderSuggestionsProvider);
 
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.reloadTodaySuccess)),
-        );
-      }
+    if (mounted) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.reloadTodaySuccess)),
+      );
     }
   }
 }
