@@ -18,44 +18,16 @@ import 'all_transactions_screen.dart';
 import 'widgets/home_banner.dart';
 import 'widgets/sale_detail_sheet.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final ScrollController _scrollController = ScrollController();
-  bool _isAtTop = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_handleScroll);
-  }
-
-  void _handleScroll() {
-    if (!_scrollController.hasClients) return;
-    final isTop = _scrollController.offset <= 20;
-    if (isTop != _isAtTop) {
-      setState(() => _isAtTop = isTop);
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_handleScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final metricsAsync = ref.watch(dashboardMetricsProvider);
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: metricsAsync.when(
           loading: () => const _HomeLoadingState(),
           error: (err, stack) => _HomeErrorState(
@@ -64,22 +36,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           data: (metrics) => _HomeDashboardContent(
             metrics: metrics,
-            scrollController: _scrollController,
           ),
         ),
       ),
-      floatingActionButton: _ModernVoiceFab(isExpanded: _isAtTop),
     );
   }
 }
 
 class _HomeDashboardContent extends ConsumerWidget {
   final DashboardMetrics metrics;
-  final ScrollController scrollController;
 
   const _HomeDashboardContent({
     required this.metrics,
-    required this.scrollController,
   });
 
   @override
@@ -94,8 +62,7 @@ class _HomeDashboardContent extends ConsumerWidget {
     final colors = theme.colorScheme;
 
     return ListView(
-      controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, kNavBarBottomPadding),
       children: [
         // 1. Greeting Header with Owner/Shop Name, Date & Settings Button
         _GreetingHeader(
@@ -848,146 +815,6 @@ class _RecentTransactionsSection extends ConsumerWidget {
               },
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModernVoiceFab extends ConsumerStatefulWidget {
-  final bool isExpanded;
-
-  const _ModernVoiceFab({required this.isExpanded});
-
-  @override
-  ConsumerState<_ModernVoiceFab> createState() => _ModernVoiceFabState();
-}
-
-class _ModernVoiceFabState extends ConsumerState<_ModernVoiceFab>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    );
-    _pulseAnimation = CurvedAnimation(
-      parent: _pulseController,
-      curve: Curves.easeInOutSine,
-    );
-    _pulseController.repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final l10n = context.l10n;
-    final isDark = theme.brightness == Brightness.dark;
-
-    // Pause pulsing animation when Home tab is not visible
-    final currentTab = ref.watch(selectedTabProvider);
-    final isHomeVisible = currentTab == 0;
-    if (isHomeVisible) {
-      if (!_pulseController.isAnimating) {
-        _pulseController.repeat(reverse: true);
-      }
-    } else {
-      if (_pulseController.isAnimating) {
-        _pulseController.stop();
-      }
-    }
-
-    final gradientColors = isDark
-        ? [colors.primary, colors.primaryContainer]
-        : [colors.primary, colors.onPrimaryContainer];
-
-    return AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (context, child) {
-        final pulseVal = _pulseAnimation.value;
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary
-                    .withValues(alpha: 0.28 * (1.0 - pulseVal * 0.45)),
-                blurRadius: 10 + pulseVal * 10,
-                spreadRadius: 2 + pulseVal * 4,
-              ),
-              BoxShadow(
-                color: colors.shadow.withValues(alpha: 0.2),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: child,
-        );
-      },
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(32),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(32),
-          onTap: () {
-            if (ref.read(autoStartVoiceOnHomeMicTapProvider)) {
-              ref.read(autoStartVoiceOnAssistantTabProvider.notifier).trigger();
-            }
-            ref.read(selectedTabProvider.notifier).setTab(2);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            height: 64,
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isExpanded ? 20 : 18,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(32),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: gradientColors,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.mic_rounded,
-                  size: 28,
-                  color: colors.onPrimary,
-                ),
-                if (widget.isExpanded) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      l10n.askStockMind,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: colors.onPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
       ),
     );

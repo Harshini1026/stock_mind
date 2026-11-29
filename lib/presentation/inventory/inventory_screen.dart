@@ -8,6 +8,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/metrics_service.dart';
 import '../common/common.dart';
+import '../shell/app_shell.dart';
 import 'product_detail_screen.dart';
 import 'widgets/add_edit_product_sheet.dart';
 
@@ -111,7 +112,7 @@ class InventoryScreen extends ConsumerWidget {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, kNavBarBottomPadding),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final product = filtered[index];

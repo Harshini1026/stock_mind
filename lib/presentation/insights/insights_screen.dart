@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../domain/services/domain_providers.dart';
 import '../../domain/services/metrics_service.dart';
+import '../shell/app_shell.dart';
 import 'insights_voice_notifier.dart';
 import 'widgets/best_sellers_card.dart';
 import 'widgets/demand_forecast_card.dart';
@@ -37,7 +38,7 @@ class InsightsScreen extends ConsumerWidget {
           _refreshAll(ref);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, kNavBarBottomPadding),
           children: const [
             // 1. Header with Period Filter & Explain Everything button
             InsightsHeader(),

@@ -7,6 +7,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/domain_providers.dart';
 import '../common/common.dart';
+import '../shell/app_shell.dart';
 import 'draft_detail_screen.dart';
 import 'orders_providers.dart';
 
@@ -187,7 +188,7 @@ class OrdersTabView extends ConsumerWidget {
               }
 
               return ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, kNavBarBottomPadding),
                 itemCount: drafts.length,
                 itemBuilder: (ctx, i) {
                   final draft = drafts[i];

@@ -5,6 +5,7 @@ import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/services/metrics_service.dart';
+import '../shell/app_shell.dart';
 import 'reports_providers.dart';
 import 'widgets/daily_report_card.dart';
 import 'widgets/expenses_list_card.dart';
@@ -32,7 +33,7 @@ class ReportsTabView extends ConsumerWidget {
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, kNavBarBottomPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
