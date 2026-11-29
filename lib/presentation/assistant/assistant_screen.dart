@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
-import '../../data/database/database_seeder.dart';
-import '../../data/repositories/providers.dart';
 import '../../domain/voice/voice.dart';
-import 'settings/assistant_settings_screen.dart';
+import '../settings/settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/large_mic_button.dart';
 import 'widgets/suggestion_chips_bar.dart';
@@ -55,8 +54,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final semantics = context.semanticColors;
     final state = ref.watch(assistantNotifierProvider);
     final notifier = ref.read(assistantNotifierProvider.notifier);
 
@@ -71,7 +68,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assistant'),
+        title: Text(context.l10n.assistantTitle),
         actions: [
           // Mute / Unmute TTS Toggle
           IconButton(
@@ -87,96 +84,80 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           // Language Selector Chip (Tamil vs English/Tanglish)
           _buildLanguageSelector(state, notifier),
 
-          // Menu popup
+          // Menu popup (Cleaned up: Language, Mute, Voice Test, Settings, Clear Chat)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (value) {
-              if (value == 'settings') {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AssistantSettingsScreen(),
-                  ),
-                );
-              } else if (value == 'theme') {
-                _showThemeSelector(context);
+              if (value == 'language') {
+                _showLanguageSelectorDialog(context);
+              } else if (value == 'mute') {
+                notifier.toggleMute();
               } else if (value == 'voice_test') {
                 _showVoiceTestDialog(context, notifier);
+              } else if (value == 'settings') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                );
               } else if (value == 'clear') {
                 notifier.clearChat();
-              } else if (value == 'reload_today') {
-                _confirmReloadToday();
-              } else if (value == 'reset_demo') {
-                _confirmResetDemo();
               }
             },
             itemBuilder: (ctx) {
               return [
-                const PopupMenuItem<String>(
-                  value: 'settings',
+                PopupMenuItem<String>(
+                  value: 'language',
                   child: Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 20),
-                      SizedBox(width: 8),
-                      Text('AI Settings'),
+                      const Icon(Icons.translate_rounded, size: 20),
+                      const SizedBox(width: 8),
+                      Text(context.l10n.languageSection),
                     ],
                   ),
                 ),
-                const PopupMenuItem<String>(
-                  value: 'theme',
+                PopupMenuItem<String>(
+                  value: 'mute',
                   child: Row(
                     children: [
-                      Icon(Icons.palette_outlined, size: 20),
-                      SizedBox(width: 8),
-                      Text('Appearance'),
+                      Icon(
+                        state.isMuted
+                            ? Icons.volume_up_rounded
+                            : Icons.volume_off_rounded,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(state.isMuted ? 'Unmute voice' : 'Mute voice'),
                     ],
                   ),
                 ),
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'voice_test',
                   child: Row(
                     children: [
-                      Icon(Icons.record_voice_over_rounded, size: 20),
-                      SizedBox(width: 8),
-                      Text('Voice Test'),
+                      const Icon(Icons.record_voice_over_rounded, size: 20),
+                      const SizedBox(width: 8),
+                      Text(context.l10n.voiceTest),
                     ],
                   ),
                 ),
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
+                  value: 'settings',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.settings_outlined, size: 20),
+                      const SizedBox(width: 8),
+                      Text(context.l10n.settingsTitle),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
                   value: 'clear',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline_rounded, size: 20),
-                      SizedBox(width: 8),
-                      Text('Clear Chat'),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem<String>(
-                  value: 'reload_today',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.refresh_rounded,
-                        size: 20,
-                        color: colors.primary,
-                      ),
+                      const Icon(Icons.delete_outline_rounded, size: 20),
                       const SizedBox(width: 8),
-                      const Text("Reload Today's Sales"),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'reset_demo',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.restore_rounded,
-                        size: 20,
-                        color: semantics.error,
-                      ),
-                      const SizedBox(width: 8),
-                      const Text('Reset Demo Data'),
+                      Text(context.l10n.clearChat),
                     ],
                   ),
                 ),
@@ -711,7 +692,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _handleSubmitText(),
                   decoration: InputDecoration(
-                    hintText: 'Type your message (or use mic)...',
+                    hintText: context.l10n.typeMessageHint,
                     hintStyle: TextStyle(
                       fontSize: 13,
                       color: colors.onSurfaceVariant,
@@ -733,7 +714,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
               // Send button
               IconButton.filled(
-                tooltip: 'Send message',
+                tooltip: context.l10n.sendButton,
                 icon: Icon(
                   Icons.send_rounded,
                   size: 20,
@@ -752,134 +733,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
-  Future<void> _confirmResetDemo() async {
-    final semantics = context.semanticColors;
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reset Demo Data?'),
-        content: const Text(
-          'This will drop all current shop data and restore the original 15 seeded products, 30-day sales history, and expenses for a clean demo repeat.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: semantics.error),
-            child: const Text('Reset Demo'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      final db = ref.read(appDatabaseProvider);
-      await DatabaseSeeder(db).resetDatabase();
-      ref.read(assistantNotifierProvider.notifier).clearChat();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Demo data reset to original seed successfully.'),
-          backgroundColor: colors.primary,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  Future<void> _confirmReloadToday() async {
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Reload Today's Sales?"),
-        content: const Text(
-          "This will regenerate today's sales transactions to ensure today's sales are non-zero and slightly higher than yesterday.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: colors.primary),
-            child: const Text('Reload'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      final db = ref.read(appDatabaseProvider);
-      await DatabaseSeeder(db).reloadTodaySales();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text("Today's sales reloaded successfully."),
-          backgroundColor: colors.primary,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  void _showThemeSelector(BuildContext context) {
-    final currentMode = ref.read(themeModeProvider);
+  void _showLanguageSelectorDialog(BuildContext context) {
+    final notifier = ref.read(assistantNotifierProvider.notifier);
+    final state = ref.read(assistantNotifierProvider);
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => SimpleDialog(
-        title: const Text('Appearance (Theme)'),
+        title: Text(context.l10n.languageSection),
         children: [
-          // ignore: deprecated_member_use
-          RadioListTile<ThemeMode>(
-            title: const Text('Light (Default)'),
-            secondary: const Icon(Icons.light_mode_rounded),
-            value: ThemeMode.light,
-            // ignore: deprecated_member_use
-            groupValue: currentMode,
-            // ignore: deprecated_member_use
-            onChanged: (mode) {
-              if (mode != null) {
-                ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                Navigator.of(dialogCtx).pop();
-              }
-            },
-          ),
-          // ignore: deprecated_member_use
-          RadioListTile<ThemeMode>(
-            title: const Text('Dark'),
-            secondary: const Icon(Icons.dark_mode_rounded),
-            value: ThemeMode.dark,
-            // ignore: deprecated_member_use
-            groupValue: currentMode,
-            // ignore: deprecated_member_use
-            onChanged: (mode) {
-              if (mode != null) {
-                ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                Navigator.of(dialogCtx).pop();
-              }
-            },
-          ),
-          // ignore: deprecated_member_use
-          RadioListTile<ThemeMode>(
-            title: const Text('System'),
-            secondary: const Icon(Icons.brightness_auto_rounded),
-            value: ThemeMode.system,
-            // ignore: deprecated_member_use
-            groupValue: currentMode,
-            // ignore: deprecated_member_use
-            onChanged: (mode) {
-              if (mode != null) {
-                ref.read(themeModeProvider.notifier).setThemeMode(mode);
-                Navigator.of(dialogCtx).pop();
-              }
-            },
-          ),
+          for (final lang in AppLanguage.values)
+            RadioListTile<AppLanguage>(
+              title: Text(lang.displayName),
+              value: lang,
+              groupValue: state.currentLanguage,
+              onChanged: (val) {
+                if (val != null) {
+                  notifier.setLanguage(val);
+                  Navigator.of(dialogCtx).pop();
+                }
+              },
+            ),
         ],
       ),
     );
