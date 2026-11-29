@@ -202,7 +202,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           if (dialogCtx.mounted) {
                             Navigator.pop(dialogCtx);
                           }
-                          if (mounted) {
+                          if (context.mounted) {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
@@ -213,7 +213,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                           }
                         } catch (e) {
                           setDialogState(() => isCheckingOut = false);
-                          if (mounted) {
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
