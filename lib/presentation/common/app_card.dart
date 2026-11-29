@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
+import 'design_helpers.dart';
 
-/// Reusable Card component with 20dp border radius, theme-aware border/surface,
-/// and optional click handler with ink ripple.
+/// Reusable Card component with 20dp border radius, soft shadow in light mode,
+/// tonal surface container in dark mode, and optional ink ripple or pressable feedback.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -30,14 +30,20 @@ class AppCard extends StatelessWidget {
     final cardTheme = theme.cardTheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final effectiveColor = color ?? cardTheme.color ?? (isDark ? colors.surfaceContainer : colors.surface);
+    // Tonal surface in dark mode, crisp clean surface in light mode
+    final effectiveColor = color ??
+        cardTheme.color ??
+        (isDark ? colors.surfaceContainer : colors.surface);
+
     final effectiveBorderSide = BorderSide(
-      color: borderColor ?? theme.colorScheme.outline.withValues(alpha: isDark ? 0.3 : 0.4),
+      color: borderColor ??
+          theme.colorScheme.outline.withValues(alpha: isDark ? 0.25 : 0.35),
       width: 1,
     );
 
+    final borderRadius = BorderRadius.circular(AppRadii.card);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      borderRadius: borderRadius,
       side: effectiveBorderSide,
     );
 
@@ -51,7 +57,7 @@ class AppCard extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          borderRadius: borderRadius,
           child: content,
         ),
       );
@@ -59,13 +65,26 @@ class AppCard extends StatelessWidget {
 
     return Padding(
       padding: margin,
-      child: Material(
-        color: effectiveColor,
-        elevation: elevation ?? (isDark ? 0 : 1),
-        shadowColor: cardTheme.shadowColor ?? colors.shadow.withValues(alpha: 0.08),
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: content,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: colors.shadow.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+        ),
+        child: Material(
+          color: effectiveColor,
+          elevation: elevation ?? 0,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: content,
+        ),
       ),
     );
   }
