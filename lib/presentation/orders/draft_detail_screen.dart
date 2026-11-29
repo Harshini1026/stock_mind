@@ -125,7 +125,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                 ),
               );
             },
-            child: Text(context.l10n.discard, style: TextStyle(color: semantics.error)),
+            child: Text(
+              context.l10n.discard,
+              style: TextStyle(color: semantics.error),
+            ),
           ),
         ],
       ),
@@ -186,7 +189,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Purchase Draft #${widget.draftId}', style: AppTextStyles.titleMedium),
+        title: Text(
+          'Purchase Draft #${widget.draftId}',
+          style: AppTextStyles.titleMedium,
+        ),
         elevation: 0,
       ),
       body: detailAsync.when(
@@ -202,8 +208,10 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
           final isApproved = status == 'approved';
           final isReceived = status == 'received';
 
-          final formattedDate =
-              AppDateFormatter.formatDateTime(detail.draft.createdAt, language: context.appLanguage);
+          final formattedDate = AppDateFormatter.formatDateTime(
+            detail.draft.createdAt,
+            language: context.appLanguage,
+          );
 
           return Column(
             children: [
@@ -219,10 +227,15 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       children: [
                         Text(
                           'Created: $formattedDate',
-                          style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: _getStatusBgColor(context, status),
                             borderRadius: BorderRadius.circular(8),
@@ -263,15 +276,25 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               if (isApproved)
                 Container(
                   color: semantics.infoContainer,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, size: 18, color: semantics.onInfoContainer),
+                      Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: semantics.onInfoContainer,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Order is approved. When items physically arrive, tap "Mark Received" below.',
-                          style: TextStyle(fontSize: 12, color: semantics.onInfoContainer),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: semantics.onInfoContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -281,15 +304,25 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
               if (isReceived)
                 Container(
                   color: semantics.successContainer,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
-                      Icon(Icons.check_circle_outline, size: 18, color: semantics.onSuccessContainer),
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 18,
+                        color: semantics.onSuccessContainer,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Stock arriving simulation complete: all items added to inventory stock.',
-                          style: TextStyle(fontSize: 12, color: semantics.onSuccessContainer),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: semantics.onSuccessContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -314,7 +347,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                       decoration: BoxDecoration(
                         color: colors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: colors.outline.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,7 +384,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             children: [
                               Text(
                                 'Current: ${product.stock.toInt()} ${product.unit} • Daily Avg: ${itemDetail.dailyAverageSales.toStringAsFixed(1)} • Delivery: ${itemDetail.deliveryDays}d',
-                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -364,7 +401,11 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             ),
                             child: Row(
                               children: [
-                                Icon(Icons.lightbulb_outline, size: 16, color: semantics.warning),
+                                Icon(
+                                  Icons.lightbulb_outline,
+                                  size: 16,
+                                  color: semantics.warning,
+                                ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -387,20 +428,26 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                             children: [
                               Text(
                                 'Cost: ₹${item.unitCost.toStringAsFixed(0)} / ${product.unit}',
-                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                               if (isDraft)
                                 Row(
                                   children: [
                                     IconButton(
-                                      icon: const Icon(Icons.remove_circle_outline),
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline,
+                                      ),
                                       onPressed: () async {
                                         await draftService.editItemQuantity(
                                           item.id,
                                           item.quantity - 1.0,
                                         );
                                         ref.invalidate(
-                                          purchaseDraftDetailProvider(widget.draftId),
+                                          purchaseDraftDetailProvider(
+                                            widget.draftId,
+                                          ),
                                         );
                                       },
                                     ),
@@ -413,7 +460,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.add_circle_outline),
+                                      icon: const Icon(
+                                        Icons.add_circle_outline,
+                                      ),
                                       color: colors.primary,
                                       onPressed: () async {
                                         await draftService.editItemQuantity(
@@ -421,7 +470,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                           item.quantity + 1.0,
                                         );
                                         ref.invalidate(
-                                          purchaseDraftDetailProvider(widget.draftId),
+                                          purchaseDraftDetailProvider(
+                                            widget.draftId,
+                                          ),
                                         );
                                       },
                                     ),
@@ -459,7 +510,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                 child: OutlinedButton(
                                   onPressed: () => _confirmDiscard(detail),
                                   style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
                                     foregroundColor: semantics.error,
                                   ),
                                   child: Text(context.l10n.discard),
@@ -473,7 +526,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: colors.primary,
                                     foregroundColor: colors.onPrimary,
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -492,7 +547,9 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: colors.primary,
                                 foregroundColor: colors.onPrimary,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),

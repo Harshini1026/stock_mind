@@ -40,9 +40,9 @@ class ProductDetailScreen extends ConsumerWidget {
       ),
       data: (products) {
         final product = products.cast<Product?>().firstWhere(
-              (p) => p?.id == productId,
-              orElse: () => null,
-            );
+          (p) => p?.id == productId,
+          orElse: () => null,
+        );
 
         if (product == null) {
           return Scaffold(
@@ -69,7 +69,9 @@ class ProductDetailScreen extends ConsumerWidget {
                     context: context,
                     isScrollControlled: true,
                     shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
                     ),
                     builder: (_) => AddEditProductSheet(productToEdit: product),
                   );
@@ -94,7 +96,10 @@ class ProductDetailScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: colors.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
@@ -108,7 +113,12 @@ class ProductDetailScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          _buildStatusBadge(isLowStock, isExpiring, isExpired, daysUntilExp),
+                          _buildStatusBadge(
+                            isLowStock,
+                            isExpiring,
+                            isExpired,
+                            daysUntilExp,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -149,7 +159,9 @@ class ProductDetailScreen extends ConsumerWidget {
                                 style: AppTextStyles.headlineMedium.copyWith(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
-                                  color: isLowStock ? semantics.error : colors.primary,
+                                  color: isLowStock
+                                      ? semantics.error
+                                      : colors.primary,
                                 ),
                               ),
                             ],
@@ -194,12 +206,17 @@ class ProductDetailScreen extends ConsumerWidget {
                   minimumSize: const Size.fromHeight(50),
                   backgroundColor: colors.primary,
                   foregroundColor: colors.onPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 icon: const Icon(Icons.tune_rounded),
                 label: Text(
                   context.l10n.adjustStock,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
 
@@ -213,16 +230,28 @@ class ProductDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.appLanguage == AppLanguage.tamil ? 'விலை & சப்ளை விபரம்' : 'Pricing & Supply Chain',
-                        style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                        context.appLanguage == AppLanguage.tamil
+                            ? 'விலை & சப்ளை விபரம்'
+                            : 'Pricing & Supply Chain',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Divider(color: colors.outline.withValues(alpha: 0.2)),
                       const SizedBox(height: 8),
-                      _detailRow(context.l10n.sellingPrice, product.sellingPrice.toInr()),
-                      _detailRow(context.l10n.costPrice, product.costPrice.toInr()),
                       _detailRow(
-                        context.appLanguage == AppLanguage.tamil ? 'லாப வரம்பு / அளவு' : 'Gross Margin / Unit',
+                        context.l10n.sellingPrice,
+                        product.sellingPrice.toInr(),
+                      ),
+                      _detailRow(
+                        context.l10n.costPrice,
+                        product.costPrice.toInr(),
+                      ),
+                      _detailRow(
+                        context.appLanguage == AppLanguage.tamil
+                            ? 'லாப வரம்பு / அளவு'
+                            : 'Gross Margin / Unit',
                         '${(product.sellingPrice - product.costPrice).toInr()} (${((product.sellingPrice - product.costPrice) / (product.sellingPrice > 0 ? product.sellingPrice : 1) * 100).toStringAsFixed(1)}%)',
                       ),
                       _detailRow(
@@ -232,7 +261,10 @@ class ProductDetailScreen extends ConsumerWidget {
                       _detailRow(
                         context.l10n.expiryDate,
                         product.expiryDate != null
-                            ? AppDateFormatter.formatDate(product.expiryDate!, language: context.appLanguage)
+                            ? AppDateFormatter.formatDate(
+                                product.expiryDate!,
+                                language: context.appLanguage,
+                              )
                             : context.l10n.noExpiryDate,
                       ),
                     ],
@@ -247,13 +279,20 @@ class ProductDetailScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    context.appLanguage == AppLanguage.tamil ? 'ஸ்டாக் இயக்க வரலாறு' : 'Stock Movement Ledger',
-                    style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+                    context.appLanguage == AppLanguage.tamil
+                        ? 'ஸ்டாக் இயக்க வரலாறு'
+                        : 'Stock Movement Ledger',
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: colors.onSurface,
+                    ),
                   ),
                   movementsAsync.when(
                     data: (list) => Text(
                       '${list.length} ${context.appLanguage == AppLanguage.tamil ? 'பதிவுகள்' : 'movements'}',
-                      style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                     loading: () => const SizedBox.shrink(),
                     error: (_, _) => const SizedBox.shrink(),
@@ -322,11 +361,18 @@ class ProductDetailScreen extends ConsumerWidget {
                           iconBg = semantics.warningContainer;
                         }
 
-                        final formattedChange = '${isAddition ? '+' : ''}${m.quantityChange} ${context.formatUnit(product.unit)}';
-                        final formattedTime = AppDateFormatter.formatDateTime(m.createdAt, language: context.appLanguage);
+                        final formattedChange =
+                            '${isAddition ? '+' : ''}${m.quantityChange} ${context.formatUnit(product.unit)}';
+                        final formattedTime = AppDateFormatter.formatDateTime(
+                          m.createdAt,
+                          language: context.appLanguage,
+                        );
 
                         return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
                           leading: Container(
                             width: 40,
                             height: 40,
@@ -345,7 +391,9 @@ class ProductDetailScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w700,
                                   color: isAddition
                                       ? semantics.success
-                                      : (isDeduction ? semantics.error : colors.onSurface),
+                                      : (isDeduction
+                                            ? semantics.error
+                                            : colors.onSurface),
                                 ),
                               ),
                               Text(
@@ -364,11 +412,16 @@ class ProductDetailScreen extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 m.note ?? m.type.toUpperCase(),
-                                style: AppTextStyles.bodySmall.copyWith(color: colors.onSurface),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: colors.onSurface,
+                                ),
                               ),
                               Text(
                                 '$formattedTime • ${context.appLanguage == AppLanguage.tamil ? 'வகை' : 'Type'}: ${m.type == 'purchase' ? (context.appLanguage == AppLanguage.tamil ? 'வாங்குதல்' : 'Purchase') : (m.type == 'sale' ? (context.appLanguage == AppLanguage.tamil ? 'விற்பனை' : 'Sale') : (context.appLanguage == AppLanguage.tamil ? 'கைமுறை' : 'Manual'))}',
-                                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -386,14 +439,17 @@ class ProductDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusBadge(bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
+  Widget _buildStatusBadge(
+    bool isLowStock,
+    bool isExpiring,
+    bool isExpired,
+    int? daysUntilExp,
+  ) {
     if (isExpired) {
       return StatusChip.expired();
     }
     if (isExpiring) {
-      return StatusChip.expiring(
-        label: 'Expiring in $daysUntilExp days',
-      );
+      return StatusChip.expiring(label: 'Expiring in $daysUntilExp days');
     }
     if (isLowStock) {
       return StatusChip.lowStock();
@@ -415,6 +471,9 @@ class ProductDetailScreen extends ConsumerWidget {
   }
 }
 
-final _productMovementsStreamProvider = StreamProvider.family<List<StockMovement>, int>((ref, productId) {
-  return ref.watch(stockMovementRepositoryProvider).watchMovementsForProduct(productId);
-});
+final _productMovementsStreamProvider =
+    StreamProvider.family<List<StockMovement>, int>((ref, productId) {
+      return ref
+          .watch(stockMovementRepositoryProvider)
+          .watchMovementsForProduct(productId);
+    });

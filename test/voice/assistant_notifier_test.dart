@@ -12,6 +12,7 @@ class FakeSpeechInputService implements SpeechInputService {
 
   void Function(String)? onPartialCallback;
   void Function(String)? onFinalCallback;
+
   void Function(String)? onErrorCallback;
   String? lastLocaleId;
 
@@ -74,13 +75,17 @@ class FakeSpeechOutputService implements SpeechOutputService {
 
   @override
   Future<Map<String, String>> getTtsInfo() async => {
-        'engine': 'Fake TTS Engine',
-        'voice': 'Fake Tamil Voice',
-        'hasTamil': 'Installed',
-      };
+    'engine': 'Fake TTS Engine',
+    'voice': 'Fake Tamil Voice',
+    'hasTamil': 'Installed',
+  };
 
   @override
-  Future<void> speak(String text, {required String languageCode, double? speechRate}) async {
+  Future<void> speak(
+    String text, {
+    required String languageCode,
+    double? speechRate,
+  }) async {
     isSpeaking = true;
     lastSpokenText = text;
     lastLanguageCode = languageCode;
@@ -108,7 +113,10 @@ class FakeAssistantEngine implements AssistantEngine {
   List<String> chips = ['Chip 1', 'Chip 2'];
 
   @override
-  Future<AssistantReply> handle(String text, {required VoiceLanguage language}) async {
+  Future<AssistantReply> handle(
+    String text, {
+    required VoiceLanguage language,
+  }) async {
     lastQuery = text;
     lastLanguage = language;
     return AssistantReply(
@@ -144,50 +152,67 @@ void main() {
         speechOutputServiceProvider.overrideWithValue(fakeOutput),
         assistantEngineProvider.overrideWithValue(fakeEngine),
         sharedPreferencesProvider.overrideWithValue(prefs),
-        permissionRequesterProvider.overrideWithValue(() async => permissionStatus),
+        permissionRequesterProvider.overrideWithValue(
+          () async => permissionStatus,
+        ),
         appSettingsOpenerProvider.overrideWithValue(() async => true),
       ],
     );
   }
 
   group('AssistantNotifier Tests', () {
-    test('1. Full happy path: listening -> partial -> final -> reply -> speaking -> idle', () async {
-      final container = createContainer();
-      addTearDown(container.dispose);
+    test(
+      '1. Full happy path: listening -> partial -> final -> reply -> speaking -> idle',
+      () async {
+        final container = createContainer();
+        addTearDown(container.dispose);
 
-      final notifier = container.read(assistantNotifierProvider.notifier);
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.idle));
+        final notifier = container.read(assistantNotifierProvider.notifier);
+        expect(
+          container.read(assistantNotifierProvider).status,
+          equals(AssistantStatus.idle),
+        );
 
-      // 1. Tap mic to start listening
-      await notifier.tapMic();
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.listening));
-      expect(fakeInput.isListening, isTrue);
+        // 1. Tap mic to start listening
+        await notifier.tapMic();
+        expect(
+          container.read(assistantNotifierProvider).status,
+          equals(AssistantStatus.listening),
+        );
+        expect(fakeInput.isListening, isTrue);
 
-      // 2. Stream partial words
-      fakeInput.onPartialCallback?.call('Sugar stock');
-      expect(container.read(assistantNotifierProvider).currentPartialTranscript, equals('Sugar stock'));
+        // 2. Stream partial words
+        fakeInput.onPartialCallback?.call('Sugar stock');
+        expect(
+          container.read(assistantNotifierProvider).currentPartialTranscript,
+          equals('Sugar stock'),
+        );
 
-      // 3. Final words recognized
-      fakeInput.onFinalCallback?.call('Sugar stock evlo irukku?');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+        // 3. Final words recognized
+        fakeInput.onFinalCallback?.call('Sugar stock evlo irukku?');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      // 4. Processing -> Reply -> Speaking
-      final state = container.read(assistantNotifierProvider);
-      expect(fakeEngine.lastQuery, equals('Sugar stock evlo irukku?'));
-      expect(state.messages.length, equals(2));
-      expect(state.messages[0].role, equals(MessageRole.user));
-      expect(state.messages[0].text, equals('Sugar stock evlo irukku?'));
-      expect(state.messages[1].role, equals(MessageRole.assistant));
-      expect(state.messages[1].text, equals('Test reply from assistant'));
-      expect(state.status, equals(AssistantStatus.speaking));
-      expect(fakeOutput.speakCount, equals(1));
-      expect(fakeOutput.lastSpokenText, equals('Test reply from assistant'));
+        // 4. Processing -> Reply -> Speaking
+        final state = container.read(assistantNotifierProvider);
+        expect(fakeEngine.lastQuery, equals('Sugar stock evlo irukku?'));
+        expect(state.messages.length, equals(2));
+        expect(state.messages[0].role, equals(MessageRole.user));
+        expect(state.messages[0].text, equals('Sugar stock evlo irukku?'));
+        expect(state.messages[1].role, equals(MessageRole.assistant));
+        expect(state.messages[1].text, equals('Test reply from assistant'));
+        expect(state.status, equals(AssistantStatus.speaking));
+        expect(fakeOutput.speakCount, equals(1));
+        expect(fakeOutput.lastSpokenText, equals('Test reply from assistant'));
 
-      // 5. Speech completes -> returns to idle
-      fakeOutput.simulateSpeechFinished();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.idle));
-    });
+        // 5. Speech completes -> returns to idle
+        fakeOutput.simulateSpeechFinished();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(
+          container.read(assistantNotifierProvider).status,
+          equals(AssistantStatus.idle),
+        );
+      },
+    );
 
     test('2. Mute prevents speaking', () async {
       final container = createContainer();
@@ -201,52 +226,87 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(fakeOutput.speakCount, equals(0));
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.idle));
-      expect(container.read(assistantNotifierProvider).messages.length, equals(2));
+      expect(
+        container.read(assistantNotifierProvider).status,
+        equals(AssistantStatus.idle),
+      );
+      expect(
+        container.read(assistantNotifierProvider).messages.length,
+        equals(2),
+      );
     });
 
-    test('3. Barge-in stops speech when mic is tapped while speaking', () async {
-      final container = createContainer();
-      addTearDown(container.dispose);
+    test(
+      '3. Barge-in stops speech when mic is tapped while speaking',
+      () async {
+        final container = createContainer();
+        addTearDown(container.dispose);
 
-      final notifier = container.read(assistantNotifierProvider.notifier);
+        final notifier = container.read(assistantNotifierProvider.notifier);
 
-      // Trigger speech
-      await notifier.processUserQuery('Hello');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.speaking));
+        // Trigger speech
+        await notifier.processUserQuery('Hello');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(
+          container.read(assistantNotifierProvider).status,
+          equals(AssistantStatus.speaking),
+        );
 
-      // Mic tap while speaking -> barge-in
-      await notifier.tapMic();
-      expect(fakeOutput.stopCount, greaterThanOrEqualTo(1));
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.listening));
-    });
+        // Mic tap while speaking -> barge-in
+        await notifier.tapMic();
+        expect(fakeOutput.stopCount, greaterThanOrEqualTo(1));
+        expect(
+          container.read(assistantNotifierProvider).status,
+          equals(AssistantStatus.listening),
+        );
+      },
+    );
 
-    test('4. Permission denied and permanently denied states handled cleanly', () async {
-      // Denied
-      final deniedContainer = createContainer(permissionStatus: PermissionStatus.denied);
-      addTearDown(deniedContainer.dispose);
+    test(
+      '4. Permission denied and permanently denied states handled cleanly',
+      () async {
+        // Denied
+        final deniedContainer = createContainer(
+          permissionStatus: PermissionStatus.denied,
+        );
+        addTearDown(deniedContainer.dispose);
 
-      final deniedNotifier = deniedContainer.read(assistantNotifierProvider.notifier);
-      await deniedNotifier.tapMic();
+        final deniedNotifier = deniedContainer.read(
+          assistantNotifierProvider.notifier,
+        );
+        await deniedNotifier.tapMic();
 
-      final deniedState = deniedContainer.read(assistantNotifierProvider);
-      expect(deniedState.status, equals(AssistantStatus.error));
-      expect(deniedState.errorReason, equals(AssistantErrorReason.permissionDenied));
-      expect(deniedState.errorMessage, contains('Microphone permission theva'));
+        final deniedState = deniedContainer.read(assistantNotifierProvider);
+        expect(deniedState.status, equals(AssistantStatus.error));
+        expect(
+          deniedState.errorReason,
+          equals(AssistantErrorReason.permissionDenied),
+        );
+        expect(
+          deniedState.errorMessage,
+          contains('Microphone permission theva'),
+        );
 
-      // Permanently denied
-      final permContainer = createContainer(permissionStatus: PermissionStatus.permanentlyDenied);
-      addTearDown(permContainer.dispose);
+        // Permanently denied
+        final permContainer = createContainer(
+          permissionStatus: PermissionStatus.permanentlyDenied,
+        );
+        addTearDown(permContainer.dispose);
 
-      final permNotifier = permContainer.read(assistantNotifierProvider.notifier);
-      await permNotifier.tapMic();
+        final permNotifier = permContainer.read(
+          assistantNotifierProvider.notifier,
+        );
+        await permNotifier.tapMic();
 
-      final permState = permContainer.read(assistantNotifierProvider);
-      expect(permState.status, equals(AssistantStatus.error));
-      expect(permState.errorReason, equals(AssistantErrorReason.permissionPermanentlyDenied));
-      expect(permState.errorMessage, contains('Settings-la allow pannunga'));
-    });
+        final permState = permContainer.read(assistantNotifierProvider);
+        expect(permState.status, equals(AssistantStatus.error));
+        expect(
+          permState.errorReason,
+          equals(AssistantErrorReason.permissionPermanentlyDenied),
+        );
+        expect(permState.errorMessage, contains('Settings-la allow pannunga'));
+      },
+    );
 
     test('5. No speech heard triggers noSpeech error', () async {
       final container = createContainer();
@@ -254,7 +314,10 @@ void main() {
 
       final notifier = container.read(assistantNotifierProvider.notifier);
       await notifier.tapMic();
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.listening));
+      expect(
+        container.read(assistantNotifierProvider).status,
+        equals(AssistantStatus.listening),
+      );
 
       // Final speech is empty
       fakeInput.onFinalCallback?.call('   ');
@@ -277,30 +340,45 @@ void main() {
       final state = container.read(assistantNotifierProvider);
       expect(fakeEngine.lastQuery, equals('10 sugar packets sell aayiduchu'));
       expect(state.messages.length, equals(2));
-      expect(state.messages.first.text, equals('10 sugar packets sell aayiduchu'));
+      expect(
+        state.messages.first.text,
+        equals('10 sugar packets sell aayiduchu'),
+      );
       expect(state.status, equals(AssistantStatus.speaking));
     });
 
-    test('7. Language selector changes the locale passed to recognizer and persists', () async {
-      final container = createContainer();
-      addTearDown(container.dispose);
+    test(
+      '7. Language selector changes the locale passed to recognizer and persists',
+      () async {
+        final container = createContainer();
+        addTearDown(container.dispose);
 
-      final notifier = container.read(assistantNotifierProvider.notifier);
+        final notifier = container.read(assistantNotifierProvider.notifier);
 
-      // Default is English
-      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.english));
+        // Default is English
+        expect(
+          container.read(assistantNotifierProvider).currentLanguage,
+          equals(AppLanguage.english),
+        );
 
-      // Switch to Tamil
-      await notifier.setLanguage(AppLanguage.tamil);
-      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.tamil));
+        // Switch to Tamil
+        await notifier.setLanguage(AppLanguage.tamil);
+        expect(
+          container.read(assistantNotifierProvider).currentLanguage,
+          equals(AppLanguage.tamil),
+        );
 
-      // Tap mic and verify locale passed to recognizer
-      await notifier.tapMic();
-      expect(fakeInput.lastLocaleId, equals('ta-IN'));
+        // Tap mic and verify locale passed to recognizer
+        await notifier.tapMic();
+        expect(fakeInput.lastLocaleId, equals('ta-IN'));
 
-      // Verify preference was persisted under new key app_language_v2
-      expect(prefs.getString('app_language_v2'), equals(AppLanguage.tamil.name));
-    });
+        // Verify preference was persisted under new key app_language_v2
+        expect(
+          prefs.getString('app_language_v2'),
+          equals(AppLanguage.tamil.name),
+        );
+      },
+    );
 
     test('8. Replay last answer speaks latest assistant message', () async {
       final container = createContainer();
@@ -312,7 +390,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       fakeOutput.simulateSpeechFinished();
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(container.read(assistantNotifierProvider).status, equals(AssistantStatus.idle));
+      expect(
+        container.read(assistantNotifierProvider).status,
+        equals(AssistantStatus.idle),
+      );
 
       final initialSpeakCount = fakeOutput.speakCount;
       await notifier.replayLastAnswer();

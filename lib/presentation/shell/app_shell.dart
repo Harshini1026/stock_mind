@@ -18,7 +18,9 @@ class SelectedTabNotifier extends Notifier<int> {
   }
 }
 
-final selectedTabProvider = NotifierProvider<SelectedTabNotifier, int>(SelectedTabNotifier.new);
+final selectedTabProvider = NotifierProvider<SelectedTabNotifier, int>(
+  SelectedTabNotifier.new,
+);
 
 /// 5-tab application shell with NavigationBar matching requirements:
 /// Home, Inventory, AI Assistant, Insights, Reports & Orders.
@@ -39,10 +41,7 @@ class AppShell extends ConsumerWidget {
     final l10n = context.l10n;
 
     return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: currentIndex, children: _screens),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
           labelTextStyle: WidgetStateProperty.resolveWith((states) {

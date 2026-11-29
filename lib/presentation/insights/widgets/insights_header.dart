@@ -18,7 +18,8 @@ class InsightsHeader extends ConsumerWidget {
     final suggestionsAsync = ref.watch(businessSuggestionsProvider);
 
     final isSpeakingAll =
-        voiceState.isSpeaking && voiceState.activeCardId == 'explain_everything';
+        voiceState.isSpeaking &&
+        voiceState.activeCardId == 'explain_everything';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +80,10 @@ class InsightsHeader extends ConsumerWidget {
 
                 final topTexts = suggestions
                     .take(3)
-                    .map((s) => '${s.title}: ${s.explanationFor(context.appLanguage)}')
+                    .map(
+                      (s) =>
+                          '${s.title}: ${s.explanationFor(context.appLanguage)}',
+                    )
                     .toList();
 
                 ref
@@ -87,21 +91,32 @@ class InsightsHeader extends ConsumerWidget {
                     .speakEverything(topTexts);
               },
               icon: Icon(
-                isSpeakingAll ? Icons.stop_rounded : Icons.record_voice_over_rounded,
+                isSpeakingAll
+                    ? Icons.stop_rounded
+                    : Icons.record_voice_over_rounded,
                 size: 16,
               ),
               label: Text(
-                isSpeakingAll ? context.l10n.stopAudio : context.l10n.explainAll,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                isSpeakingAll
+                    ? context.l10n.stopAudio
+                    : context.l10n.explainAll,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: isSpeakingAll
                     ? semantics.error
                     : colors.primaryContainer,
-                foregroundColor:
-                    isSpeakingAll ? semantics.onError : colors.onPrimaryContainer,
+                foregroundColor: isSpeakingAll
+                    ? semantics.onError
+                    : colors.onPrimaryContainer,
                 elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -138,9 +153,7 @@ class InsightsHeader extends ConsumerWidget {
               ),
               onSelected: (selected) {
                 if (selected) {
-                  ref
-                      .read(insightsBestSellerDaysProvider.notifier)
-                      .setDays(7);
+                  ref.read(insightsBestSellerDaysProvider.notifier).setDays(7);
                 }
               },
             ),
@@ -161,9 +174,7 @@ class InsightsHeader extends ConsumerWidget {
               ),
               onSelected: (selected) {
                 if (selected) {
-                  ref
-                      .read(insightsBestSellerDaysProvider.notifier)
-                      .setDays(30);
+                  ref.read(insightsBestSellerDaysProvider.notifier).setDays(30);
                 }
               },
             ),

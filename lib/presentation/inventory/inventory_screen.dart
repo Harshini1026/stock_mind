@@ -20,9 +20,10 @@ class InventorySearchNotifier extends Notifier<String> {
   void clear() => state = '';
 }
 
-final inventorySearchProvider = NotifierProvider<InventorySearchNotifier, String>(
-  InventorySearchNotifier.new,
-);
+final inventorySearchProvider =
+    NotifierProvider<InventorySearchNotifier, String>(
+      InventorySearchNotifier.new,
+    );
 
 /// State notifier for selected filter ('all', 'low_stock', 'expiring_soon', or category name)
 class InventoryFilterNotifier extends Notifier<String> {
@@ -32,9 +33,10 @@ class InventoryFilterNotifier extends Notifier<String> {
   void setFilter(String filter) => state = filter;
 }
 
-final inventoryFilterProvider = NotifierProvider<InventoryFilterNotifier, String>(
-  InventoryFilterNotifier.new,
-);
+final inventoryFilterProvider =
+    NotifierProvider<InventoryFilterNotifier, String>(
+      InventoryFilterNotifier.new,
+    );
 
 /// Main Inventory Screen
 class InventoryScreen extends ConsumerWidget {
@@ -65,7 +67,8 @@ class InventoryScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: _SearchBar(
               initialQuery: searchQuery,
-              onChanged: (val) => ref.read(inventorySearchProvider.notifier).setSearch(val),
+              onChanged: (val) =>
+                  ref.read(inventorySearchProvider.notifier).setSearch(val),
               onClear: () => ref.read(inventorySearchProvider.notifier).clear(),
             ),
           ),
@@ -73,7 +76,8 @@ class InventoryScreen extends ConsumerWidget {
           // 2. Horizontal Filter Chips (All, Low Stock, Expiring Soon, Categories)
           _FilterChipsBar(
             selectedFilter: currentFilter,
-            onSelectFilter: (filter) => ref.read(inventoryFilterProvider.notifier).setFilter(filter),
+            onSelectFilter: (filter) =>
+                ref.read(inventoryFilterProvider.notifier).setFilter(filter),
           ),
 
           const SizedBox(height: 6),
@@ -84,9 +88,8 @@ class InventoryScreen extends ConsumerWidget {
               loading: () => Center(
                 child: CircularProgressIndicator(color: colors.primary),
               ),
-              error: (err, _) => Center(
-                child: Text('Error loading inventory: $err'),
-              ),
+              error: (err, _) =>
+                  Center(child: Text('Error loading inventory: $err')),
               data: (products) {
                 final filtered = _filterProducts(
                   products: products,
@@ -100,7 +103,9 @@ class InventoryScreen extends ConsumerWidget {
                     filter: currentFilter,
                     onReset: () {
                       ref.read(inventorySearchProvider.notifier).clear();
-                      ref.read(inventoryFilterProvider.notifier).setFilter('all');
+                      ref
+                          .read(inventoryFilterProvider.notifier)
+                          .setFilter('all');
                     },
                   );
                 }
@@ -116,7 +121,8 @@ class InventoryScreen extends ConsumerWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => ProductDetailScreen(productId: product.id),
+                            builder: (_) =>
+                                ProductDetailScreen(productId: product.id),
                           ),
                         );
                       },
@@ -133,7 +139,10 @@ class InventoryScreen extends ConsumerWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         icon: const Icon(Icons.add_rounded),
-        label: Text(context.l10n.addProduct, style: const TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(
+          context.l10n.addProduct,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
@@ -301,7 +310,8 @@ class _FilterChipsBar extends StatelessWidget {
           } else if (filterId == 'expiring_soon') {
             label = '⏰ ${context.l10n.expiringFilter}';
           }
-          final isSelected = selectedFilter.toLowerCase() == filterId.toLowerCase();
+          final isSelected =
+              selectedFilter.toLowerCase() == filterId.toLowerCase();
 
           return FilterChip(
             label: Text(
@@ -309,7 +319,9 @@ class _FilterChipsBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? colors.onPrimaryContainer : colors.onSurface,
+                color: isSelected
+                    ? colors.onPrimaryContainer
+                    : colors.onSurface,
               ),
             ),
             selected: isSelected,
@@ -317,7 +329,9 @@ class _FilterChipsBar extends StatelessWidget {
             backgroundColor: colors.surfaceContainer,
             checkmarkColor: colors.onPrimaryContainer,
             side: BorderSide(
-              color: isSelected ? colors.primary : colors.outline.withValues(alpha: 0.3),
+              color: isSelected
+                  ? colors.primary
+                  : colors.outline.withValues(alpha: 0.3),
             ),
             onSelected: (_) => onSelectFilter(filter['id']!),
           );
@@ -348,8 +362,11 @@ class _ProductCard extends StatelessWidget {
     final isExpired = MetricsService.isExpired(product, now);
     final daysUntilExp = MetricsService.daysUntilExpiry(product, now);
 
-    final isAliasMatch = searchQuery.trim().isNotEmpty &&
-        product.aliases.toLowerCase().contains(searchQuery.trim().toLowerCase());
+    final isAliasMatch =
+        searchQuery.trim().isNotEmpty &&
+        product.aliases.toLowerCase().contains(
+          searchQuery.trim().toLowerCase(),
+        );
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -411,22 +428,33 @@ class _ProductCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.inventory_2_outlined,
-                          size: 15, color: colors.onSurfaceVariant),
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 15,
+                        color: colors.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         '${product.stock.toStringAsFixed(product.stock == product.stock.roundToDouble() ? 0 : 1)} ${context.formatUnit(product.unit)}',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: isLowStock ? semantics.error : colors.onSurface,
+                          color: isLowStock
+                              ? semantics.error
+                              : colors.onSurface,
                         ),
                       ),
                     ],
                   ),
 
                   // Status Badge
-                  _buildBadge(context, isLowStock, isExpiring, isExpired, daysUntilExp),
+                  _buildBadge(
+                    context,
+                    isLowStock,
+                    isExpiring,
+                    isExpired,
+                    daysUntilExp,
+                  ),
                 ],
               ),
             ],
@@ -436,7 +464,13 @@ class _ProductCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(BuildContext context, bool isLowStock, bool isExpiring, bool isExpired, int? daysUntilExp) {
+  Widget _buildBadge(
+    BuildContext context,
+    bool isLowStock,
+    bool isExpiring,
+    bool isExpired,
+    int? daysUntilExp,
+  ) {
     if (isExpired) {
       return StatusChip.expired(isCompact: true);
     }
@@ -479,21 +513,28 @@ class _EmptyInventoryView extends StatelessWidget {
                 color: colors.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.search_off_rounded,
-                  size: 36, color: colors.onPrimaryContainer),
+              child: Icon(
+                Icons.search_off_rounded,
+                size: 36,
+                color: colors.onPrimaryContainer,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
               searchQuery.isNotEmpty
                   ? '${context.l10n.noProductsFound} ("$searchQuery")'
                   : context.l10n.noProductsFound,
-              style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
+              style: AppTextStyles.titleMedium.copyWith(
+                color: colors.onSurface,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search terms or reset filters.',
-              style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
