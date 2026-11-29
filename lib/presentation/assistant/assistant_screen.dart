@@ -83,33 +83,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           // Language Selector Chip (Tamil vs English)
           _buildLanguageSelector(state, notifier),
 
-          // Menu popup (Clear chat and Mute)
+          // Menu popup (Clear chat only)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (value) {
-              if (value == 'mute') {
-                notifier.toggleMute();
-              } else if (value == 'clear') {
+              if (value == 'clear') {
                 notifier.clearChat();
               }
             },
             itemBuilder: (ctx) {
               return [
-                PopupMenuItem<String>(
-                  value: 'mute',
-                  child: Row(
-                    children: [
-                      Icon(
-                        state.isMuted
-                            ? Icons.volume_up_rounded
-                            : Icons.volume_off_rounded,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(state.isMuted ? 'Unmute voice' : 'Mute voice'),
-                    ],
-                  ),
-                ),
                 PopupMenuItem<String>(
                   value: 'clear',
                   child: Row(
