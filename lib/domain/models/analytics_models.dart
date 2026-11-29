@@ -1,4 +1,5 @@
 import '../../data/database/app_database.dart';
+import '../voice/voice_models.dart';
 
 /// 7-day demand forecast result for a single product
 class ForecastResult {
@@ -8,6 +9,7 @@ class ForecastResult {
   final int forecastUnitsNext7Days;
   final double trendPercent;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const ForecastResult({
     required this.productId,
@@ -16,7 +18,11 @@ class ForecastResult {
     required this.forecastUnitsNext7Days,
     required this.trendPercent,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Best seller aggregated result item
@@ -39,6 +45,7 @@ class SlowMoverItem {
   final double currentStock;
   final double salesPercentageOfStock;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const SlowMoverItem({
     required this.product,
@@ -46,7 +53,11 @@ class SlowMoverItem {
     required this.currentStock,
     required this.salesPercentageOfStock,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Sales period comparison (e.g., today vs yesterday, this week vs last week)
@@ -58,6 +69,7 @@ class SalesComparisonResult {
   final bool isUp;
   final bool isNeutral;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const SalesComparisonResult({
     required this.currentAmount,
@@ -67,7 +79,11 @@ class SalesComparisonResult {
     required this.isUp,
     required this.isNeutral,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Bundle of all standard time-period comparisons
@@ -93,6 +109,7 @@ class MonthlyReportResult {
   final double estimatedProfit;
   final List<BestSellerItem> topProducts;
   final String explanation;
+  final LocalizedText? localizedExplanation;
   final List<ExpenseCategorySummary> expenseBreakdown;
 
   const MonthlyReportResult({
@@ -104,8 +121,12 @@ class MonthlyReportResult {
     required this.estimatedProfit,
     required this.topProducts,
     required this.explanation,
+    this.localizedExplanation,
     this.expenseBreakdown = const [],
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Product quantity sold entry for daily report
@@ -136,6 +157,7 @@ class DailyReportResult {
   final List<Product> lowStockAlerts;
   final List<Product> expiringAlerts;
   final String explanation;
+  final LocalizedText? localizedExplanation;
   final int billsCount;
 
   const DailyReportResult({
@@ -148,8 +170,12 @@ class DailyReportResult {
     required this.lowStockAlerts,
     required this.expiringAlerts,
     required this.explanation,
+    this.localizedExplanation,
     this.billsCount = 0,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Expense aggregate for a single category
@@ -173,6 +199,7 @@ class GrowthProduct {
   final double trendPercent;
   final int forecastNext7Days;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const GrowthProduct({
     required this.product,
@@ -181,7 +208,11 @@ class GrowthProduct {
     required this.trendPercent,
     required this.forecastNext7Days,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// A single day's total sales for 7-day trend line chart
@@ -206,6 +237,7 @@ class SevenDaySalesTrend {
   final double averageDailySales;
   final DailySalesPoint? highestDay;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const SevenDaySalesTrend({
     required this.points,
@@ -213,7 +245,11 @@ class SevenDaySalesTrend {
     required this.averageDailySales,
     this.highestDay,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Demand forecast item for next week
@@ -225,6 +261,7 @@ class ProductDemandForecast {
   final double daysOfStockLeft;
   final bool isRising; // trendPercent > 30.0
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const ProductDemandForecast({
     required this.product,
@@ -234,5 +271,9 @@ class ProductDemandForecast {
     required this.daysOfStockLeft,
     required this.isRising,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }

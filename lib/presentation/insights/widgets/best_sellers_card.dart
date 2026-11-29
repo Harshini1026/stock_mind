@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../../domain/assistant/l10n/assistant_strings.dart';
 import '../../../core/theme/theme.dart';
@@ -120,7 +121,7 @@ class BestSellersCard extends ConsumerWidget {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          'By Units',
+                          context.l10n.byUnits,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: !byRevenue
@@ -161,7 +162,7 @@ class BestSellersCard extends ConsumerWidget {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          'By Revenue',
+                          context.l10n.byRevenue,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: byRevenue
@@ -229,7 +230,7 @@ class BestSellersCard extends ConsumerWidget {
     final ratio = maxVal > 0 ? (value / maxVal).clamp(0.05, 1.0) : 0.05;
     final displayValue = byRevenue
         ? formatRupees(item.revenue)
-        : '${item.unitsSold.toInt()} ${item.product.unit}';
+        : '${item.unitsSold.toInt()} ${context.formatUnit(item.product.unit)}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),

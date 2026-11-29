@@ -1,7 +1,8 @@
 import 'dart:math';
-import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
+import '../assistant/l10n/assistant_strings.dart';
 import '../models/reorder_models.dart';
+import '../voice/voice_models.dart';
 import 'analytics_service.dart';
 
 /// Pure Dart inventory reorder and restocking intelligence service.
@@ -83,24 +84,35 @@ class ReorderService {
 
     // 8. Generate Tanglish explanation matching rule & prompt example
     // Prompt example: "Sugar: stock 18, daily average 6, supplier delivery 2 days. Naalaiku reorder pannunga."
-    String explanation;
     final stockInt = product.stock % 1 == 0 ? product.stock.toInt().toString() : product.stock.toStringAsFixed(1);
     final avgInt = avgDaily % 1 == 0 ? avgDaily.toInt().toString() : avgDaily.toStringAsFixed(1);
 
+    LocalizedText localizedExplanation;
     if (urgency == UrgencyLevel.urgent) {
-      explanation = '${product.name}: stock $stockInt, daily average $avgInt, '
-          'safety stock ${product.safetyStock.toInt()}. '
-          'Udane innaike reorder pannunga ($suggestedQty ${product.unit}).';
+      localizedExplanation = AssistantStrings.reorderUrgent(
+        product.name,
+        product.stock.toInt(),
+        avgDaily.round(),
+        product.safetyStock.toInt(),
+      );
     } else if (urgency == UrgencyLevel.soon && !needsReorder) {
-      // Reproduce prompt example where stock at delivery is slightly above safety stock today,
-      // but will breach safety stock tomorrow (e.g. stock 18, avg 6, del 2, safety 5 => 18-12=6 > 5)
-      explanation = '${product.name}: stock $stockInt, daily average $avgInt, '
-          'supplier delivery ${product.supplierDeliveryDays} days. Naalaiku reorder pannunga.';
+      localizedExplanation = AssistantStrings.reorderSoon(
+        product.name,
+        product.stock.toInt(),
+        avgDaily.round(),
+        product.supplierDeliveryDays,
+      );
     } else if (needsReorder) {
-      explanation = '${product.name}: stock $stockInt, daily average $avgInt. '
-          '2 naal-la reorder seiyya vendum ($suggestedQty ${product.unit}).';
+      localizedExplanation = LocalizedText(
+        en: '${product.name}: stock $stockInt, daily sales $avgInt. Reorder in 2 days ($suggestedQty ${product.unit}).',
+        ta: '${product.name}: ஸ்டாக் $stockInt, தினசரி விற்பனை $avgInt. 2 நாட்களில் மறுஆர்டர் செய்யவும் ($suggestedQty ${product.unit}).',
+      );
     } else {
-      explanation = '${product.name}: Stock podhumaana alavu irukku ($stockInt ${product.unit}).';
+      localizedExplanation = AssistantStrings.reorderSafe(
+        product.name,
+        product.stock.toInt(),
+        product.unit,
+      );
     }
 
     return ReorderAnalysis(
@@ -116,7 +128,8 @@ class ReorderService {
       urgency: urgency,
       estimatedLineCost: estimatedLineCost,
       isExpired: false,
-      explanation: explanation,
+      explanation: localizedExplanation.en,
+      localizedExplanation: localizedExplanation,
     );
   }
 
@@ -151,13 +164,15 @@ class ReorderService {
     final urgentCount = analyses.where((a) => a.urgency == UrgencyLevel.urgent).length;
     final soonCount = analyses.where((a) => a.urgency == UrgencyLevel.soon).length;
 
-    final formattedCost = CurrencyFormatter.format(totalCost);
-    final String explanation;
+    final LocalizedText localizedExplanation;
     if (analyses.isEmpty) {
-      explanation = 'Ella products-um safe stock level-la irukku. Ippo reorder theva illa.';
+      localizedExplanation = AssistantStrings.reorderBatchSafe();
     } else {
-      explanation = '$urgentCount products udane reorder theva, $soonCount products seekiram theva. '
-          'Total estimated cost: $formattedCost.';
+      localizedExplanation = AssistantStrings.reorderBatchSummary(
+        urgentCount,
+        soonCount,
+        totalCost.round(),
+      );
     }
 
     return ReorderSuggestionBatch(
@@ -165,7 +180,8 @@ class ReorderService {
       totalEstimatedCost: totalCost,
       urgentCount: urgentCount,
       soonCount: soonCount,
-      explanation: explanation,
+      explanation: localizedExplanation.en,
+      localizedExplanation: localizedExplanation,
     );
   }
 }

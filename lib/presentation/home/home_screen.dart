@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/app_constants.dart';
 import '../../core/l10n/app_date_formatter.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
@@ -79,9 +78,7 @@ class _HomeDashboardContent extends ConsumerWidget {
       children: [
         // 1. Greeting Header with Owner/Shop Name, Date & Settings Button
         _GreetingHeader(
-          greeting: profile.ownerName.isNotEmpty
-              ? l10n.ownerGreeting(profile.ownerName)
-              : appName,
+          greeting: l10n.ownerGreeting(profile.getOwnerName(lang)),
           dateString: formattedDate,
         ),
 
@@ -117,8 +114,8 @@ class _HomeDashboardContent extends ConsumerWidget {
 
         const SizedBox(height: 16),
 
-        // 2. AI Daily Summary Card (Tanglish string logic)
-        _AiSummaryCard(aiSummary: metrics.aiSummary),
+        // 2. AI Daily Summary Card (Bilingual localized text)
+        _AiSummaryCard(aiSummary: metrics.localizedSummary.forLanguage(lang)),
 
         const SizedBox(height: 20),
 
@@ -694,6 +691,7 @@ class _RecentTransactionsSection extends StatelessWidget {
     }
 
     final timeFormatter = DateFormat('h:mm a');
+    final lang = context.appLanguage;
 
     return Card(
       elevation: 0.5,
@@ -710,7 +708,9 @@ class _RecentTransactionsSection extends StatelessWidget {
                   style: AppTextStyles.titleMedium,
                 ),
                 Text(
-                  'Latest ${transactions.length}',
+                  lang == AppLanguage.tamil
+                      ? 'சமீபத்திய ${transactions.length}'
+                      : 'Latest ${transactions.length}',
                   style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                 ),
               ],
@@ -727,7 +727,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                 final isToday = MetricsService.isSameDay(item.sale.createdAt, DateTime.now());
                 final timeDisplay = isToday
                     ? '${l10n.today}, ${timeFormatter.format(item.sale.createdAt)}'
-                    : DateFormat('d MMM, h:mm a').format(item.sale.createdAt);
+                    : AppDateFormatter.formatDateTime(item.sale.createdAt, language: lang);
 
                 final isVoice = item.sale.source == 'voice';
 

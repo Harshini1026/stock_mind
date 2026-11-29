@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/models/models.dart';
@@ -31,14 +32,15 @@ class TopSuggestionsCard extends ConsumerWidget {
     }
   }
 
-  String _getPriorityLabel(SuggestionPriority p) {
+  String _getPriorityLabel(BuildContext context, SuggestionPriority p) {
+    final isTamil = context.appLanguage == AppLanguage.tamil;
     switch (p) {
       case SuggestionPriority.high:
-        return 'High Priority';
+        return isTamil ? 'முக்கிய முன்னுரிமை' : 'High Priority';
       case SuggestionPriority.medium:
-        return 'Medium Priority';
+        return isTamil ? 'நடுத்தர முன்னுரிமை' : 'Medium Priority';
       case SuggestionPriority.low:
-        return 'Tip';
+        return isTamil ? 'குறிப்பு' : 'Tip';
     }
   }
 
@@ -83,7 +85,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                     if (suggestions.isEmpty) return const SizedBox.shrink();
                     final speechSummary = suggestions
                         .take(3)
-                        .map((s) => '${s.title}: ${s.explanation}')
+                        .map((s) => '${s.titleFor(context.appLanguage)}: ${s.explanationFor(context.appLanguage)}')
                         .join('. ');
                     return VoiceExplainButton(
                       cardId: 'card_top_suggestions',
@@ -104,7 +106,7 @@ class TopSuggestionsCard extends ConsumerWidget {
               error: (err, _) => Padding(
                 padding: const EdgeInsets.all(12.0),
                 child: Text(
-                  'Error loading suggestions: $err',
+                  'Error: $err',
                   style: TextStyle(color: context.semanticColors.error),
                 ),
               ),
@@ -114,7 +116,9 @@ class TopSuggestionsCard extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 16.0),
                     child: Center(
                       child: Text(
-                        'No urgent suggestions. Business operations healthy!',
+                        context.appLanguage == AppLanguage.tamil
+                            ? 'முக்கிய பரிந்துரைகள் எதுவும் இல்லை. செயல்பாடுகள் சீராக உள்ளன!'
+                            : 'No urgent suggestions. Business operations healthy!',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -151,7 +155,7 @@ class TopSuggestionsCard extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                s.title,
+                s.titleFor(context.appLanguage),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -166,7 +170,7 @@ class TopSuggestionsCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                _getPriorityLabel(s.priority),
+                _getPriorityLabel(context, s.priority),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -178,7 +182,7 @@ class TopSuggestionsCard extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          s.explanation,
+          s.explanationFor(context.appLanguage),
           style: AppTextStyles.bodyMedium.copyWith(
             color: colors.onSurfaceVariant,
             height: 1.35,

@@ -1,3 +1,5 @@
+import '../voice/voice_models.dart';
+
 /// Priority for action items
 enum SuggestionPriority {
   high,   // Urgent reorder, immediate expiry clearance
@@ -20,6 +22,8 @@ class BusinessSuggestion {
   final SuggestionPriority priority;
   final String title;
   final String explanation;
+  final LocalizedText? localizedTitle;
+  final LocalizedText? localizedExplanation;
   final Map<String, dynamic> metrics;
   final int? productId;
 
@@ -29,7 +33,15 @@ class BusinessSuggestion {
     required this.priority,
     required this.title,
     required this.explanation,
+    this.localizedTitle,
+    this.localizedExplanation,
     this.metrics = const {},
     this.productId,
   });
+
+  String titleFor(AppLanguage lang) =>
+      localizedTitle?.forLanguage(lang) ?? title;
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }

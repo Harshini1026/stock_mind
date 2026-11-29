@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
+import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../data/database/app_database.dart';
@@ -92,7 +94,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Added $_selectedCategory expense of ₹${amount.toStringAsFixed(0)}',
+              context.appLanguage == AppLanguage.tamil
+                  ? '₹${amount.toStringAsFixed(0)} ${context.formatCategory(_selectedCategory)} செலவு சேர்க்கப்பட்டது'
+                  : 'Added $_selectedCategory expense of ₹${amount.toStringAsFixed(0)}',
             ),
             backgroundColor: colors.primary,
             duration: const Duration(seconds: 2),
@@ -162,7 +166,7 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                 children: kExpenseCategories.map((category) {
                   final isSelected = _selectedCategory == category;
                   return ChoiceChip(
-                    label: Text(category),
+                    label: Text(context.formatCategory(category)),
                     selected: isSelected,
                     onSelected: (selected) {
                       if (selected) {
@@ -203,11 +207,15 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
-                    return 'Please enter amount';
+                    return context.appLanguage == AppLanguage.tamil
+                        ? 'தொகையை உள்ளிடவும்'
+                        : 'Please enter amount';
                   }
                   final parsed = double.tryParse(val.trim());
                   if (parsed == null || parsed <= 0) {
-                    return 'Enter a valid amount';
+                    return context.appLanguage == AppLanguage.tamil
+                        ? 'சரியான தொகையை உள்ளிடவும்'
+                        : 'Enter a valid amount';
                   }
                   return null;
                 },
@@ -252,7 +260,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                         ],
                       ),
                       Text(
-                        'Change',
+                        context.appLanguage == AppLanguage.tamil
+                            ? 'மாற்று'
+                            : 'Change',
                         style: TextStyle(
                           color: colors.primary,
                           fontWeight: FontWeight.w600,
@@ -270,7 +280,9 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                 controller: _noteController,
                 decoration: InputDecoration(
                   labelText: context.l10n.expenseNote,
-                  hintText: 'e.g. Shop electricity bill, EB meter',
+                  hintText: context.appLanguage == AppLanguage.tamil
+                      ? 'எ.கா. கடை மின்சார பில்'
+                      : 'e.g. Shop electricity bill, EB meter',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

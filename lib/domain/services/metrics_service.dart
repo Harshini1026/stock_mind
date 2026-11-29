@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/repositories/providers.dart';
+import '../voice/voice_models.dart';
 
 /// Single point for 7-day sales charts
 class DailySalesPoint {
@@ -44,6 +45,7 @@ class DashboardMetrics {
   final int lowStockCount;
   final List<DailySalesPoint> salesLast7Days;
   final List<RecentTransactionItem> recentTransactions;
+  final LocalizedText localizedSummary;
   final String aiSummary;
 
   const DashboardMetrics({
@@ -55,6 +57,7 @@ class DashboardMetrics {
     required this.lowStockCount,
     required this.salesLast7Days,
     required this.recentTransactions,
+    required this.localizedSummary,
     required this.aiSummary,
   });
 }
@@ -190,40 +193,61 @@ class MetricsService {
     return products.where((p) => isExpired(p, referenceDate)).toList();
   }
 
-  /// Generate Tanglish AI Daily Summary sentence using simple string logic:
-  /// Example: "Innaiku sales ₹8,500. Nethu vida 12% adhigam."
-  /// "3 products low stock-la irukku."
-  static String generateAiSummary({
+  /// Generate localized AI Daily Summary sentence using bilingual LocalizedText:
+  /// en: "Today's sales: ₹8.5K (12% higher than yesterday).\n3 products low on stock."
+  /// ta: "இன்றைய விற்பனை ₹8.5K (நேற்றை விட 12% அதிகம்).\n3 பொருட்கள் குறைந்த ஸ்டாக்கில் உள்ளன."
+  static LocalizedText generateAiSummary({
     required double todaySales,
     required double yesterdaySales,
     required int lowStockCount,
   }) {
     final todayFormatted = todaySales.toInrCompact();
-    String salesComparison;
+    LocalizedText salesComparison;
 
     if (yesterdaySales > 0) {
       final diff = todaySales - yesterdaySales;
       final percentage = ((diff.abs() / yesterdaySales) * 100).round();
 
       if (todaySales > yesterdaySales) {
-        salesComparison = 'Innaiku sales $todayFormatted. Nethu vida $percentage% adhigam.';
+        salesComparison = LocalizedText(
+          en: "Today's sales: $todayFormatted ($percentage% higher than yesterday).",
+          ta: 'இன்றைய விற்பனை $todayFormatted (நேற்றை விட $percentage% அதிகம்).',
+        );
       } else if (todaySales < yesterdaySales) {
-        salesComparison = 'Innaiku sales $todayFormatted. Nethu vida $percentage% kammi.';
+        salesComparison = LocalizedText(
+          en: "Today's sales: $todayFormatted ($percentage% lower than yesterday).",
+          ta: 'இன்றைய விற்பனை $todayFormatted (நேற்றை விட $percentage% குறைவு).',
+        );
       } else {
-        salesComparison = 'Innaiku sales $todayFormatted. Nethu sales alave irukku.';
+        salesComparison = LocalizedText(
+          en: "Today's sales: $todayFormatted (same as yesterday).",
+          ta: 'இன்றைய விற்பனை $todayFormatted (நேற்றைய விற்பனைக்கு சமம்).',
+        );
       }
     } else {
-      salesComparison = 'Innaiku sales $todayFormatted.';
+      salesComparison = LocalizedText(
+        en: "Today's sales: $todayFormatted.",
+        ta: 'இன்றைய விற்பனை $todayFormatted.',
+      );
     }
 
-    String stockNote;
+    LocalizedText stockNote;
     if (lowStockCount > 0) {
-      stockNote = '$lowStockCount products low stock-la irukku.';
+      stockNote = LocalizedText(
+        en: '$lowStockCount products low on stock.',
+        ta: '$lowStockCount பொருட்கள் குறைந்த ஸ்டாக்கில் உள்ளன.',
+      );
     } else {
-      stockNote = 'Stock ellam nallaa irukku.';
+      stockNote = const LocalizedText(
+        en: 'All stock levels are healthy.',
+        ta: 'அனைத்து பொருட்களும் போதுமான ஸ்டாக்கில் உள்ளன.',
+      );
     }
 
-    return '$salesComparison\n$stockNote';
+    return LocalizedText(
+      en: '${salesComparison.en}\n${stockNote.en}',
+      ta: '${salesComparison.ta}\n${stockNote.ta}',
+    );
   }
 }
 
@@ -314,7 +338,7 @@ final dashboardMetricsProvider = Provider<AsyncValue<DashboardMetrics>>((ref) {
     );
   }).toList();
 
-  final aiSummary = MetricsService.generateAiSummary(
+  final locSummary = MetricsService.generateAiSummary(
     todaySales: todaySales,
     yesterdaySales: yesterdaySales,
     lowStockCount: lowStockProducts.length,
@@ -330,7 +354,8 @@ final dashboardMetricsProvider = Provider<AsyncValue<DashboardMetrics>>((ref) {
       lowStockCount: lowStockProducts.length,
       salesLast7Days: salesLast7Days,
       recentTransactions: recentTransactions,
-      aiSummary: aiSummary,
+      localizedSummary: locSummary,
+      aiSummary: locSummary.en,
     ),
   );
 });

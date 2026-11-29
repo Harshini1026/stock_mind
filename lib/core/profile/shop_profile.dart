@@ -1,25 +1,50 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_language.dart';
 
 const String kShopNamePrefsKey = 'shop_name_v1';
 const String kOwnerNamePrefsKey = 'owner_name_v1';
 
 class ShopProfile {
-  final String shopName;
-  final String ownerName;
+  final String? customShopName;
+  final String? customOwnerName;
 
   const ShopProfile({
-    this.shopName = 'StockMind Store',
-    this.ownerName = 'Store Owner',
+    this.customShopName,
+    this.customOwnerName,
   });
+
+  String get shopName =>
+      (customShopName != null && customShopName!.trim().isNotEmpty)
+          ? customShopName!
+          : 'StockMind Store';
+
+  String get ownerName =>
+      (customOwnerName != null && customOwnerName!.trim().isNotEmpty)
+          ? customOwnerName!
+          : 'Store Owner';
+
+  String getShopName(AppLanguage language) {
+    if (customShopName != null && customShopName!.trim().isNotEmpty) {
+      return customShopName!;
+    }
+    return language == AppLanguage.tamil ? 'StockMind அங்காடி' : 'StockMind Store';
+  }
+
+  String getOwnerName(AppLanguage language) {
+    if (customOwnerName != null && customOwnerName!.trim().isNotEmpty) {
+      return customOwnerName!;
+    }
+    return language == AppLanguage.tamil ? 'கடை உரிமையாளர்' : 'Store Owner';
+  }
 
   ShopProfile copyWith({
     String? shopName,
     String? ownerName,
   }) {
     return ShopProfile(
-      shopName: shopName ?? this.shopName,
-      ownerName: ownerName ?? this.ownerName,
+      customShopName: shopName ?? customShopName,
+      customOwnerName: ownerName ?? customOwnerName,
     );
   }
 }
@@ -35,8 +60,8 @@ class ShopProfileNotifier extends Notifier<ShopProfile> {
       final s = _overridePrefs.getString(kShopNamePrefsKey);
       final o = _overridePrefs.getString(kOwnerNamePrefsKey);
       return ShopProfile(
-        shopName: s ?? 'StockMind Store',
-        ownerName: o ?? 'Store Owner',
+        customShopName: s,
+        customOwnerName: o,
       );
     }
     _load();
@@ -49,22 +74,26 @@ class ShopProfileNotifier extends Notifier<ShopProfile> {
       final s = prefs.getString(kShopNamePrefsKey);
       final o = prefs.getString(kOwnerNamePrefsKey);
       state = ShopProfile(
-        shopName: (s != null && s.trim().isNotEmpty) ? s.trim() : 'StockMind Store',
-        ownerName: (o != null && o.trim().isNotEmpty) ? o.trim() : 'Store Owner',
+        customShopName: (s != null && s.trim().isNotEmpty) ? s.trim() : null,
+        customOwnerName: (o != null && o.trim().isNotEmpty) ? o.trim() : null,
       );
     } catch (_) {}
   }
 
   Future<void> updateProfile({String? shopName, String? ownerName}) async {
     final updated = state.copyWith(
-      shopName: (shopName != null && shopName.trim().isNotEmpty) ? shopName.trim() : state.shopName,
-      ownerName: (ownerName != null && ownerName.trim().isNotEmpty) ? ownerName.trim() : state.ownerName,
+      shopName: (shopName != null && shopName.trim().isNotEmpty) ? shopName.trim() : state.customShopName,
+      ownerName: (ownerName != null && ownerName.trim().isNotEmpty) ? ownerName.trim() : state.customOwnerName,
     );
     state = updated;
     try {
       final prefs = _overridePrefs ?? await SharedPreferences.getInstance();
-      await prefs.setString(kShopNamePrefsKey, updated.shopName);
-      await prefs.setString(kOwnerNamePrefsKey, updated.ownerName);
+      if (updated.customShopName != null) {
+        await prefs.setString(kShopNamePrefsKey, updated.customShopName!);
+      }
+      if (updated.customOwnerName != null) {
+        await prefs.setString(kOwnerNamePrefsKey, updated.customOwnerName!);
+      }
     } catch (_) {}
   }
 }

@@ -100,4 +100,45 @@ void main() {
       reason: 'All user-facing strings in lib/presentation should use context.l10n or AssistantStrings.',
     );
   });
+
+  test('lib/presentation contains no raw Tanglish words or phrases', () {
+    final presentationDir = Directory('lib/presentation');
+    final dartFiles = presentationDir
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .toList();
+
+    final tanglishPatterns = [
+      RegExp(r'\b(laabam|nashtam|aayiduchu|irukku|panunga|innaiku|mudiyala|mudiyadhu|kudunga)\b', caseSensitive: false),
+    ];
+
+    final violations = <String>[];
+    for (final file in dartFiles) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        final trimmed = line.trim();
+        if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+          continue;
+        }
+        for (final pattern in tanglishPatterns) {
+          if (pattern.hasMatch(line)) {
+            violations.add('${file.path}:${i + 1} -> "${line.trim()}"');
+          }
+        }
+      }
+    }
+
+    if (violations.isNotEmpty) {
+      // ignore: avoid_print
+      print('=== FOUND ${violations.length} TANGLISH VIOLATIONS ===');
+      for (final v in violations) {
+        // ignore: avoid_print
+        print(v);
+      }
+    }
+
+    expect(violations, isEmpty, reason: 'lib/presentation must not contain raw Tanglish text.');
+  });
 }

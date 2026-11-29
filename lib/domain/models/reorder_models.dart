@@ -1,4 +1,5 @@
 import '../../data/database/app_database.dart';
+import '../voice/voice_models.dart';
 
 /// Urgency level for inventory restocking
 enum UrgencyLevel {
@@ -22,6 +23,7 @@ class ReorderAnalysis {
   final double estimatedLineCost;
   final bool isExpired;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const ReorderAnalysis({
     required this.product,
@@ -37,7 +39,11 @@ class ReorderAnalysis {
     required this.estimatedLineCost,
     required this.isExpired,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }
 
 /// Batch of reorder suggestions ready for review or purchase draft creation
@@ -47,6 +53,7 @@ class ReorderSuggestionBatch {
   final int urgentCount;
   final int soonCount;
   final String explanation;
+  final LocalizedText? localizedExplanation;
 
   const ReorderSuggestionBatch({
     required this.items,
@@ -54,5 +61,9 @@ class ReorderSuggestionBatch {
     required this.urgentCount,
     required this.soonCount,
     required this.explanation,
+    this.localizedExplanation,
   });
+
+  String explanationFor(AppLanguage lang) =>
+      localizedExplanation?.forLanguage(lang) ?? explanation;
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../core/l10n/app_date_formatter.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -190,9 +190,10 @@ class OrdersTabView extends ConsumerWidget {
                 itemCount: drafts.length,
                 itemBuilder: (ctx, i) {
                   final draft = drafts[i];
-                  final formattedDate = DateFormat(
-                    'dd MMM yyyy, hh:mm a',
-                  ).format(draft.createdAt);
+                  final formattedDate = AppDateFormatter.formatDateTime(
+                    draft.createdAt,
+                    language: ctx.appLanguage,
+                  );
 
                   return _DraftCard(
                     draft: draft,

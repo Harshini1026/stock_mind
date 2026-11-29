@@ -52,9 +52,9 @@ class SalesComparisonCard extends ConsumerWidget {
                 comparisonAsync.maybeWhen(
                   data: (comp) {
                     final speech =
-                        '${comp.todayVsYesterday.explanation} '
-                        '${comp.thisWeekVsLastWeek.explanation} '
-                        '${comp.thisMonthVsLastMonth.explanation}';
+                        '${comp.todayVsYesterday.explanationFor(context.appLanguage)} '
+                        '${comp.thisWeekVsLastWeek.explanationFor(context.appLanguage)} '
+                        '${comp.thisMonthVsLastMonth.explanationFor(context.appLanguage)}';
                     return VoiceExplainButton(
                       cardId: 'card_sales_comparison',
                       textToSpeak: speech,
@@ -92,8 +92,8 @@ class SalesComparisonCard extends ConsumerWidget {
                         Expanded(
                           child: _buildTile(
                             context: context,
-                            title: 'This Week',
-                            sub: 'vs last week',
+                            title: context.l10n.thisWeek,
+                            sub: context.l10n.vsLastWeek,
                             result: comp.thisWeekVsLastWeek,
                           ),
                         ),
@@ -101,8 +101,8 @@ class SalesComparisonCard extends ConsumerWidget {
                         Expanded(
                           child: _buildTile(
                             context: context,
-                            title: 'This Month',
-                            sub: 'vs last month',
+                            title: context.l10n.thisMonth,
+                            sub: context.l10n.vsLastMonth,
                             result: comp.thisMonthVsLastMonth,
                           ),
                         ),

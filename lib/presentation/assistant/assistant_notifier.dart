@@ -226,7 +226,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
       state = state.copyWith(
         status: AssistantStatus.error,
         errorReason: AssistantErrorReason.permissionPermanentlyDenied,
-        errorMessage: 'Microphone permission disabled-la irukku. Settings-la allow pannunga.',
+        errorMessage: state.currentLanguage == AppLanguage.tamil
+            ? 'மைக் அனுமதி முடக்கப்பட்டுள்ளது. அமைப்புகளில் அனுமதிக்கவும்.'
+            : 'Microphone permission is disabled. Please allow in Settings.',
       );
       return;
     }
@@ -285,7 +287,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
           state = state.copyWith(
             status: AssistantStatus.error,
             errorReason: AssistantErrorReason.other,
-            errorMessage: 'Kekkura-la error: $err. Marubadiyum try pannunga.',
+            errorMessage: state.currentLanguage == AppLanguage.tamil
+                ? 'கேட்பதில் பிழை ஏற்பட்டது: $err. மீண்டும் முயற்சிக்கவும்.'
+                : 'Listening error: $err. Please try again.',
           );
         },
       );
@@ -293,7 +297,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
       state = state.copyWith(
         status: AssistantStatus.error,
         errorReason: AssistantErrorReason.other,
-        errorMessage: 'Mic open panna mudiyala. Marubadiyum try pannunga.',
+        errorMessage: state.currentLanguage == AppLanguage.tamil
+            ? 'மைக்கை இயக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'
+            : 'Could not open microphone. Please try again.',
       );
     }
   }
@@ -430,7 +436,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
       state = state.copyWith(
         status: AssistantStatus.error,
         errorReason: AssistantErrorReason.other,
-        errorMessage: 'Reply generate panna mudiyala: $e',
+        errorMessage: state.currentLanguage == AppLanguage.tamil
+            ? 'பதில் உருவாக்க முடியவில்லை: $e'
+            : 'Could not generate reply: $e',
       );
     }
   }

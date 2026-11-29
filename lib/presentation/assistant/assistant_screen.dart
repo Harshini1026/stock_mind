@@ -429,28 +429,53 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Widget _buildEmptyStateHero(AssistantNotifier notifier) {
     final colors = Theme.of(context).colorScheme;
-    const examples = [
-      (
-        label: 'Tanglish Stock Check',
-        query: 'Sugar evlo irukku?',
-        icon: Icons.inventory_2_outlined,
-      ),
-      (
-        label: 'Tamil Script Reorder',
-        query: 'இன்னைக்கு என்ன வாங்கணும்?',
-        icon: Icons.shopping_cart_outlined,
-      ),
-      (
-        label: 'English Sales Query',
-        query: 'How much sales today?',
-        icon: Icons.payments_outlined,
-      ),
-      (
-        label: 'Tanglish Multi-item Bill',
-        query: '2 packet sugar, 1 oil bill podu',
-        icon: Icons.receipt_long_outlined,
-      ),
-    ];
+    final isTamil = context.appLanguage == AppLanguage.tamil;
+
+    final examples = isTamil
+        ? const [
+            (
+              label: 'ஸ்டாக் சரிபார்க்க',
+              query: 'சர்க்கரை எவ்வளவு இருப்பு உள்ளது?',
+              icon: Icons.inventory_2_outlined,
+            ),
+            (
+              label: 'மறுஆர்டர் விபரம்',
+              query: 'இன்று என்ன வாங்க வேண்டும்?',
+              icon: Icons.shopping_cart_outlined,
+            ),
+            (
+              label: 'இன்றைய விற்பனை',
+              query: 'இன்றைய விற்பனை எவ்வளவு?',
+              icon: Icons.payments_outlined,
+            ),
+            (
+              label: 'பில் தயார் செய்ய',
+              query: '2 சர்க்கரை 1 எண்ணெய் பில் போடு',
+              icon: Icons.receipt_long_outlined,
+            ),
+          ]
+        : const [
+            (
+              label: 'Check Stock',
+              query: 'How much sugar is in stock?',
+              icon: Icons.inventory_2_outlined,
+            ),
+            (
+              label: 'Reorder Advice',
+              query: 'What should I order today?',
+              icon: Icons.shopping_cart_outlined,
+            ),
+            (
+              label: 'Today Sales',
+              query: 'How much sales today?',
+              icon: Icons.payments_outlined,
+            ),
+            (
+              label: 'Create Bill',
+              query: '2 sugar 1 oil create bill',
+              icon: Icons.receipt_long_outlined,
+            ),
+          ];
 
     return Center(
       child: SingleChildScrollView(
@@ -480,7 +505,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Pesunga, naan kekkuren',
+              isTamil ? 'பேசுங்கள், நான் கேட்கிறேன்' : 'Speak to your assistant',
               style: AppTextStyles.headlineMedium.copyWith(
                 color: colors.onSurface,
               ),
@@ -488,7 +513,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Sales, stock, billing pathi ethuvum kelunga.\nMic-ah thottu pesalam, illana try an example below:',
+              isTamil
+                  ? 'விற்பனை, ஸ்டாக் அல்லது பில்லிங் பற்றி எதையும் கேளுங்கள்.\nமைக்கை தொட்டு பேசலாம் அல்லது கீழே உள்ளதை தேர்வு செய்யவும்:'
+                  : 'Ask anything about sales, stock, or billing.\nTap the mic to speak, or try an example below:',
               style: AppTextStyles.bodyMedium.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -607,7 +634,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 Flexible(
                   child: Text(
                     state.currentPartialTranscript.isEmpty
-                        ? 'Kettukitu irukken... (Pesunga)'
+                        ? (context.appLanguage == AppLanguage.tamil
+                            ? 'கேட்டுக்கொண்டு இருக்கிறேன்... (பேசுங்கள்)'
+                            : 'Listening... (speak now)')
                         : state.currentPartialTranscript,
                     style: TextStyle(
                       fontSize: 14,
@@ -619,7 +648,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Cancel listening',
+                  tooltip: context.l10n.cancel,
                   icon: Icon(
                     Icons.close_rounded,
                     size: 18,
@@ -672,7 +701,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             children: [
               // Replay last answer button
               IconButton(
-                tooltip: 'Replay last answer',
+                tooltip: context.appLanguage == AppLanguage.tamil
+                    ? 'கடைசி பதிலை மீண்டும் கேட்கவும்'
+                    : 'Replay last answer',
                 icon: const Icon(Icons.replay_rounded),
                 color: canReplay ? colors.primary : colors.outline,
                 onPressed: canReplay ? notifier.replayLastAnswer : null,

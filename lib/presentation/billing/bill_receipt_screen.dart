@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
@@ -47,7 +48,8 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
   Widget build(BuildContext context) {
     final result = widget.result;
     final now = DateTime.now();
-    final formattedTime = DateFormat('dd MMM yyyy, hh:mm a').format(now);
+    final lang = context.appLanguage;
+    final formattedTime = AppDateFormatter.formatDateTime(now, language: lang);
     final shopProfile = ref.watch(shopProfileProvider);
 
     final theme = Theme.of(context);
@@ -130,7 +132,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          shopProfile.shopName,
+                          shopProfile.getShopName(lang),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

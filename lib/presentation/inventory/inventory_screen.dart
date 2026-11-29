@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/app_display_formatters.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -111,6 +112,7 @@ class InventoryScreen extends ConsumerWidget {
                     final product = filtered[index];
                     return _ProductCard(
                       product: product,
+                      searchQuery: searchQuery,
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -327,10 +329,12 @@ class _FilterChipsBar extends StatelessWidget {
 
 class _ProductCard extends StatelessWidget {
   final Product product;
+  final String searchQuery;
   final VoidCallback onTap;
 
   const _ProductCard({
     required this.product,
+    this.searchQuery = '',
     required this.onTap,
   });
 
@@ -344,6 +348,13 @@ class _ProductCard extends StatelessWidget {
     final isExpired = MetricsService.isExpired(product, now);
     final daysUntilExp = MetricsService.daysUntilExpiry(product, now);
 
+    final isAliasMatch = searchQuery.trim().isNotEmpty &&
+        product.aliases.toLowerCase().contains(searchQuery.trim().toLowerCase());
+    final categoryText = context.formatCategory(product.category);
+    final subtitleText = isAliasMatch
+        ? '$categoryText • ${product.aliases}'
+        : categoryText;
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 5),
       child: InkWell(
@@ -354,7 +365,7 @@ class _ProductCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Name & Category
+              // Line 1: Name & Price
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -368,10 +379,12 @@ class _ProductCard extends StatelessWidget {
                             fontSize: 16,
                             color: colors.onSurface,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${product.category} • ${product.aliases}',
+                          subtitleText,
                           style: TextStyle(
                             fontSize: 11,
                             color: colors.onSurfaceVariant,
@@ -383,7 +396,6 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  // Selling Price
                   Text(
                     product.sellingPrice.toInr(),
                     style: AppTextStyles.titleMedium.copyWith(
@@ -396,12 +408,12 @@ class _ProductCard extends StatelessWidget {
 
               const SizedBox(height: 10),
 
-              // Stock Count and Badges Row
+              // Line 2: Stock with Unit and Status Chip
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Stock with unit
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.inventory_2_outlined,
                           size: 16, color: colors.onSurfaceVariant),
@@ -413,19 +425,11 @@ class _ProductCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${product.stock} ${product.unit}',
+                        '${product.stock} ${context.formatUnit(product.unit)}',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: isLowStock ? semantics.error : colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '${context.l10n.costPrice}: ${product.costPrice.toInr()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],

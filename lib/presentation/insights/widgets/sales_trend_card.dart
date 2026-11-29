@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_date_formatter.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -54,7 +55,7 @@ class SalesTrendCard extends ConsumerWidget {
                         style: AppTextStyles.titleMedium,
                       ),
                       Text(
-                        'Daily collection & today\'s pulse',
+                        context.l10n.dailyCollectionPulse,
                         style: TextStyle(
                           fontSize: 11,
                           color: colors.onSurfaceVariant,
@@ -66,7 +67,7 @@ class SalesTrendCard extends ConsumerWidget {
                 trendAsync.maybeWhen(
                   data: (trend) => VoiceExplainButton(
                     cardId: 'card_sales_trend',
-                    textToSpeak: trend.explanation,
+                    textToSpeak: trend.explanationFor(context.appLanguage),
                     tooltip: context.l10n.readAloud,
                   ),
                   orElse: () => const SizedBox.shrink(),
@@ -98,7 +99,7 @@ class SalesTrendCard extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Total: ${formatRupees(trend.totalSales)}',
+                          '${context.l10n.total}: ${formatRupees(trend.totalSales)}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -106,7 +107,7 @@ class SalesTrendCard extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          'Avg: ${formatRupees(trend.averageDailySales)}/day',
+                          '${context.l10n.avgPerDay}: ${formatRupees(trend.averageDailySales)}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -164,9 +165,13 @@ class SalesTrendCard extends ConsumerWidget {
               return touchedSpots.map((spot) {
                 final idx = spot.x.toInt();
                 final pt = points[idx];
-                final isTodayLabel = pt.isToday ? ' (Today)' : '';
+                final dayName = AppDateFormatter.weekdayNameShort(
+                  pt.date.weekday,
+                  context.appLanguage,
+                );
+                final isTodayLabel = pt.isToday ? ' (${context.l10n.today})' : '';
                 return LineTooltipItem(
-                  '${pt.dayLabel}$isTodayLabel\n${formatRupees(spot.y)}',
+                  '$dayName$isTodayLabel\n${formatRupees(spot.y)}',
                   TextStyle(
                     color: colors.onInverseSurface,
                     fontWeight: FontWeight.bold,
@@ -206,7 +211,10 @@ class SalesTrendCard extends ConsumerWidget {
                 return Padding(
                   padding: const EdgeInsets.only(top: 6.0),
                   child: Text(
-                    pt.dayLabel,
+                    AppDateFormatter.weekdayNameShort(
+                      pt.date.weekday,
+                      context.appLanguage,
+                    ),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: isToday ? FontWeight.bold : FontWeight.normal,

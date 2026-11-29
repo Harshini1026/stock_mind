@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
+import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/models/analytics_models.dart';
@@ -66,7 +68,7 @@ class DemandForecastCard extends ConsumerWidget {
                     if (items.isEmpty) return const SizedBox.shrink();
                     final speech = items
                         .take(3)
-                        .map((f) => f.explanation)
+                        .map((f) => f.explanationFor(context.appLanguage))
                         .join('. ');
                     return VoiceExplainButton(
                       cardId: 'card_demand_forecast',
@@ -115,6 +117,7 @@ class DemandForecastCard extends ConsumerWidget {
   Widget _buildForecastItem(BuildContext context, ProductDemandForecast item) {
     final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
+    final isTamil = context.appLanguage == AppLanguage.tamil;
     final p = item.product;
     final isUp = item.trendPercent >= 0;
     final trendColor = isUp ? semantics.success : semantics.error;
@@ -123,11 +126,13 @@ class DemandForecastCard extends ConsumerWidget {
 
     String stockLeftStr;
     if (item.daysOfStockLeft >= 999.0) {
-      stockLeftStr = '>90 days left';
+      stockLeftStr = isTamil ? '>90 நாட்கள் உள்ளன' : '>90 days left';
     } else if (item.daysOfStockLeft <= 0) {
-      stockLeftStr = 'Out of stock';
+      stockLeftStr = isTamil ? 'ஸ்டாக் இல்லை' : 'Out of stock';
     } else {
-      stockLeftStr = '${item.daysOfStockLeft.toStringAsFixed(0)}d stock left';
+      stockLeftStr = isTamil
+          ? '${item.daysOfStockLeft.toStringAsFixed(0)} நாள் ஸ்டாக்'
+          : '${item.daysOfStockLeft.toStringAsFixed(0)}d stock left';
     }
 
     return Row(
@@ -153,7 +158,7 @@ class DemandForecastCard extends ConsumerWidget {
                   if (item.isRising) ...[
                     const SizedBox(width: 8),
                     StatusChip.custom(
-                      label: 'Rising',
+                      label: isTamil ? 'அதிகரிப்பு' : 'Rising',
                       icon: Icons.local_fire_department_rounded,
                       isCompact: true,
                       customBackgroundColor: context.semanticColors.warningContainer,
@@ -164,7 +169,7 @@ class DemandForecastCard extends ConsumerWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'Current: ${p.stock.toInt()} ${p.unit} • $stockLeftStr',
+                '${context.l10n.currentStock}: ${p.stock.toInt()} ${context.formatUnit(p.unit)} • $stockLeftStr',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: item.daysOfStockLeft <= p.supplierDeliveryDays
                       ? semantics.error
@@ -181,7 +186,7 @@ class DemandForecastCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${item.forecastUnits} ${p.unit}',
+              '${item.forecastUnits} ${context.formatUnit(p.unit)}',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,

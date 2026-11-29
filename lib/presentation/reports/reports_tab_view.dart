@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/services/metrics_service.dart';
@@ -115,7 +116,9 @@ class ReportsTabView extends ConsumerWidget {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.chevron_left_rounded),
-                      tooltip: 'Previous month',
+                      tooltip: context.appLanguage == AppLanguage.tamil
+                          ? 'முந்தைய மாதம்'
+                          : 'Previous month',
                       onPressed: () {
                         ref
                             .read(selectedMonthProvider.notifier)
@@ -163,7 +166,9 @@ class ReportsTabView extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.chevron_right_rounded),
-                      tooltip: 'Next month',
+                      tooltip: context.appLanguage == AppLanguage.tamil
+                          ? 'அடுத்த மாதம்'
+                          : 'Next month',
                       onPressed: () {
                         ref.read(selectedMonthProvider.notifier).nextMonth();
                       },
@@ -242,7 +247,9 @@ class ReportsTabView extends ConsumerWidget {
       firstDate: DateTime(now.year - 2, 1, 1),
       lastDate: DateTime(now.year + 1, 12, 31),
       initialDatePickerMode: DatePickerMode.year,
-      helpText: 'Select month',
+      helpText: context.appLanguage == AppLanguage.tamil
+          ? 'மாதத்தைத் தேர்ந்தெடுக்கவும்'
+          : 'Select month',
     );
     if (picked != null) {
       ref

@@ -13,7 +13,7 @@ class UiStrings {
   // =========================================================================
   static const navHome = LocalizedText(
     en: 'Home',
-    ta: 'ஹோம்',
+    ta: 'முகப்பு',
   );
 
   static const navInventory = LocalizedText(
@@ -23,12 +23,12 @@ class UiStrings {
 
   static const navAssistant = LocalizedText(
     en: 'Assistant',
-    ta: 'உதவியாளர்',
+    ta: 'உதவி',
   );
 
   static const navInsights = LocalizedText(
     en: 'Insights',
-    ta: 'அறிக்கைகள்',
+    ta: 'நுண்ணறிவு',
   );
 
   static const navOrders = LocalizedText(
@@ -309,6 +309,11 @@ class UiStrings {
     ta: 'டெலிவரி ஆகும் நாட்கள்',
   );
 
+  static const expiryDate = LocalizedText(
+    en: 'Expiry Date',
+    ta: 'காலாவதி தேதி',
+  );
+
   static const selectExpiryDate = LocalizedText(
     en: 'Select Expiry Date',
     ta: 'காலாவதி தேதியை தேர்ந்தெடுக்கவும்',
@@ -532,6 +537,81 @@ class UiStrings {
   static const noSalesThisWeek = LocalizedText(
     en: 'No sales recorded this week.',
     ta: 'இந்த வாரம் விற்பனை எதுவும் பதிவாகவில்லை.',
+  );
+
+  static const dailyCollectionPulse = LocalizedText(
+    en: "Daily collection & today's pulse",
+    ta: 'தினசரி வருமானம் & இன்றைய நிலை',
+  );
+
+  static const thisWeek = LocalizedText(
+    en: 'This Week',
+    ta: 'இந்த வாரம்',
+  );
+
+  static const vsLastWeek = LocalizedText(
+    en: 'vs last week',
+    ta: 'கடந்த வார ஒப்பீடு',
+  );
+
+  static const thisMonth = LocalizedText(
+    en: 'This Month',
+    ta: 'இந்த மாதம்',
+  );
+
+  static const vsLastMonth = LocalizedText(
+    en: 'vs last month',
+    ta: 'கடந்த மாத ஒப்பீடு',
+  );
+
+  static const byUnits = LocalizedText(
+    en: 'By Units',
+    ta: 'எண்ணிக்கை படி',
+  );
+
+  static const byRevenue = LocalizedText(
+    en: 'By Revenue',
+    ta: 'வருமானம் படி',
+  );
+
+  static const top5Products = LocalizedText(
+    en: 'Top 5 Products',
+    ta: 'முதல் 5 பொருட்கள்',
+  );
+
+  static const noSalesThisMonth = LocalizedText(
+    en: 'No sales recorded for this month',
+    ta: 'இந்த மாதத்தில் விற்பனை எதுவும் பதிவாகவில்லை',
+  );
+
+  static const expenseBreakdown = LocalizedText(
+    en: 'Expense Breakdown',
+    ta: 'செலவு விவரங்கள்',
+  );
+
+  static const noExpensesThisMonth = LocalizedText(
+    en: 'No expenses recorded for this month',
+    ta: 'இந்த மாதத்தில் செலவுகள் எதுவும் பதிவாகவில்லை',
+  );
+
+  static const profitTag = LocalizedText(
+    en: '(Profit)',
+    ta: '(லாபம்)',
+  );
+
+  static const lossTag = LocalizedText(
+    en: '(Loss)',
+    ta: '(நஷ்டம்)',
+  );
+
+  static const total = LocalizedText(
+    en: 'Total',
+    ta: 'மொத்தம்',
+  );
+
+  static const avgPerDay = LocalizedText(
+    en: 'Avg/day',
+    ta: 'சராசரி/நாள்',
   );
 
   // =========================================================================
@@ -1292,6 +1372,7 @@ class UiStringsResolver {
   String get greaterThanZero => UiStrings.greaterThanZero.forLanguage(language);
   String get deliveryDaysLabel =>
       UiStrings.deliveryDaysLabel.forLanguage(language);
+  String get expiryDate => UiStrings.expiryDate.forLanguage(language);
   String get selectExpiryDate =>
       UiStrings.selectExpiryDate.forLanguage(language);
   String get noExpiryDate => UiStrings.noExpiryDate.forLanguage(language);
@@ -1357,6 +1438,25 @@ class UiStringsResolver {
   String get days7 => UiStrings.days7.forLanguage(language);
   String get days30 => UiStrings.days30.forLanguage(language);
   String get noSalesThisWeek => UiStrings.noSalesThisWeek.forLanguage(language);
+  String get dailyCollectionPulse =>
+      UiStrings.dailyCollectionPulse.forLanguage(language);
+  String get thisWeek => UiStrings.thisWeek.forLanguage(language);
+  String get vsLastWeek => UiStrings.vsLastWeek.forLanguage(language);
+  String get thisMonth => UiStrings.thisMonth.forLanguage(language);
+  String get vsLastMonth => UiStrings.vsLastMonth.forLanguage(language);
+  String get byUnits => UiStrings.byUnits.forLanguage(language);
+  String get byRevenue => UiStrings.byRevenue.forLanguage(language);
+  String get top5Products => UiStrings.top5Products.forLanguage(language);
+  String get noSalesThisMonth =>
+      UiStrings.noSalesThisMonth.forLanguage(language);
+  String get expenseBreakdown =>
+      UiStrings.expenseBreakdown.forLanguage(language);
+  String get noExpensesThisMonth =>
+      UiStrings.noExpensesThisMonth.forLanguage(language);
+  String get profitTag => UiStrings.profitTag.forLanguage(language);
+  String get lossTag => UiStrings.lossTag.forLanguage(language);
+  String get total => UiStrings.total.forLanguage(language);
+  String get avgPerDay => UiStrings.avgPerDay.forLanguage(language);
 
   // 6. Orders & Reports
   String get ordersTab => UiStrings.ordersTab.forLanguage(language);
@@ -1560,12 +1660,20 @@ class AppLocalizationScope extends InheritedWidget {
     return scope?.strings ?? const UiStringsResolver(AppLanguage.english);
   }
 
+  static AppLanguage languageOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AppLocalizationScope>();
+    return scope?.language ?? AppLanguage.english;
+  }
+
   @override
   bool updateShouldNotify(AppLocalizationScope oldWidget) =>
       language != oldWidget.language;
 }
 
-/// Extension granting any widget access to [UiStringsResolver] via `context.l10n`.
+/// Extension granting any widget access to [UiStringsResolver] via `context.l10n`
+/// and [AppLanguage] via `context.appLanguage`.
 extension AppLocalizationExtension on BuildContext {
   UiStringsResolver get l10n => AppLocalizationScope.of(this);
+  AppLanguage get appLanguage => AppLocalizationScope.languageOf(this);
 }

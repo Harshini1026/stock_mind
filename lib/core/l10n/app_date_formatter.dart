@@ -13,6 +13,17 @@ class AppDateFormatter {
     'ஞாயிறு',
   ];
 
+  static const List<String> _taWeekdaysShort = [
+    '',
+    'திங்',
+    'செவ்',
+    'புதன்',
+    'வியா',
+    'வெள்',
+    'சனி',
+    'ஞாயிறு',
+  ];
+
   static const List<String> _taMonths = [
     '',
     'ஜனவரி',
@@ -104,5 +115,42 @@ class AppDateFormatter {
       'Sunday',
     ];
     return enDays[weekday];
+  }
+
+  /// Returns localized short weekday name (1 = Monday, 7 = Sunday).
+  static String weekdayNameShort(int weekday, AppLanguage language) {
+    if (weekday < 1 || weekday > 7) return '';
+    if (language == AppLanguage.tamil) {
+      return _taWeekdaysShort[weekday];
+    }
+    const enDays = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return enDays[weekday];
+  }
+
+  /// Formats date and time (e.g. "29 Nov 2026, 10:30 AM" or "29 நவ 2026, 10:30 AM").
+  static String formatDateTime(DateTime date, {AppLanguage language = AppLanguage.english}) {
+    final datePart = formatMediumDate(date, language: language);
+    final timePart = DateFormat('hh:mm a').format(date);
+    return '$datePart, $timePart';
+  }
+
+  /// Formats relative time (e.g. "Today", "Yesterday", "N days ago").
+  static String formatRelative(DateTime date, {AppLanguage language = AppLanguage.english}) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(date.year, date.month, date.day);
+    final diff = today.difference(target).inDays;
+
+    if (diff == 0) {
+      return language == AppLanguage.tamil ? 'இன்று' : 'Today';
+    } else if (diff == 1) {
+      return language == AppLanguage.tamil ? 'நேற்று' : 'Yesterday';
+    } else if (diff > 1) {
+      return language == AppLanguage.tamil ? '$diff நாட்களுக்கு முன்' : '$diff days ago';
+    } else if (diff == -1) {
+      return language == AppLanguage.tamil ? 'நாளை' : 'Tomorrow';
+    } else {
+      return formatMediumDate(date, language: language);
+    }
   }
 }

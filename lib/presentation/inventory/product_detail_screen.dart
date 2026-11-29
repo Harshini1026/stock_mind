@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_display_formatters.dart';
+import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -120,7 +121,7 @@ class ProductDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Tamil/Voice Aliases: ${product.aliases}',
+                        '${context.appLanguage == AppLanguage.tamil ? 'குரல் மாற்றுப் பெயர்கள்' : 'Voice Aliases'}: ${product.aliases}',
                         style: TextStyle(
                           fontSize: 12,
                           color: colors.onSurfaceVariant,
@@ -144,7 +145,7 @@ class ProductDetailScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${product.stock} ${product.unit}',
+                                '${product.stock} ${context.formatUnit(product.unit)}',
                                 style: AppTextStyles.headlineMedium.copyWith(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
@@ -164,7 +165,7 @@ class ProductDetailScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${product.safetyStock} ${product.unit}',
+                                '${product.safetyStock} ${context.formatUnit(product.unit)}',
                                 style: AppTextStyles.titleMedium.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: colors.onSurface,
@@ -212,7 +213,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pricing & Supply Chain',
+                        context.appLanguage == AppLanguage.tamil ? 'விலை & சப்ளை விபரம்' : 'Pricing & Supply Chain',
                         style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
                       ),
                       const SizedBox(height: 12),
@@ -221,14 +222,17 @@ class ProductDetailScreen extends ConsumerWidget {
                       _detailRow(context.l10n.sellingPrice, product.sellingPrice.toInr()),
                       _detailRow(context.l10n.costPrice, product.costPrice.toInr()),
                       _detailRow(
-                        'Gross Margin / Unit',
+                        context.appLanguage == AppLanguage.tamil ? 'லாப வரம்பு / அளவு' : 'Gross Margin / Unit',
                         '${(product.sellingPrice - product.costPrice).toInr()} (${((product.sellingPrice - product.costPrice) / (product.sellingPrice > 0 ? product.sellingPrice : 1) * 100).toStringAsFixed(1)}%)',
                       ),
-                      _detailRow(context.l10n.deliveryDaysLabel, '${product.supplierDeliveryDays} days'),
                       _detailRow(
-                        'Expiry Date',
+                        context.l10n.deliveryDaysLabel,
+                        '${product.supplierDeliveryDays} ${context.appLanguage == AppLanguage.tamil ? 'நாட்கள்' : 'days'}',
+                      ),
+                      _detailRow(
+                        context.l10n.expiryDate,
                         product.expiryDate != null
-                            ? AppDateFormatter.formatDate(product.expiryDate!, language: context.l10n.language)
+                            ? AppDateFormatter.formatDate(product.expiryDate!, language: context.appLanguage)
                             : context.l10n.noExpiryDate,
                       ),
                     ],
@@ -243,12 +247,12 @@ class ProductDetailScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Stock Movement Ledger',
+                    context.appLanguage == AppLanguage.tamil ? 'ஸ்டாக் இயக்க வரலாறு' : 'Stock Movement Ledger',
                     style: AppTextStyles.titleMedium.copyWith(color: colors.onSurface),
                   ),
                   movementsAsync.when(
                     data: (list) => Text(
-                      '${list.length} movements',
+                      '${list.length} ${context.appLanguage == AppLanguage.tamil ? 'பதிவுகள்' : 'movements'}',
                       style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
                     ),
                     loading: () => const SizedBox.shrink(),
@@ -265,7 +269,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     child: CircularProgressIndicator(color: colors.primary),
                   ),
                 ),
-                error: (err, _) => Center(child: Text('Error loading history: $err')),
+                error: (err, _) => Center(child: Text('Error: $err')),
                 data: (movements) {
                   if (movements.isEmpty) {
                     return Card(
@@ -273,7 +277,9 @@ class ProductDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.all(24.0),
                         child: Center(
                           child: Text(
-                            'No stock movements recorded yet for this product.',
+                            context.appLanguage == AppLanguage.tamil
+                                ? 'இந்த பொருளுக்கு ஸ்டாக் இயக்க வரலாறு எதுவும் இல்லை.'
+                                : 'No stock movements recorded yet for this product.',
                             style: AppTextStyles.bodyMedium.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
@@ -316,8 +322,8 @@ class ProductDetailScreen extends ConsumerWidget {
                           iconBg = semantics.warningContainer;
                         }
 
-                        final formattedChange = '${isAddition ? '+' : ''}${m.quantityChange} ${product.unit}';
-                        final formattedTime = DateFormat('d MMM yyyy, h:mm a').format(m.createdAt);
+                        final formattedChange = '${isAddition ? '+' : ''}${m.quantityChange} ${context.formatUnit(product.unit)}';
+                        final formattedTime = AppDateFormatter.formatDateTime(m.createdAt, language: context.appLanguage);
 
                         return ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -343,7 +349,7 @@ class ProductDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                'Stock after: ${m.stockAfter}',
+                                '${context.appLanguage == AppLanguage.tamil ? 'மீதமுள்ள ஸ்டாக்' : 'Stock after'}: ${m.stockAfter}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -361,7 +367,7 @@ class ProductDetailScreen extends ConsumerWidget {
                                 style: AppTextStyles.bodySmall.copyWith(color: colors.onSurface),
                               ),
                               Text(
-                                '$formattedTime • Type: ${m.type}',
+                                '$formattedTime • ${context.appLanguage == AppLanguage.tamil ? 'வகை' : 'Type'}: ${m.type == 'purchase' ? (context.appLanguage == AppLanguage.tamil ? 'வாங்குதல்' : 'Purchase') : (m.type == 'sale' ? (context.appLanguage == AppLanguage.tamil ? 'விற்பனை' : 'Sale') : (context.appLanguage == AppLanguage.tamil ? 'கைமுறை' : 'Manual'))}',
                                 style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
                               ),
                             ],

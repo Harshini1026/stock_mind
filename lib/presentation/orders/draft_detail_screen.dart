@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../core/l10n/app_date_formatter.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -203,7 +203,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
           final isReceived = status == 'received';
 
           final formattedDate =
-              DateFormat('dd MMM yyyy, hh:mm a').format(detail.draft.createdAt);
+              AppDateFormatter.formatDateTime(detail.draft.createdAt, language: context.appLanguage);
 
           return Column(
             children: [

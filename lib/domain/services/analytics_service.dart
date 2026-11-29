@@ -1,7 +1,11 @@
+import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_language.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
+import '../assistant/l10n/assistant_strings.dart';
 import '../models/analytics_models.dart';
 import '../models/discount_models.dart';
+import '../voice/voice_models.dart';
 
 /// Pure Dart business analytics and forecasting service.
 /// All numbers and trend logic are calculated deterministically without AI/LLM.
@@ -72,10 +76,12 @@ class AnalyticsService {
       trendPercent = 100.0; // New or sudden surge
     }
 
-    final trendDir = trendPercent >= 0 ? '+' : '';
-    final trendWord = trendPercent >= 0 ? 'adhigam' : 'kammi';
-    final explanation = '${product.name}: Next 7 days-la approx $forecastUnits ${product.unit} theva padum. '
-        'Trend: $trendDir${trendPercent.toStringAsFixed(1)}% $trendWord.';
+    final locExp = AssistantStrings.demandForecast(
+      product.name,
+      forecastUnits,
+      product.unit,
+      trendPercent.round(),
+    );
 
     return ForecastResult(
       productId: product.id,
@@ -83,7 +89,8 @@ class AnalyticsService {
       averageDailySales: avgDaily,
       forecastUnitsNext7Days: forecastUnits,
       trendPercent: trendPercent,
-      explanation: explanation,
+      explanation: locExp.en,
+      localizedExplanation: locExp,
     );
   }
 
@@ -168,16 +175,18 @@ class AnalyticsService {
 
       if (sold < stockThreshold) {
         final percentage = product.stock > 0 ? (sold / product.stock) * 100.0 : 0.0;
-        final explanation = '${product.name}: Stock ${product.stock} ${product.unit}, '
-            'aana indha vaaram ${sold.toStringAsFixed(1)} dhaan vithurukku '
-            '(${percentage.toStringAsFixed(1)}%). Very slow.';
+        final locExp = LocalizedText(
+          en: '${product.name}: Stock ${product.stock} ${product.unit}, but only ${sold.toStringAsFixed(1)} sold this week (${percentage.toStringAsFixed(1)}%). Slow moving.',
+          ta: '${product.name}: ஸ்டாக் ${product.stock} ${product.unit}, ஆனால் இந்த வாரம் ${sold.toStringAsFixed(1)} மட்டுமே விற்பனையானது (${percentage.toStringAsFixed(1)}%). மெதுவாக நகர்கிறது.',
+        );
 
         results.add(SlowMoverItem(
           product: product,
           weeklySales: sold,
           currentStock: product.stock,
           salesPercentageOfStock: percentage,
-          explanation: explanation,
+          explanation: locExp.en,
+          localizedExplanation: locExp,
         ));
       }
     }
@@ -241,20 +250,26 @@ class AnalyticsService {
       todayVsYesterday: _buildComparison(
         todaySales,
         yesterdaySales,
-        periodName: 'Innaiku',
-        prevPeriodName: 'Nethu',
+        periodNameEn: "Today's",
+        prevPeriodNameEn: 'yesterday',
+        periodNameTa: 'இன்றைய',
+        prevPeriodNameTa: 'நேற்றை',
       ),
       thisWeekVsLastWeek: _buildComparison(
         thisWeekSales,
         lastWeekSales,
-        periodName: 'Indha vaaram',
-        prevPeriodName: 'Pona vaaram',
+        periodNameEn: "This week's",
+        prevPeriodNameEn: 'last week',
+        periodNameTa: 'இந்த வார',
+        prevPeriodNameTa: 'கடந்த வாரத்தை',
       ),
       thisMonthVsLastMonth: _buildComparison(
         thisMonthSales,
         lastMonthSales,
-        periodName: 'Indha maasam',
-        prevPeriodName: 'Pona maasam',
+        periodNameEn: "This month's",
+        prevPeriodNameEn: 'last month',
+        periodNameTa: 'இந்த மாத',
+        prevPeriodNameTa: 'கடந்த மாதத்தை',
       ),
     );
   }
@@ -262,8 +277,10 @@ class AnalyticsService {
   SalesComparisonResult _buildComparison(
     double current,
     double previous, {
-    required String periodName,
-    required String prevPeriodName,
+    required String periodNameEn,
+    required String prevPeriodNameEn,
+    required String periodNameTa,
+    required String prevPeriodNameTa,
   }) {
     final diff = current - previous;
     final isUp = diff > 0.001;
@@ -277,18 +294,33 @@ class AnalyticsService {
       pct = 100.0;
     }
 
-    final formattedDiff = CurrencyFormatter.format(diff.abs());
-    final formattedCurrent = CurrencyFormatter.format(current);
+    final intCurrent = current.round();
+    final intDiff = diff.abs().round();
+    final intPct = pct.abs().round();
 
-    String explanation;
+    LocalizedText localizedExplanation;
     if (isNeutral) {
-      explanation = '$periodName sales $formattedCurrent. $prevPeriodName alave irukku.';
+      localizedExplanation = AssistantStrings.salesComparisonNeutral(
+        periodNameEn,
+        intCurrent,
+        prevPeriodNameEn,
+      );
     } else if (isUp) {
-      explanation = '$periodName sales $formattedCurrent. $prevPeriodName vida $formattedDiff '
-          '(${pct.abs().toStringAsFixed(1)}%) adhigam.';
+      localizedExplanation = AssistantStrings.salesComparisonUp(
+        periodNameEn,
+        intCurrent,
+        prevPeriodNameEn,
+        intDiff,
+        intPct,
+      );
     } else {
-      explanation = '$periodName sales $formattedCurrent. $prevPeriodName vida $formattedDiff '
-          '(${pct.abs().toStringAsFixed(1)}%) kammi.';
+      localizedExplanation = AssistantStrings.salesComparisonDown(
+        periodNameEn,
+        intCurrent,
+        prevPeriodNameEn,
+        intDiff,
+        intPct,
+      );
     }
 
     return SalesComparisonResult(
@@ -298,7 +330,8 @@ class AnalyticsService {
       percentChange: pct,
       isUp: isUp,
       isNeutral: isNeutral,
-      explanation: explanation,
+      explanation: localizedExplanation.en,
+      localizedExplanation: localizedExplanation,
     );
   }
 
@@ -345,11 +378,16 @@ class AnalyticsService {
       limit: 5,
     );
 
-    final monthName = _monthName(month);
-    final profitStatus = estimatedProfit >= 0 ? 'Laabam' : 'Nashtam';
-    final explanation = '$monthName $year Report: Revenue ${CurrencyFormatter.format(revenue)}, '
-        'COGS ${CurrencyFormatter.format(cogs)}, Expenses ${CurrencyFormatter.format(expensesTotal)}. '
-        'Estimated Profit: ${CurrencyFormatter.format(estimatedProfit)} ($profitStatus).';
+    final monthNameEn = _monthName(month);
+    final monthNameTa = AppDateFormatter.monthName(month, AppLanguage.tamil);
+    final locExp = LocalizedText(
+      en: '$monthNameEn $year Report: Revenue ${CurrencyFormatter.format(revenue)}, '
+          'COGS ${CurrencyFormatter.format(cogs)}, Expenses ${CurrencyFormatter.format(expensesTotal)}. '
+          'Estimated Profit: ${CurrencyFormatter.format(estimatedProfit)}.',
+      ta: '$monthNameTa $year அறிக்கை: வருமானம் ${CurrencyFormatter.format(revenue)}, '
+          'கொள்முதல் செலவு ${CurrencyFormatter.format(cogs)}, செலவுகள் ${CurrencyFormatter.format(expensesTotal)}. '
+          'உத்தேச லாபம்: ${CurrencyFormatter.format(estimatedProfit)}.',
+    );
 
     final breakdown = expenseSummary(monthExpenses);
 
@@ -361,7 +399,8 @@ class AnalyticsService {
       expensesTotal: expensesTotal,
       estimatedProfit: estimatedProfit,
       topProducts: topProducts,
-      explanation: explanation,
+      explanation: locExp.en,
+      localizedExplanation: locExp,
       expenseBreakdown: breakdown,
     );
   }
@@ -427,9 +466,14 @@ class AnalyticsService {
       return diff >= 0 && diff <= 10;
     }).toList();
 
-    final explanation = 'Sales: ${CurrencyFormatter.format(revenue)}, '
-        'Profit: ${CurrencyFormatter.format(estimatedProfit)}. '
-        '${lowStockAlerts.length} products low stock-la irukku, ${expiringAlerts.length} expiring soon.';
+    final locExp = LocalizedText(
+      en: 'Sales: ${CurrencyFormatter.format(revenue)}, '
+          'Profit: ${CurrencyFormatter.format(estimatedProfit)}. '
+          '${lowStockAlerts.length} products low on stock, ${expiringAlerts.length} expiring soon.',
+      ta: 'விற்பனை: ${CurrencyFormatter.format(revenue)}, '
+          'லாபம்: ${CurrencyFormatter.format(estimatedProfit)}. '
+          '${lowStockAlerts.length} பொருட்கள் குறைந்த ஸ்டாக்கில் உள்ளன, ${expiringAlerts.length} விரைவில் காலாவதி.',
+    );
 
     return DailyReportResult(
       date: dayStart,
@@ -440,7 +484,8 @@ class AnalyticsService {
       productsSold: productsSold,
       lowStockAlerts: lowStockAlerts,
       expiringAlerts: expiringAlerts,
-      explanation: explanation,
+      explanation: locExp.en,
+      localizedExplanation: locExp,
       billsCount: daySales.length,
     );
   }
@@ -527,8 +572,10 @@ class AnalyticsService {
       final forecast = (avgDaily * 7.0).ceil();
       final trendSign = trend >= 0 ? '+' : '';
 
-      final explanation = '${product.name} future-la adhigama sell aagum! '
-          'Demand trend: $trendSign${trend.toStringAsFixed(1)}%, next week forecast: $forecast ${product.unit}.';
+      final locExp = LocalizedText(
+        en: 'Demand surging for ${product.name}! Demand trend: $trendSign${trend.toStringAsFixed(1)}%, next week forecast: $forecast ${product.unit}.',
+        ta: '${product.name} தேவை வேகமாக அதிகரிக்கிறது! தேவை போக்கு: $trendSign${trend.toStringAsFixed(1)}%, அடுத்த வார தேவை: $forecast ${product.unit}.',
+      );
 
       growthList.add(GrowthProduct(
         product: product,
@@ -536,7 +583,8 @@ class AnalyticsService {
         previous7DaysUnits: pUnits,
         trendPercent: trend,
         forecastNext7Days: forecast,
-        explanation: explanation,
+        explanation: locExp.en,
+        localizedExplanation: locExp,
       ));
     }
 
@@ -582,18 +630,26 @@ class AnalyticsService {
     }
 
     final avgDaily = total / 7.0;
-    final highestStr = highest != null && highest.totalSales > 0
-        ? '${highest.dayLabel}-la highest ₹${CurrencyFormatter.format(highest.totalSales)}.'
+    final highestStrEn = highest != null && highest.totalSales > 0
+        ? 'Highest on ${highest.dayLabel}: ₹${CurrencyFormatter.format(highest.totalSales)}.'
         : '';
-    final explanation = '7-day sales trend: Total ₹${CurrencyFormatter.format(total)}, '
-        'daily average ₹${CurrencyFormatter.format(avgDaily)}. $highestStr';
+    final highestStrTa = highest != null && highest.totalSales > 0
+        ? 'அதிகபட்ச விற்பனை நாள்: ${highest.dayLabel} (₹${CurrencyFormatter.format(highest.totalSales)}).'
+        : '';
+    final locExp = LocalizedText(
+      en: '7-day sales trend: Total ₹${CurrencyFormatter.format(total)}, '
+          'daily average ₹${CurrencyFormatter.format(avgDaily)}. $highestStrEn',
+      ta: '7 நாள் விற்பனை போக்கு: மொத்தம் ₹${CurrencyFormatter.format(total)}, '
+          'தினசரி சராசரி ₹${CurrencyFormatter.format(avgDaily)}. $highestStrTa',
+    );
 
     return SevenDaySalesTrend(
       points: points,
       totalSales: total,
       averageDailySales: avgDaily,
       highestDay: highest,
-      explanation: explanation,
+      explanation: locExp.en,
+      localizedExplanation: locExp,
     );
   }
 
@@ -622,7 +678,8 @@ class AnalyticsService {
         trendPercent: fc.trendPercent,
         daysOfStockLeft: daysOfStock,
         isRising: isRising,
-        explanation: fc.explanation,
+        explanation: fc.localizedExplanation?.en ?? fc.explanation,
+        localizedExplanation: fc.localizedExplanation,
       ));
     }
 
@@ -631,23 +688,51 @@ class AnalyticsService {
   }
 
   /// Speech-friendly explanation for best sellers.
-  String bestSellersExplanation(List<BestSellerItem> items, {bool byRevenue = false, int days = 7}) {
-    if (items.isEmpty) return 'No sales recorded in the last $days days.';
+  LocalizedText localizedBestSellersExplanation(List<BestSellerItem> items, {bool byRevenue = false, int days = 7}) {
+    if (items.isEmpty) {
+      return LocalizedText(
+        en: 'No sales recorded in the last $days days.',
+        ta: 'கடந்த $days நாட்களில் விற்பனை எதுவும் பதிவாகவில்லை.',
+      );
+    }
     final top = items.first;
-    final periodText = days == 30 ? '30 days-la' : 'indha vaaram';
+    final periodTextEn = days == 30 ? 'in the last 30 days' : 'this week';
+    final periodTextTa = days == 30 ? 'கடந்த 30 நாட்களில்' : 'இந்த வாரம்';
     if (byRevenue) {
-      return 'Best seller by collection $periodText: ${top.product.name}, total collection ₹${CurrencyFormatter.format(top.revenue)}.';
+      return LocalizedText(
+        en: 'Best seller by collection $periodTextEn: ${top.product.name}, total collection ₹${CurrencyFormatter.format(top.revenue)}.',
+        ta: '$periodTextTa அதிக வருமானம் தந்த பொருள்: ${top.product.name}, மொத்த வசூல் ₹${CurrencyFormatter.format(top.revenue)}.',
+      );
     } else {
-      return 'Top selling product $periodText: ${top.product.name}, ${top.unitsSold.toInt()} ${top.product.unit} vithurukku.';
+      return LocalizedText(
+        en: 'Top selling product $periodTextEn: ${top.product.name}, ${top.unitsSold.toInt()} ${top.product.unit} sold.',
+        ta: '$periodTextTa அதிகம் விற்பனையான பொருள்: ${top.product.name}, ${top.unitsSold.toInt()} ${top.product.unit} விற்பனையானது.',
+      );
     }
   }
 
+  String bestSellersExplanation(List<BestSellerItem> items, {bool byRevenue = false, int days = 7}) {
+    return localizedBestSellersExplanation(items, byRevenue: byRevenue, days: days).en;
+  }
+
   /// Speech-friendly explanation for slow movers.
-  String slowMoversSectionExplanation(DiscountAnalysisSummary summary) {
-    if (summary.items.isEmpty) return 'Ella products-um nalla move aagudhu. Slow movers edhuvum illa.';
+  LocalizedText localizedSlowMoversSectionExplanation(DiscountAnalysisSummary summary) {
+    if (summary.items.isEmpty) {
+      return const LocalizedText(
+        en: 'All products are moving well. No slow movers.',
+        ta: 'எல்லா பொருட்களும் நன்றாக விற்கின்றன. மெதுவாக நகரும் பொருட்கள் எதுவும் இல்லை.',
+      );
+    }
     final count = summary.items.length;
     final locked = CurrencyFormatter.format(summary.totalValueLocked);
-    return '$count products slow-va move aagudhu. Total locked capital ₹$locked. Check discount suggestions.';
+    return LocalizedText(
+      en: '$count products are slow moving. Total locked capital ₹$locked. Check discount suggestions.',
+      ta: '$count பொருட்கள் மெதுவாக நகர்கின்றன. முடங்கியுள்ள மொத்த தொகை ₹$locked. தள்ளுபடி பரிந்துரைகளை பார்க்கவும்.',
+    );
+  }
+
+  String slowMoversSectionExplanation(DiscountAnalysisSummary summary) {
+    return localizedSlowMoversSectionExplanation(summary).en;
   }
 
   static String _monthName(int month) {

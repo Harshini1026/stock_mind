@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
+import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -65,7 +67,9 @@ class SlowMoversCard extends ConsumerWidget {
                 ),
                 discountSummaryAsync.maybeWhen(
                   data: (summary) {
-                    final speech = analytics.slowMoversSectionExplanation(summary);
+                    final speech = analytics
+                        .localizedSlowMoversSectionExplanation(summary)
+                        .forLanguage(context.appLanguage);
                     return VoiceExplainButton(
                       cardId: 'card_slow_movers',
                       textToSpeak: speech,
@@ -87,12 +91,15 @@ class SlowMoversCard extends ConsumerWidget {
                 child: Text('Error: $err', style: TextStyle(color: semantics.error)),
               ),
               data: (summary) {
+                final isTamil = context.appLanguage == AppLanguage.tamil;
                 if (summary.items.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16.0),
                     child: Center(
                       child: Text(
-                        'All products moving normally. No dead stock identified.',
+                        isTamil
+                            ? 'அனைத்து பொருட்களும் சாதாரணமாக நகர்கின்றன. முடங்கிய ஸ்டாக் எதுவும் இல்லை.'
+                            : 'All products moving normally. No dead stock identified.',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -114,13 +121,13 @@ class SlowMoversCard extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '${summary.items.length} slow moving items',
+                            '${summary.items.length} ${isTamil ? 'மெதுவாக நகரும் பொருட்கள்' : 'slow moving items'}',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            'Locked: ${formatRupees(summary.totalValueLocked)}',
+                            '${isTamil ? 'முடங்கியது' : 'Locked'}: ${formatRupees(summary.totalValueLocked)}',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
                               color: semantics.warning,
@@ -146,6 +153,7 @@ class SlowMoversCard extends ConsumerWidget {
   Widget _buildSlowMoverItem(BuildContext context, SlowMoverDiscount item) {
     final p = item.product;
     final isSafe = item.isSafe;
+    final isTamil = context.appLanguage == AppLanguage.tamil;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,20 +172,26 @@ class SlowMoversCard extends ConsumerWidget {
               ),
             ),
             isSafe
-                ? StatusChip.ok(label: 'Safe 5% Discount', isCompact: true)
-                : StatusChip.lowStock(label: 'Discount venaam, margin kammi', isCompact: true),
+                ? StatusChip.ok(
+                    label: isTamil ? 'பாதுகாப்பான 5% தள்ளுபடி' : 'Safe 5% Discount',
+                    isCompact: true,
+                  )
+                : StatusChip.lowStock(
+                    label: isTamil ? 'தள்ளுபடி வேண்டாம்' : 'Unsafe Discount',
+                    isCompact: true,
+                  ),
           ],
         ),
         const SizedBox(height: 6),
-        // Metrics row: Stock, Weekly Sales, Locked
+        // Metrics row: Stock, Locked
         Row(
           children: [
             Text(
-              'Stock: ${p.stock.toInt()} ${p.unit} • Weekly Sold: ${item.profitPerUnitBefore > 0 ? (item.stockValueLocked / item.costPrice > 0 ? '' : '') : ''}',
+              '${isTamil ? 'ஸ்டாக்' : 'Stock'}: ${p.stock.toInt()} ${context.formatUnit(p.unit)} • ',
               style: AppTextStyles.bodySmall,
             ),
             Text(
-              'Locked: ${formatRupees(item.stockValueLocked)}',
+              '${isTamil ? 'முடங்கியது' : 'Locked'}: ${formatRupees(item.stockValueLocked)}',
               style: AppTextStyles.bodySmall.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -186,7 +200,7 @@ class SlowMoversCard extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
 
-        // 5% Discount Analysis Text (Exact requirement from prompt)
+        // Discount Analysis Text (Localized)
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -198,26 +212,16 @@ class SlowMoversCard extends ConsumerWidget {
                   : context.semanticColors.warning.withValues(alpha: 0.3),
             ),
           ),
-          child: isSafe
-              ? Text(
-                  '5% discount: price ₹${item.currentPrice.toInt()} to ₹${item.discountedPrice.toInt()}, '
-                  'profit per unit ₹${item.profitPerUnitBefore.toInt()} to ₹${item.profitPerUnitAfter.toInt()}, '
-                  'margin ${item.marginPercentBefore.toStringAsFixed(0)}% to ${item.marginPercentAfter.toStringAsFixed(0)}%',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    height: 1.3,
-                  ),
-                )
-              : Text(
-                  'Discount venaam, margin kammi. Margin ${item.marginPercentBefore.toStringAsFixed(1)}% '
-                  'irundha 5% discount potta break-even ${item.breakEvenDiscountPercent.toStringAsFixed(1)}%-ku keezha pogum.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: context.semanticColors.onWarningContainer,
-                    height: 1.3,
-                  ),
-                ),
+          child: Text(
+            item.explanationFor(context.appLanguage),
+            style: TextStyle(
+              fontSize: 12,
+              color: isSafe
+                  ? Theme.of(context).colorScheme.onSurface
+                  : context.semanticColors.onWarningContainer,
+              height: 1.3,
+            ),
+          ),
         ),
       ],
     );

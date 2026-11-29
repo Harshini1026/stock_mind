@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
+import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -47,8 +49,11 @@ class ExpensesListCard extends ConsumerWidget {
                       data: (expenses) {
                         final total = expenses.fold<double>(
                             0.0, (sum, e) => sum + e.amount);
+                        final recordsLabel = context.appLanguage == AppLanguage.tamil
+                            ? '${expenses.length} பதிவுகள் • ${context.l10n.total}: ${CurrencyFormatter.format(total)}'
+                            : '${expenses.length} records • ${context.l10n.total}: ${CurrencyFormatter.format(total)}';
                         return Text(
-                          '${expenses.length} records • Total: ${CurrencyFormatter.format(total)}',
+                          recordsLabel,
                           style: AppTextStyles.bodySmall
                               .copyWith(color: colors.onSurfaceVariant),
                         );
@@ -108,14 +113,18 @@ class ExpensesListCard extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'No expenses recorded for this period',
+                          context.appLanguage == AppLanguage.tamil
+                              ? 'இந்த காலத்தில் செலவுகள் எதுவும் இல்லை'
+                              : 'No expenses recorded for this period',
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: colors.onSurface,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Tap "+ Add Expense" to record a cost.',
+                          context.appLanguage == AppLanguage.tamil
+                              ? 'செலவை சேர்க்க "+ ${context.l10n.addExpense}" என்பதை அழுத்தவும்.'
+                              : 'Tap "+ Add Expense" to record a cost.',
                           style: AppTextStyles.bodySmall.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -124,8 +133,6 @@ class ExpensesListCard extends ConsumerWidget {
                     ),
                   );
                 }
-
-                final dateFormatter = DateFormat('dd MMM');
 
                 return ListView.separated(
                   shrinkWrap: true,
@@ -139,7 +146,10 @@ class ExpensesListCard extends ConsumerWidget {
                     final expense = expenses[idx];
                     return _ExpenseItemRow(
                       expense: expense,
-                      dateStr: dateFormatter.format(expense.date),
+                      dateStr: AppDateFormatter.formatMediumDate(
+                        expense.date,
+                        language: context.appLanguage,
+                      ),
                       onDelete: () => _confirmDelete(context, ref, expense),
                     );
                   },
@@ -160,7 +170,9 @@ class ExpensesListCard extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(context.l10n.deleteExpenseConfirm),
         content: Text(
-          'Are you sure you want to delete this ${expense.category} expense of ${CurrencyFormatter.format(expense.amount)}?',
+          context.appLanguage == AppLanguage.tamil
+              ? '${context.formatCategory(expense.category)} செலவு ${CurrencyFormatter.format(expense.amount)}-ஐ நீக்க விரும்புகிறீர்களா?'
+              : 'Are you sure you want to delete this ${expense.category} expense of ${CurrencyFormatter.format(expense.amount)}?',
         ),
         actions: [
           TextButton(
@@ -182,7 +194,9 @@ class ExpensesListCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Deleted ${expense.category} expense of ${CurrencyFormatter.format(expense.amount)}',
+              context.appLanguage == AppLanguage.tamil
+                  ? '${context.formatCategory(expense.category)} செலவு (${CurrencyFormatter.format(expense.amount)}) நீக்கப்பட்டது'
+                  : 'Deleted ${expense.category} expense of ${CurrencyFormatter.format(expense.amount)}',
             ),
             duration: const Duration(seconds: 2),
           ),
@@ -232,7 +246,7 @@ class _ExpenseItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  expense.category,
+                  context.formatCategory(expense.category),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

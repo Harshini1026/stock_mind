@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../domain/voice/voice_models.dart';
 
@@ -59,18 +60,19 @@ class _LargeMicButtonState extends State<LargeMicButton>
     super.dispose();
   }
 
-  String get _statusLabel {
+  String _getStatusLabel(BuildContext context) {
+    final isTamil = context.appLanguage == AppLanguage.tamil;
     switch (widget.status) {
       case AssistantStatus.listening:
-        return 'Kettukitu irukken...';
+        return isTamil ? 'கேட்கிறேன்...' : 'Listening...';
       case AssistantStatus.processing:
-        return 'Yosikkiren...';
+        return isTamil ? 'யோசிக்கிறேன்...' : 'Processing...';
       case AssistantStatus.speaking:
-        return 'Pesuren... (Barge-in available)';
+        return isTamil ? 'பேசுகிறேன்...' : 'Speaking...';
       case AssistantStatus.error:
-        return 'Thappu aayiduchu (Retry)';
+        return isTamil ? 'பிழை ஏற்பட்டது (மீண்டும் முயற்சி)' : 'Something went wrong (Retry)';
       case AssistantStatus.idle:
-        return 'Pesunga';
+        return isTamil ? 'பேசுங்கள்' : 'Tap to speak';
     }
   }
 
@@ -150,7 +152,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
           },
           child: Semantics(
             button: true,
-            label: _statusLabel,
+            label: _getStatusLabel(context),
             child: Material(
               type: MaterialType.transparency,
               shape: const CircleBorder(),
@@ -182,7 +184,7 @@ class _LargeMicButtonState extends State<LargeMicButton>
         ),
         const SizedBox(height: 8),
         Text(
-          _statusLabel,
+          _getStatusLabel(context),
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,

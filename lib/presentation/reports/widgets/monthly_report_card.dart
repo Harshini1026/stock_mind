@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/app_date_formatter.dart';
+import '../../../../core/l10n/app_display_formatters.dart';
 import '../../../../core/l10n/ui_strings.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -168,7 +169,9 @@ class MonthlyReportCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        isProfitPositive ? '(Laabam)' : '(Nashtam)',
+                        isProfitPositive
+                            ? context.l10n.profitTag
+                            : context.l10n.lossTag,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -224,7 +227,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 Icon(Icons.star_rounded, size: 18, color: semantics.warning),
                 const SizedBox(width: 6),
                 Text(
-                  'Top 5 Products',
+                  context.l10n.top5Products,
                   style: AppTextStyles.titleMedium.copyWith(
                     color: colors.onSurface,
                   ),
@@ -236,7 +239,7 @@ class MonthlyReportCard extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 child: Text(
-                  'No sales recorded for this month',
+                  context.l10n.noSalesThisMonth,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -293,7 +296,7 @@ class MonthlyReportCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${item.unitsSold.toStringAsFixed(item.unitsSold == item.unitsSold.roundToDouble() ? 0 : 1)} ${item.product.unit}',
+                        '${item.unitsSold.toStringAsFixed(item.unitsSold == item.unitsSold.roundToDouble() ? 0 : 1)} ${context.formatUnit(item.product.unit)}',
                         style: TextStyle(
                           fontSize: 12,
                           color: colors.onSurfaceVariant,
@@ -324,7 +327,7 @@ class MonthlyReportCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Expense Breakdown',
+                  context.l10n.expenseBreakdown,
                   style: AppTextStyles.titleMedium.copyWith(
                     color: colors.onSurface,
                   ),
@@ -336,7 +339,7 @@ class MonthlyReportCard extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 child: Text(
-                  'No expenses recorded for this month',
+                  context.l10n.noExpensesThisMonth,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -359,7 +362,7 @@ class MonthlyReportCard extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          cat.category,
+                          context.formatCategory(cat.category),
                           style: TextStyle(
                             fontSize: 13,
                             color: colors.onSurface,
@@ -389,7 +392,7 @@ class MonthlyReportCard extends ConsumerWidget {
               }),
             const SizedBox(height: 16),
 
-            // Tanglish summary line
+            // Localized summary line
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -407,7 +410,7 @@ class MonthlyReportCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      report.explanation,
+                      report.explanationFor(context.appLanguage),
                       style: AppTextStyles.bodySmall.copyWith(
                         color: colors.onSurface,
                         fontWeight: FontWeight.w500,

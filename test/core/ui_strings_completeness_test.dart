@@ -104,6 +104,7 @@ void main() {
       verifyText('invalidNumber', UiStrings.invalidNumber);
       verifyText('greaterThanZero', UiStrings.greaterThanZero);
       verifyText('deliveryDaysLabel', UiStrings.deliveryDaysLabel);
+      verifyText('expiryDate', UiStrings.expiryDate);
       verifyText('selectExpiryDate', UiStrings.selectExpiryDate);
       verifyText('noExpiryDate', UiStrings.noExpiryDate);
       verifyText('productNotFound', UiStrings.productNotFound);
@@ -155,6 +156,21 @@ void main() {
       verifyText('days7', UiStrings.days7, expectedDigits: ['7']);
       verifyText('days30', UiStrings.days30, expectedDigits: ['30']);
       verifyText('noSalesThisWeek', UiStrings.noSalesThisWeek);
+      verifyText('dailyCollectionPulse', UiStrings.dailyCollectionPulse);
+      verifyText('thisWeek', UiStrings.thisWeek);
+      verifyText('vsLastWeek', UiStrings.vsLastWeek);
+      verifyText('thisMonth', UiStrings.thisMonth);
+      verifyText('vsLastMonth', UiStrings.vsLastMonth);
+      verifyText('byUnits', UiStrings.byUnits);
+      verifyText('byRevenue', UiStrings.byRevenue);
+      verifyText('top5Products', UiStrings.top5Products, expectedDigits: ['5']);
+      verifyText('noSalesThisMonth', UiStrings.noSalesThisMonth);
+      verifyText('expenseBreakdown', UiStrings.expenseBreakdown);
+      verifyText('noExpensesThisMonth', UiStrings.noExpensesThisMonth);
+      verifyText('profitTag', UiStrings.profitTag);
+      verifyText('lossTag', UiStrings.lossTag);
+      verifyText('total', UiStrings.total);
+      verifyText('avgPerDay', UiStrings.avgPerDay);
     });
 
     test('6. Orders and reports strings pass hygiene', () {

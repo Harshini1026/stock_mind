@@ -169,7 +169,9 @@ class DailyReportCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        isProfitPositive ? '(Laabam)' : '(Nashtam)',
+                        isProfitPositive
+                            ? context.l10n.profitTag
+                            : context.l10n.lossTag,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -267,7 +269,7 @@ class DailyReportCard extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
 
-            // Tanglish summary line
+            // Localized summary line
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -285,7 +287,7 @@ class DailyReportCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      report.explanation,
+                      report.explanationFor(context.appLanguage),
                       style: AppTextStyles.bodySmall.copyWith(
                         color: colors.onSurface,
                         fontWeight: FontWeight.w500,

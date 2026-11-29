@@ -1,6 +1,8 @@
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
+import '../assistant/l10n/assistant_strings.dart';
 import '../models/discount_models.dart';
+import '../voice/voice_models.dart';
 import 'analytics_service.dart';
 
 /// Pure Dart discount calculation and profit-safety verification service.
@@ -40,16 +42,22 @@ class DiscountService {
     // Capital locked up in this stock
     final stockValueLocked = product.stock * costPrice;
 
-    final String explanation;
+    final LocalizedText localizedExplanation;
     if (isSafe) {
-      explanation = '${product.name}: ${discountPercent.toInt()}% discount pota selling price '
-          '${CurrencyFormatter.format(discountedPrice)}, '
-          'profit per unit ${CurrencyFormatter.format(profitAfter)} '
-          '(${marginAfter.toStringAsFixed(1)}% margin). Safe to discount!';
+      localizedExplanation = AssistantStrings.discountSafe(
+        product.name,
+        discountPercent.toInt(),
+        currentPrice.toInt(),
+        discountedPrice.toInt(),
+        marginAfter.round(),
+      );
     } else {
-      explanation = 'Margin romba kammi, discount venaam. '
-          '${discountPercent.toInt()}% discount pota cost price vida kammi aagum '
-          '(Break-even discount: ${breakEvenDiscount.toStringAsFixed(1)}%).';
+      localizedExplanation = AssistantStrings.discountUnsafe(
+        product.name,
+        breakEvenDiscount.floor(),
+        currentPrice.toInt(),
+        costPrice.toInt(),
+      );
     }
 
     return SlowMoverDiscount(
@@ -65,7 +73,8 @@ class DiscountService {
       breakEvenDiscountPercent: breakEvenDiscount,
       isSafe: isSafe,
       stockValueLocked: stockValueLocked,
-      explanation: explanation,
+      explanation: localizedExplanation.en,
+      localizedExplanation: localizedExplanation,
     );
   }
 
@@ -92,19 +101,25 @@ class DiscountService {
     final safeCount = items.where((i) => i.isSafe).length;
 
     final formattedLocked = CurrencyFormatter.format(totalLocked);
-    final String explanation;
+    final LocalizedText localizedExplanation;
     if (items.isEmpty) {
-      explanation = 'Slow moving products edhum illa. Inventory flow nalla irukku.';
+      localizedExplanation = const LocalizedText(
+        en: 'No slow moving products. Inventory turnover is healthy.',
+        ta: 'மெதுவாக விற்கும் பொருட்கள் எதுவும் இல்லை. ஸ்டாக் சுழற்சி ஆரோக்கியமாக உள்ளது.',
+      );
     } else {
-      explanation = '${items.length} slow moving products-la motham $formattedLocked capital lock aagi irukku. '
-          '$safeCount products-ku ${discountPercent.toInt()}% discount safe.';
+      localizedExplanation = LocalizedText(
+        en: '${items.length} slow moving products with $formattedLocked locked capital. $safeCount products safe for ${discountPercent.toInt()}% discount.',
+        ta: '${items.length} மெதுவாக விற்கும் பொருட்களில் மொத்தம் $formattedLocked முடங்கியுள்ளது. $safeCount பொருட்களுக்கு ${discountPercent.toInt()}% தள்ளுபடி பாதுகாப்பானது.',
+      );
     }
 
     return DiscountAnalysisSummary(
       items: items,
       totalValueLocked: totalLocked,
       safeDiscountCount: safeCount,
-      explanation: explanation,
+      explanation: localizedExplanation.en,
+      localizedExplanation: localizedExplanation,
     );
   }
 }
