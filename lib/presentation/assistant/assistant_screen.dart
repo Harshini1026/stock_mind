@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/theme.dart';
 import '../../domain/voice/voice.dart';
-import '../settings/settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/large_mic_button.dart';
 import 'widgets/suggestion_chips_bar.dart';
@@ -84,38 +83,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           // Language Selector Chip (Tamil vs English)
           _buildLanguageSelector(state, notifier),
 
-          // Menu popup (Cleaned up: Language, Mute, Voice Test, Settings, Clear Chat)
+          // Menu popup (Clear chat and Mute)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (value) {
-              if (value == 'language') {
-                _showLanguageSelectorDialog(context);
-              } else if (value == 'mute') {
+              if (value == 'mute') {
                 notifier.toggleMute();
-              } else if (value == 'voice_test') {
-                _showVoiceTestDialog(context, notifier);
-              } else if (value == 'settings') {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const SettingsScreen(),
-                  ),
-                );
               } else if (value == 'clear') {
                 notifier.clearChat();
               }
             },
             itemBuilder: (ctx) {
               return [
-                PopupMenuItem<String>(
-                  value: 'language',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.translate_rounded, size: 20),
-                      const SizedBox(width: 8),
-                      Text(context.l10n.languageSection),
-                    ],
-                  ),
-                ),
                 PopupMenuItem<String>(
                   value: 'mute',
                   child: Row(
@@ -128,26 +107,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(state.isMuted ? 'Unmute voice' : 'Mute voice'),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'voice_test',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.record_voice_over_rounded, size: 20),
-                      const SizedBox(width: 8),
-                      Text(context.l10n.voiceTest),
-                    ],
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'settings',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.settings_outlined, size: 20),
-                      const SizedBox(width: 8),
-                      Text(context.l10n.settingsTitle),
                     ],
                   ),
                 ),
@@ -758,31 +717,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
   }
 
-  void _showLanguageSelectorDialog(BuildContext context) {
-    final notifier = ref.read(assistantNotifierProvider.notifier);
-    final state = ref.read(assistantNotifierProvider);
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => SimpleDialog(
-        title: Text(context.l10n.languageSection),
-        children: [
-          for (final lang in AppLanguage.values)
-            RadioListTile<AppLanguage>(
-              title: Text(lang.displayName),
-              value: lang,
-              groupValue: state.currentLanguage,
-              onChanged: (val) {
-                if (val != null) {
-                  notifier.setLanguage(val);
-                  Navigator.of(dialogCtx).pop();
-                }
-              },
-            ),
-        ],
-      ),
-    );
-  }
-
   void _showTamilVoiceHelpDialog(BuildContext context) {
     final l10n = context.l10n;
     showDialog(
@@ -820,85 +754,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Future<void> _showVoiceTestDialog(
-    BuildContext context,
-    AssistantNotifier notifier,
-  ) async {
-    final info = await notifier.getTtsInfo();
-    if (!context.mounted) return;
-
-    final engineName = info['engine'] ?? 'System TTS';
-    final voiceName = info['voice'] ?? 'Default';
-    final hasTamil = info['hasTamil'] ?? 'Unknown';
-    final l10n = context.l10n;
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final colors = Theme.of(ctx).colorScheme;
-        return AlertDialog(
-          title: Row(
-            children: [
-              const Icon(Icons.record_voice_over_rounded),
-              const SizedBox(width: 8),
-              Text(l10n.ttsVoiceTestTitle),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Engine: $engineName', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 4),
-                    Text('Voice: $voiceName', style: const TextStyle(fontSize: 12)),
-                    const SizedBox(height: 4),
-                    Text('Tamil Pack: $hasTamil', style: const TextStyle(fontSize: 12)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(l10n.ttsVoiceTestPrompt, style: const TextStyle(fontSize: 13)),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: Text(l10n.testEnglish),
-                  onPressed: () => notifier.runVoiceTest(AppLanguage.english),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: Text(l10n.testTamil),
-                  onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.close),
-            ),
-          ],
-        );
-      },
     );
   }
 }
