@@ -1063,6 +1063,16 @@ class UiStrings {
     ta: 'நஷ்டம்',
   );
 
+  static const removeItemConfirmTitle = LocalizedText(
+    en: 'Remove Item?',
+    ta: 'பொருளை நீக்கவா?',
+  );
+
+  static const removeItemConfirmMessage = LocalizedText(
+    en: 'Are you sure you want to remove this item from the order?',
+    ta: 'இந்த பொருளை ஆர்டரில் இருந்து நீக்க விரும்புகிறீர்களா?',
+  );
+
   static const allowMic = LocalizedText(
     en: 'Allow Mic',
     ta: 'மைக் அனுமதி',
@@ -2258,6 +2268,10 @@ class UiStringsResolver {
   String get breakdownTitle => UiStrings.breakdownTitle.forLanguage(language);
   String get profitWord => UiStrings.profitWord.forLanguage(language);
   String get lossWord => UiStrings.lossWord.forLanguage(language);
+  String get removeItemConfirmTitle =>
+      UiStrings.removeItemConfirmTitle.forLanguage(language);
+  String get removeItemConfirmMessage =>
+      UiStrings.removeItemConfirmMessage.forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
