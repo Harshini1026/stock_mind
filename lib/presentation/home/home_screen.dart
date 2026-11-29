@@ -81,29 +81,29 @@ class _HomeDashboardContent extends ConsumerWidget {
 
         const SizedBox(height: 16),
 
-        // 2. HERO CARD (navy gradient, shop_voice image blend, huge sales, trend chip, 56dp New Bill button)
+        // 2. HERO CARD (Today's sales - compact)
         FadeSlideIn(
           offset: const Offset(0, 0.05),
           child: _HomeHeroCard(metrics: metrics),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
-        // 3. OVERVIEW CARD (sky tinted, 3 columns: Profit, Bills, Low Stock)
+        // 3. BANNER CAROUSEL (above Today's overview)
         FadeSlideIn(
           offset: const Offset(0, 0.06),
-          child: _HomeOverviewCard(
-            metrics: metrics,
-            todayBillsCount: todayBillsCount,
-          ),
+          child: HomeBanner(metrics: metrics),
         ),
 
         const SizedBox(height: 16),
 
-        // 4. BANNER CAROUSEL (3 slides, 170dp, radius 24, dots, touch pause)
+        // 4. OVERVIEW CARD (sky tinted, 3 columns: Profit, Bills, Low Stock)
         FadeSlideIn(
           offset: const Offset(0, 0.07),
-          child: HomeBanner(metrics: metrics),
+          child: _HomeOverviewCard(
+            metrics: metrics,
+            todayBillsCount: todayBillsCount,
+          ),
         ),
 
         const SizedBox(height: 20),
@@ -298,19 +298,19 @@ class _HomeHeroCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.hero),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: AppColors.navy.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  color: AppColors.navy.withValues(alpha: 0.18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.hero),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         child: Stack(
           children: [
             // Background & Right-half blended image
@@ -325,14 +325,14 @@ class _HomeHeroCard extends StatelessWidget {
               right: 0,
               top: 0,
               bottom: 0,
-              width: 170,
+              width: 140,
               child: AppImage(
                 assetPath: AppAssets.shopVoice,
                 fallbackGradient: HeroGradient.of(context),
                 overlayGradient: LinearGradient(
                   colors: [
                     AppColors.navy.withValues(alpha: 0.98),
-                    AppColors.navy.withValues(alpha: 0.45),
+                    AppColors.navy.withValues(alpha: 0.5),
                     Colors.transparent,
                   ],
                   begin: Alignment.centerLeft,
@@ -341,102 +341,100 @@ class _HomeHeroCard extends StatelessWidget {
               ),
             ),
 
-            // Content padding inside hero card
+            // Compact content: Amount & Trend on left, New Bill button on right
             Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 14.0,
+              ),
+              child: Row(
                 children: [
-                  // Label & Trend
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.statTodaySales,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                  // Left: Sales label, trend chip, and amount
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 2,
+                          children: [
+                            Text(
+                              l10n.statTodaySales,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            StatTrendChip(
+                              label: trendLabel,
+                              isPositive: isPositive,
+                            ),
+                          ],
                         ),
-                      ),
-                      StatTrendChip(
-                        label: trendLabel,
-                        isPositive: isPositive,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Huge Amount
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      formatRupees(metrics.todaySales),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                      ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            formatRupees(metrics.todaySales),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(width: 12),
 
-                  // Full-width light "New Bill" button (56dp, white bg, navy text, arrow icon)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const BillingScreen(),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.white,
-                        foregroundColor: AppColors.navy,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                  // Right: Compact New Bill button
+                  PressableScale(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const BillingScreen(),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                      );
+                    },
+                    child: Container(
+                      height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.12),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.point_of_sale_rounded,
-                                size: 22,
-                                color: AppColors.navy,
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                l10n.newBillButton,
-                                style: const TextStyle(
-                                  color: AppColors.navy,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
+                          const Icon(
+                            Icons.point_of_sale_rounded,
+                            size: 18,
+                            color: AppColors.navy,
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppColors.navy.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.newBillButton,
+                            style: const TextStyle(
                               color: AppColors.navy,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
