@@ -8,8 +8,15 @@ import '../../../core/theme/theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/models/analytics_models.dart';
 import '../../../domain/services/domain_providers.dart';
+import '../../common/common.dart';
 import 'voice_explain_button.dart';
 
+/// Redesigned Sales Trend Card:
+/// - Clean AppCard surface (white / tonal in dark mode, radius 20, soft shadow)
+/// - IconBadge (show chart)
+/// - Smooth curved LineChart with soft gradient fill
+/// - Touch tooltip bubble showing the amount
+/// - VoiceExplainButton integration
 class SalesTrendCard extends ConsumerWidget {
   const SalesTrendCard({super.key});
 
@@ -20,117 +27,143 @@ class SalesTrendCard extends ConsumerWidget {
     final colors = theme.colorScheme;
     final semantics = context.semanticColors;
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.outline.withValues(alpha: 0.3)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.show_chart_rounded,
-                    color: colors.onPrimaryContainer,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.salesTrend7Days,
-                        style: AppTextStyles.titleMedium,
-                      ),
-                      Text(
-                        context.l10n.dailyCollectionPulse,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                trendAsync.maybeWhen(
-                  data: (trend) => VoiceExplainButton(
-                    cardId: 'card_sales_trend',
-                    textToSpeak: trend.explanationFor(context.appLanguage),
-                    tooltip: context.l10n.readAloud,
-                  ),
-                  orElse: () => const SizedBox.shrink(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            trendAsync.when(
-              loading: () => const SizedBox(
-                height: 180,
-                child: Center(child: CircularProgressIndicator()),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconBadge(
+                icon: Icons.show_chart_rounded,
+                color: colors.primary,
+                backgroundColor: colors.primary.withValues(alpha: 0.12),
+                size: 40,
+                iconSize: 22,
+                radius: 12,
               ),
-              error: (err, _) => Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Text('Error: $err', style: TextStyle(color: semantics.error)),
-              ),
-              data: (trend) {
-                if (trend.points.isEmpty) {
-                  return SizedBox(
-                    height: 120,
-                    child: Center(child: Text(context.l10n.noSalesThisWeek)),
-                  );
-                }
-
-                return Column(
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Summary pills
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
+                    Text(
+                      context.l10n.salesTrend7Days,
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.dailyCollectionPulse,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              trendAsync.maybeWhen(
+                data: (trend) => VoiceExplainButton(
+                  cardId: 'card_sales_trend',
+                  textToSpeak: trend.explanationFor(context.appLanguage),
+                  tooltip: context.l10n.readAloud,
+                ),
+                orElse: () => const SizedBox.shrink(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          trendAsync.when(
+            loading: () => const SizedBox(
+              height: 180,
+              child: Center(
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            ),
+            error: (err, _) => Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Text(
+                'Error: $err',
+                style: TextStyle(color: semantics.error),
+              ),
+            ),
+            data: (trend) {
+              if (trend.points.isEmpty) {
+                return SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: Text(
+                      context.l10n.noSalesThisWeek,
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  // Summary pills
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: Text(
                           '${context.l10n.total}: ${formatRupees(trend.totalSales)}',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.bold,
                             color: colors.onSurface,
                           ),
                         ),
-                        Text(
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: Text(
                           '${context.l10n.avgPerDay}: ${formatRupees(trend.averageDailySales)}',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Line Chart
-                    SizedBox(
-                      height: 170,
-                      child: _buildChart(context, trend),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  // Line Chart
+                  SizedBox(
+                    height: 180,
+                    child: _buildChart(context, trend),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -151,7 +184,7 @@ class SalesTrendCard extends ConsumerWidget {
     }
 
     if (maxY == 0.0) maxY = 1000.0;
-    // Add 15% ceiling for nice chart headroom
+    // Add 15% headroom
     maxY = maxY * 1.15;
 
     return LineChart(
@@ -163,7 +196,8 @@ class SalesTrendCard extends ConsumerWidget {
         lineTouchData: LineTouchData(
           handleBuiltInTouches: true,
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => isDark ? colors.surfaceContainerHighest : colors.inverseSurface,
+            getTooltipColor: (_) =>
+                isDark ? colors.surfaceContainerHighest : colors.inverseSurface,
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((spot) {
                 final idx = spot.x.toInt();
@@ -172,7 +206,8 @@ class SalesTrendCard extends ConsumerWidget {
                   pt.date.weekday,
                   context.appLanguage,
                 );
-                final isTodayLabel = pt.isToday ? ' (${context.l10n.today})' : '';
+                final isTodayLabel =
+                    pt.isToday ? ' (${context.l10n.today})' : '';
                 return LineTooltipItem(
                   '$dayName$isTodayLabel\n${formatRupees(spot.y)}',
                   TextStyle(
@@ -190,19 +225,22 @@ class SalesTrendCard extends ConsumerWidget {
           drawVerticalLine: false,
           horizontalInterval: math.max(100.0, maxY / 4),
           getDrawingHorizontalLine: (value) => FlLine(
-            color: colors.outline.withValues(alpha: 0.25),
+            color: colors.outline.withValues(alpha: 0.18),
             strokeWidth: 1,
             dashArray: const [4, 4],
           ),
         ),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 26,
+              reservedSize: 28,
               interval: 1,
               getTitlesWidget: (val, meta) {
                 final idx = val.toInt();
@@ -212,7 +250,7 @@ class SalesTrendCard extends ConsumerWidget {
                 final pt = points[idx];
                 final isToday = pt.isToday;
                 return Padding(
-                  padding: const EdgeInsets.only(top: 6.0),
+                  padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
                     AppDateFormatter.weekdayNameShort(
                       pt.date.weekday,
@@ -220,7 +258,8 @@ class SalesTrendCard extends ConsumerWidget {
                     ),
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                      fontWeight:
+                          isToday ? FontWeight.w800 : FontWeight.w500,
                       color: isToday
                           ? colors.primary
                           : colors.onSurfaceVariant,
@@ -256,7 +295,6 @@ class SalesTrendCard extends ConsumerWidget {
               getDotPainter: (spot, percent, barData, index) {
                 final isToday = index == points.length - 1;
                 if (isToday) {
-                  // Today point is highlighted prominently
                   return FlDotCirclePainter(
                     radius: 6,
                     color: colors.primary,
