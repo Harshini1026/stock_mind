@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/ui_strings.dart';
-import '../../core/theme/theme.dart';
-import '../../domain/voice/voice.dart';
 import '../assistant/assistant_screen.dart';
 import '../common/common.dart';
 import '../home/home_screen.dart';
@@ -34,8 +32,10 @@ final selectedTabProvider = NotifierProvider<SelectedTabNotifier, int>(
   SelectedTabNotifier.new,
 );
 
-/// Modern 5-tab application shell with a floating rounded navigation bar
-/// and a raised circular gradient center mic button.
+/// Modern 5-tab application shell with a floating rounded pill navigation bar.
+///
+/// Only the active tab displays a filled navy (primary) pill with icon and label;
+/// inactive tabs show only outlined icons with accessible tap targets.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
@@ -50,8 +50,6 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(selectedTabProvider);
-    final assistantState = ref.watch(assistantNotifierProvider);
-    final isListening = assistantState.status == AssistantStatus.listening;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -64,115 +62,79 @@ class AppShell extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, kNavBarMargin),
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            clipBehavior: Clip.none,
-            children: [
-              // Floating rounded bar
-              Container(
-                height: kNavBarHeight,
-                decoration: BoxDecoration(
-                  color: isDark ? colors.surfaceContainer : colors.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.hero),
-                  border: Border.all(
-                    color: colors.outline.withValues(alpha: isDark ? 0.25 : 0.2),
-                    width: 1,
-                  ),
-                  boxShadow: isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: colors.shadow.withValues(alpha: 0.08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  children: [
-                    _NavBarItem(
-                      index: 0,
-                      selectedIndex: currentIndex,
-                      outlinedIcon: Icons.home_outlined,
-                      filledIcon: Icons.home_rounded,
-                      label: l10n.navHome,
-                      onTap: () => ref.read(selectedTabProvider.notifier).setTab(0),
-                    ),
-                    _NavBarItem(
-                      index: 1,
-                      selectedIndex: currentIndex,
-                      outlinedIcon: Icons.inventory_2_outlined,
-                      filledIcon: Icons.inventory_2_rounded,
-                      label: l10n.navInventory,
-                      onTap: () => ref.read(selectedTabProvider.notifier).setTab(1),
-                    ),
-                    // Center mic spacer
-                    const SizedBox(width: 64),
-                    _NavBarItem(
-                      index: 3,
-                      selectedIndex: currentIndex,
-                      outlinedIcon: Icons.auto_graph_outlined,
-                      filledIcon: Icons.auto_graph_rounded,
-                      label: l10n.navInsights,
-                      onTap: () => ref.read(selectedTabProvider.notifier).setTab(3),
-                    ),
-                    _NavBarItem(
-                      index: 4,
-                      selectedIndex: currentIndex,
-                      outlinedIcon: Icons.receipt_long_outlined,
-                      filledIcon: Icons.receipt_long_rounded,
-                      label: l10n.navOrders,
-                      onTap: () => ref.read(selectedTabProvider.notifier).setTab(4),
-                    ),
-                  ],
-                ),
+          child: Container(
+            height: kNavBarHeight,
+            decoration: BoxDecoration(
+              color: isDark ? colors.surfaceContainer : colors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.hero),
+              border: Border.all(
+                color: colors.outline.withValues(alpha: isDark ? 0.25 : 0.2),
+                width: 1,
               ),
-
-              // Raised Center Gradient Mic Button (64dp)
-              Positioned(
-                top: -12,
-                child: PressableScale(
-                  onTap: () {
-                    if (currentIndex == 2) {
-                      ref.read(assistantNotifierProvider.notifier).tapMic();
-                    } else {
-                      ref.read(selectedTabProvider.notifier).setTab(2);
-                    }
-                  },
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: HeroGradient.of(context),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isListening ? context.semanticColors.error : colors.primary)
-                              .withValues(alpha: 0.38),
-                          blurRadius: 14,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                      border: Border.all(
-                        color: isListening
-                            ? context.semanticColors.error
-                            : (currentIndex == 2
-                                ? colors.primaryContainer
-                                : Colors.white.withValues(alpha: 0.2)),
-                        width: currentIndex == 2 ? 2.5 : 1.5,
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: colors.shadow.withValues(alpha: 0.08),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        isListening ? Icons.mic : Icons.mic_rounded,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
+                    ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _FloatingPillNavItem(
+                    index: 0,
+                    selectedIndex: currentIndex,
+                    outlinedIcon: Icons.home_outlined,
+                    filledIcon: Icons.home_rounded,
+                    label: l10n.navHome,
+                    onTap: () =>
+                        ref.read(selectedTabProvider.notifier).setTab(0),
                   ),
-                ),
+                  _FloatingPillNavItem(
+                    index: 1,
+                    selectedIndex: currentIndex,
+                    outlinedIcon: Icons.inventory_2_outlined,
+                    filledIcon: Icons.inventory_2_rounded,
+                    label: l10n.navInventory,
+                    onTap: () =>
+                        ref.read(selectedTabProvider.notifier).setTab(1),
+                  ),
+                  _FloatingPillNavItem(
+                    index: 2,
+                    selectedIndex: currentIndex,
+                    outlinedIcon: Icons.mic_none_rounded,
+                    filledIcon: Icons.mic_rounded,
+                    label: l10n.navAssistant,
+                    onTap: () =>
+                        ref.read(selectedTabProvider.notifier).setTab(2),
+                  ),
+                  _FloatingPillNavItem(
+                    index: 3,
+                    selectedIndex: currentIndex,
+                    outlinedIcon: Icons.auto_graph_outlined,
+                    filledIcon: Icons.auto_graph_rounded,
+                    label: l10n.navInsights,
+                    onTap: () =>
+                        ref.read(selectedTabProvider.notifier).setTab(3),
+                  ),
+                  _FloatingPillNavItem(
+                    index: 4,
+                    selectedIndex: currentIndex,
+                    outlinedIcon: Icons.receipt_long_outlined,
+                    filledIcon: Icons.receipt_long_rounded,
+                    label: l10n.navOrders,
+                    onTap: () =>
+                        ref.read(selectedTabProvider.notifier).setTab(4),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -180,7 +142,7 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _NavBarItem extends StatelessWidget {
+class _FloatingPillNavItem extends StatelessWidget {
   final int index;
   final int selectedIndex;
   final IconData outlinedIcon;
@@ -188,7 +150,7 @@ class _NavBarItem extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _NavBarItem({
+  const _FloatingPillNavItem({
     required this.index,
     required this.selectedIndex,
     required this.outlinedIcon,
@@ -202,43 +164,62 @@ class _NavBarItem extends StatelessWidget {
     final isSelected = selectedIndex == index;
     final colors = Theme.of(context).colorScheme;
 
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isSelected ? filledIcon : outlinedIcon,
-                size: 22,
-                color: isSelected ? colors.primary : colors.onSurfaceVariant,
+    return Semantics(
+      label: label,
+      selected: isSelected,
+      button: true,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: 48,
+                minHeight: 48,
               ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? colors.primary : colors.onSurfaceVariant,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: isSelected ? 14 : 0,
-                height: 3,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOutCubic,
+                padding: isSelected
+                    ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10)
+                    : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected ? colors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(1.5),
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isSelected ? filledIcon : outlinedIcon,
+                      size: 22,
+                      color: isSelected
+                          ? colors.onPrimary
+                          : colors.onSurfaceVariant,
+                    ),
+                    if (isSelected) ...[
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            color: colors.onPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

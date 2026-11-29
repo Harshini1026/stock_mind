@@ -135,16 +135,6 @@ class InventoryScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAddProductSheet(context),
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          context.l10n.addProduct,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
     );
   }
 
