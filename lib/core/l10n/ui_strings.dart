@@ -948,6 +948,61 @@ class UiStrings {
     ta: 'அரட்டையை அழி',
   );
 
+  static LocalizedText greetingAssistant(String name) => LocalizedText(
+    en: name.trim().isEmpty ? 'Hello!' : 'Hello, ${name.trim()}!',
+    ta: name.trim().isEmpty ? 'வணக்கம்!' : 'வணக்கம், ${name.trim()}!',
+  );
+
+  static const howCanIHelp = LocalizedText(
+    en: 'How can I help you today?',
+    ta: 'இன்று நான் உங்களுக்கு எவ்வாறு உதவ முடியும்?',
+  );
+
+  static const askAnythingHint = LocalizedText(
+    en: 'Ask me anything...',
+    ta: 'எதையும் கேளுங்கள்...',
+  );
+
+  static const salesTodayCommand = LocalizedText(
+    en: 'Sales today',
+    ta: 'இன்றைய விற்பனை',
+  );
+
+  static const lowStockCommand = LocalizedText(
+    en: 'Low stock',
+    ta: 'குறைந்த இருப்பு',
+  );
+
+  static const whatToOrderCommand = LocalizedText(
+    en: 'What to order',
+    ta: 'என்ன வாங்க வேண்டும்',
+  );
+
+  static const createBillCommand = LocalizedText(
+    en: 'Create a bill',
+    ta: 'பில் போடு',
+  );
+
+  static const listeningNow = LocalizedText(
+    en: 'Listening...',
+    ta: 'கேட்கிறேன்...',
+  );
+
+  static const tapToStop = LocalizedText(
+    en: 'Tap to stop',
+    ta: 'நிறுத்த தொடவும்',
+  );
+
+  static const stopSpeaking = LocalizedText(
+    en: 'Stop',
+    ta: 'நிறுத்து',
+  );
+
+  static const replayAnswer = LocalizedText(
+    en: 'Replay',
+    ta: 'மீண்டும் பேசு',
+  );
+
   static const allowMic = LocalizedText(
     en: 'Allow Mic',
     ta: 'மைக் அனுமதி',
@@ -1928,6 +1983,21 @@ class UiStringsResolver {
   String get typeMessageHint => UiStrings.typeMessageHint.forLanguage(language);
   String get sendButton => UiStrings.sendButton.forLanguage(language);
   String get clearChat => UiStrings.clearChat.forLanguage(language);
+  String greetingAssistant(String name) =>
+      UiStrings.greetingAssistant(name).forLanguage(language);
+  String get howCanIHelp => UiStrings.howCanIHelp.forLanguage(language);
+  String get askAnythingHint => UiStrings.askAnythingHint.forLanguage(language);
+  String get salesTodayCommand =>
+      UiStrings.salesTodayCommand.forLanguage(language);
+  String get lowStockCommand => UiStrings.lowStockCommand.forLanguage(language);
+  String get whatToOrderCommand =>
+      UiStrings.whatToOrderCommand.forLanguage(language);
+  String get createBillCommand =>
+      UiStrings.createBillCommand.forLanguage(language);
+  String get listeningNow => UiStrings.listeningNow.forLanguage(language);
+  String get tapToStop => UiStrings.tapToStop.forLanguage(language);
+  String get stopSpeaking => UiStrings.stopSpeaking.forLanguage(language);
+  String get replayAnswer => UiStrings.replayAnswer.forLanguage(language);
   String get allowMic => UiStrings.allowMic.forLanguage(language);
   String get openSettings => UiStrings.openSettings.forLanguage(language);
   String get installTamilVoiceTitle =>
