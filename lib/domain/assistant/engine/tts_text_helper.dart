@@ -11,7 +11,7 @@ class TtsTextHelper {
   /// - English: "8500 rupees", "81 percent".
   /// - Tamil / Tanglish: "8500 ரூபாய்", "81 சதவீதம்".
   /// - Keeps Western digits 0-9 so TTS engines parse them cleanly.
-  static String formatForSpeech(String text, [AppLanguage language = AppLanguage.tanglish]) {
+  static String formatForSpeech(String text, [AppLanguage language = AppLanguage.english]) {
     if (text.isEmpty) return '';
 
     String res = text;

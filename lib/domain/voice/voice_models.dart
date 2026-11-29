@@ -3,16 +3,14 @@ import '../../core/l10n/app_language.dart';
 
 typedef VoiceLanguage = AppLanguage;
 
-/// Represents a trilingual string variant across English, Tamil script, and Tanglish (Latin letters).
+/// Represents a bilingual string variant across English and Tamil script.
 class LocalizedText {
   final String en;
   final String ta;
-  final String tanglish;
 
   const LocalizedText({
     required this.en,
     required this.ta,
-    required this.tanglish,
   });
 
   /// Returns the text to display in the UI for the given language.
@@ -22,22 +20,16 @@ class LocalizedText {
         return en;
       case AppLanguage.tamil:
         return ta;
-      case AppLanguage.tanglish:
-        return tanglish;
     }
   }
 
   /// Returns the text to be spoken via TTS.
-  /// For Tanglish: speaks [ta] (Tamil script) if a Tamil voice is available,
-  /// otherwise falls back to [tanglish] in English voice.
   String forSpeech(AppLanguage lang, {bool hasTamilVoice = true}) {
     switch (lang) {
       case AppLanguage.english:
         return en;
       case AppLanguage.tamil:
         return ta;
-      case AppLanguage.tanglish:
-        return hasTamilVoice ? ta : tanglish;
     }
   }
 
@@ -47,14 +39,13 @@ class LocalizedText {
       other is LocalizedText &&
           runtimeType == other.runtimeType &&
           en == other.en &&
-          ta == other.ta &&
-          tanglish == other.tanglish;
+          ta == other.ta;
 
   @override
-  int get hashCode => en.hashCode ^ ta.hashCode ^ tanglish.hashCode;
+  int get hashCode => en.hashCode ^ ta.hashCode;
 
   @override
-  String toString() => 'LocalizedText(en: $en, ta: $ta, tanglish: $tanglish)';
+  String toString() => 'LocalizedText(en: $en, ta: $ta)';
 }
 
 enum MessageRole {
@@ -226,8 +217,8 @@ class AssistantState {
     this.currentPartialTranscript = '',
     this.messages = const [],
     this.isMuted = false,
-    this.currentLanguage = AppLanguage.tanglish,
-    this.outputLanguageCode = 'ta-IN',
+    this.currentLanguage = AppLanguage.english,
+    this.outputLanguageCode = 'en-IN',
     this.localeWarning,
     this.ttsWarning,
     this.suggestedChips = const [

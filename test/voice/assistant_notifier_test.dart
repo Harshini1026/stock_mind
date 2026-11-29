@@ -287,8 +287,8 @@ void main() {
 
       final notifier = container.read(assistantNotifierProvider.notifier);
 
-      // Default is Tanglish
-      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.tanglish));
+      // Default is English
+      expect(container.read(assistantNotifierProvider).currentLanguage, equals(AppLanguage.english));
 
       // Switch to Tamil
       await notifier.setLanguage(AppLanguage.tamil);
@@ -298,8 +298,8 @@ void main() {
       await notifier.tapMic();
       expect(fakeInput.lastLocaleId, equals('ta-IN'));
 
-      // Verify preference was persisted under new key app_language_v1
-      expect(prefs.getString('app_language_v1'), equals(AppLanguage.tamil.name));
+      // Verify preference was persisted under new key app_language_v2
+      expect(prefs.getString('app_language_v2'), equals(AppLanguage.tamil.name));
     });
 
     test('8. Replay last answer speaks latest assistant message', () async {

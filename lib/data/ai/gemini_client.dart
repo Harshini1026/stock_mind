@@ -24,14 +24,14 @@ abstract class GeminiClient {
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   });
 
   /// Answers open advice questions grounded solely in verified facts.
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   });
 }
 
@@ -171,7 +171,7 @@ Output strictly a JSON object with:
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   }) async {
     final key = await _requireKey();
     final url = _buildEndpoint(key);
@@ -181,7 +181,6 @@ Output strictly a JSON object with:
     final languageInstruction = switch (language) {
       AppLanguage.english => 'English only. Use standard conversational English.',
       AppLanguage.tamil => 'Spoken colloquial Tamil only in Tamil script (தமிழ் எழுத்துகளில் எளிய பேச்சுத் தமிழ்). Do NOT use English letters or formal classical Tamil.',
-      AppLanguage.tanglish => 'Tanglish only (spoken colloquial Tamil words written in Latin English alphabet). Do NOT use Tamil script.',
     };
 
     final prompt = '''
@@ -220,7 +219,7 @@ Rules:
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   }) async {
     final key = await _requireKey();
     final url = _buildEndpoint(key);
@@ -230,7 +229,6 @@ Rules:
     final languageInstruction = switch (language) {
       AppLanguage.english => 'English only.',
       AppLanguage.tamil => 'Spoken colloquial Tamil only in Tamil script (தமிழ் எழுத்துகள்).',
-      AppLanguage.tanglish => 'Tanglish only (Tamil words in English letters).',
     };
 
     final prompt = '''

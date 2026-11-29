@@ -48,7 +48,7 @@ class FakeGeminiClient implements GeminiClient {
   Future<String> rewriteReply({
     required String draftReply,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   }) async {
     rewriteReplyCallCount++;
     if (errorToThrow != null) throw errorToThrow!;
@@ -59,7 +59,7 @@ class FakeGeminiClient implements GeminiClient {
   Future<String> answerOpenQuestion({
     required String question,
     required Map<String, dynamic> verifiedFacts,
-    AppLanguage language = AppLanguage.tanglish,
+    AppLanguage language = AppLanguage.english,
   }) async {
     answerOpenQuestionCallCount++;
     if (errorToThrow != null) throw errorToThrow!;
@@ -126,7 +126,7 @@ void main() {
   group('HybridAssistantEngine Safety & Routing Tests', () {
     test('when apiKey is empty, zero Gemini calls occur and rule engine executes', () async {
       apiKey = '';
-      final reply = await hybridEngine.handle('today sales', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('today sales', language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(0));
       expect(reply.isAiGenerated, isFalse);
       expect(reply.aiBadgeText, equals('Offline mode'));
@@ -135,17 +135,17 @@ void main() {
 
     test('when toggle is disabled, zero Gemini calls occur', () async {
       geminiEnabled = false;
-      final reply = await hybridEngine.handle('today sales', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('today sales', language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(0));
       expect(reply.isAiGenerated, isFalse);
     });
 
     test('high confidence rule query executes directly without Gemini call', () async {
       // "10 sugar vitten" has 1.0 confidence in rule parser
-      final reply = await hybridEngine.handle('10 sugar vitten', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('10 sugar vitten', language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(0));
       expect(reply.kind, equals(ReplyKind.confirmation));
-      expect(reply.text, contains('sale record pannava'));
+      expect(reply.text, contains('Record sale of 10'));
     });
 
     test('low confidence / colloquial utterance uses Gemini to extract valid intent and goes through confirmation', () async {
@@ -159,19 +159,19 @@ void main() {
 
       final reply = await hybridEngine.handle(
         'naan oru periya parcel anupinen',
-        language: VoiceLanguage.englishTanglish,
+        language: AppLanguage.english,
       );
 
       expect(fakeGemini.extractIntentCallCount, equals(1));
       expect(reply.kind, equals(ReplyKind.confirmation));
-      expect(reply.text, contains('sale record pannava'));
+      expect(reply.text, contains('Record sale'));
       expect(reply.isAiGenerated, isTrue);
       expect(reply.aiBadgeText, equals('✨ AI'));
 
       // Now confirm: must execute atomically in DB through rule engine
-      final confirmReply = await hybridEngine.handle('aama', language: VoiceLanguage.englishTanglish);
+      final confirmReply = await hybridEngine.handle('aama', language: AppLanguage.english);
       expect(confirmReply.kind, equals(ReplyKind.success));
-      expect(confirmReply.text, contains('sale aayiduchu'));
+      expect(confirmReply.text, contains('Recorded sale'));
 
       final sugar = (await productRepo.getAllProducts()).firstWhere((p) => p.name.contains('Sugar'));
       expect(sugar.stock, equals(80.0)); // 85 - 5
@@ -185,10 +185,10 @@ void main() {
         confidence: 0.92,
       );
 
-      final reply = await hybridEngine.handle('some strange product phrase', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('some strange product phrase', language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(1));
       // Rejection falls back to rule engine unknown/help
-      expect(reply.text, contains('Puriyala'));
+      expect(reply.text, contains('understand'));
       expect(reply.isAiGenerated, isFalse);
     });
 
@@ -200,14 +200,14 @@ void main() {
         confidence: 0.95,
       );
 
-      final reply = await hybridEngine.handle('sell minus 10 sugar', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('sell minus 10 sugar', language: AppLanguage.english);
       expect(reply.isAiGenerated, isFalse);
     });
 
     test('network timeout / offline error falls back safely to rule engine', () async {
       fakeGemini.errorToThrow = const GeminiException(GeminiErrorType.timeout, 'Timed out');
 
-      final reply = await hybridEngine.handle('today sales', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('today sales', language: AppLanguage.english);
       expect(reply.text, contains('sales'));
       expect(reply.isAiGenerated, isFalse);
       expect(reply.aiBadgeText, equals('Offline mode'));
@@ -216,7 +216,7 @@ void main() {
     test('HTTP 429 quota exceeded falls back safely to rule engine', () async {
       fakeGemini.errorToThrow = const GeminiException(GeminiErrorType.quotaExceeded, 'Quota exceeded', 429);
 
-      final reply = await hybridEngine.handle('today sales', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('today sales', language: AppLanguage.english);
       expect(reply.text, contains('sales'));
       expect(reply.isAiGenerated, isFalse);
     });
@@ -224,7 +224,7 @@ void main() {
     test('Number guard replaces hallucinated rewrite with deterministic template', () async {
       fakeGemini.nextRewriteResult = 'Innaiku sales 99999 rupees vandhadhu!'; // 99999 is hallucinated!
 
-      final reply = await hybridEngine.handle('innaiku sales sollunga', language: VoiceLanguage.englishTanglish);
+      final reply = await hybridEngine.handle('innaiku sales sollunga', language: AppLanguage.english);
       // Hallucinated number 99999 must NOT be in the reply
       expect(reply.text.contains('99999'), isFalse);
     });
@@ -236,11 +236,11 @@ void main() {
       );
 
       final q = 'naan oru periya parcel anupinen cache test';
-      await hybridEngine.handle(q, language: VoiceLanguage.englishTanglish);
+      await hybridEngine.handle(q, language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(1));
 
       // Same query again within cache TTL
-      await hybridEngine.handle(q, language: VoiceLanguage.englishTanglish);
+      await hybridEngine.handle(q, language: AppLanguage.english);
       expect(fakeGemini.extractIntentCallCount, equals(1)); // Still 1, served from cache!
     });
   });

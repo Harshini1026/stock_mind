@@ -30,7 +30,8 @@ class SpeechSpeedNotifier extends Notifier<SpeechSpeedOption> {
 
 final speechSpeedProvider =
     NotifierProvider<SpeechSpeedNotifier, SpeechSpeedOption>(
-        SpeechSpeedNotifier.new);
+      SpeechSpeedNotifier.new,
+    );
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -59,7 +60,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _saveProfile() {
-    ref.read(shopProfileProvider.notifier).updateProfile(
+    ref
+        .read(shopProfileProvider.notifier)
+        .updateProfile(
           shopName: _shopNameController.text,
           ownerName: _ownerNameController.text,
         );
@@ -79,14 +82,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final speedOption = ref.watch(speechSpeedProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settingsTitle),
-      ),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         children: [
           // 1. SHOP PROFILE
-          _buildSectionHeader(context, l10n.shopProfileSection, Icons.storefront_rounded),
+          _buildSectionHeader(
+            context,
+            l10n.shopProfileSection,
+            Icons.storefront_rounded,
+          ),
           Card(
             elevation: 0.5,
             child: Padding(
@@ -119,19 +124,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 2. LANGUAGE
-          _buildSectionHeader(context, l10n.languageSection, Icons.translate_rounded),
+          _buildSectionHeader(
+            context,
+            l10n.languageSection,
+            Icons.translate_rounded,
+          ),
           Card(
             elevation: 0.5,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 8.0),
+              padding: const EdgeInsets.symmetric(
+                vertical: 8.0,
+                horizontal: 8.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 4.0,
+                    ),
                     child: Text(
                       l10n.languageDescription,
-                      style: AppTextStyles.bodySmall.copyWith(color: colors.onSurfaceVariant),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   const Divider(),
@@ -144,17 +161,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle: Text(
                         lang == AppLanguage.english
                             ? 'English UI & standard speech'
-                            : (lang == AppLanguage.tamil
-                                ? 'தமிழ் வடிவமைப்பு & பேச்சு'
-                                : 'Tamil words in English letters'),
-                        style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+                            : 'தமிழ் வடிவமைப்பு & பேச்சு',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       value: lang,
                       groupValue: currentLang,
                       onChanged: (newLang) {
                         if (newLang != null) {
-                          ref.read(appLanguageProvider.notifier).setLanguage(newLang);
-                          ref.read(assistantNotifierProvider.notifier).setLanguage(newLang);
+                          ref
+                              .read(appLanguageProvider.notifier)
+                              .setLanguage(newLang);
+                          ref
+                              .read(assistantNotifierProvider.notifier)
+                              .setLanguage(newLang);
                         }
                       },
                     ),
@@ -165,7 +187,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 3. APPEARANCE
-          _buildSectionHeader(context, l10n.appearanceSection, Icons.palette_outlined),
+          _buildSectionHeader(
+            context,
+            l10n.appearanceSection,
+            Icons.palette_outlined,
+          ),
           Card(
             elevation: 0.5,
             child: Column(
@@ -209,7 +235,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 4. VOICE & SPEECH
-          _buildSectionHeader(context, l10n.voiceSection, Icons.record_voice_over_rounded),
+          _buildSectionHeader(
+            context,
+            l10n.voiceSection,
+            Icons.record_voice_over_rounded,
+          ),
           Card(
             elevation: 0.5,
             child: Column(
@@ -217,7 +247,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.volume_off_rounded),
                   title: Text(l10n.muteVoice),
-                  subtitle: Text(l10n.muteVoiceDesc, style: const TextStyle(fontSize: 12)),
+                  subtitle: Text(
+                    l10n.muteVoiceDesc,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   value: assistantState.isMuted,
                   onChanged: (_) {
                     ref.read(assistantNotifierProvider.notifier).toggleMute();
@@ -227,10 +260,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.mic_none_rounded),
                   title: Text(l10n.autoListen),
-                  subtitle: Text(l10n.autoListenDesc, style: const TextStyle(fontSize: 12)),
+                  subtitle: Text(
+                    l10n.autoListenDesc,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   value: assistantState.autoListenAfterQuestions,
                   onChanged: (_) {
-                    ref.read(assistantNotifierProvider.notifier).toggleAutoListen();
+                    ref
+                        .read(assistantNotifierProvider.notifier)
+                        .toggleAutoListen();
                   },
                 ),
                 const Divider(height: 1),
@@ -239,34 +277,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: Text(l10n.speechSpeed),
                   trailing: SegmentedButton<SpeechSpeedOption>(
                     segments: [
-                      ButtonSegment(value: SpeechSpeedOption.slow, label: Text(l10n.speechSpeedSlow)),
-                      ButtonSegment(value: SpeechSpeedOption.normal, label: Text(l10n.speechSpeedNormal)),
-                      ButtonSegment(value: SpeechSpeedOption.fast, label: Text(l10n.speechSpeedFast)),
+                      ButtonSegment(
+                        value: SpeechSpeedOption.slow,
+                        label: Text(l10n.speechSpeedSlow),
+                      ),
+                      ButtonSegment(
+                        value: SpeechSpeedOption.normal,
+                        label: Text(l10n.speechSpeedNormal),
+                      ),
+                      ButtonSegment(
+                        value: SpeechSpeedOption.fast,
+                        label: Text(l10n.speechSpeedFast),
+                      ),
                     ],
                     selected: {speedOption},
                     onSelectionChanged: (set) {
-                      ref.read(speechSpeedProvider.notifier).setSpeed(set.first);
+                      ref
+                          .read(speechSpeedProvider.notifier)
+                          .setSpeed(set.first);
                     },
                   ),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: Icon(
-                    assistantState.hasTamilVoice ? Icons.check_circle_rounded : Icons.warning_rounded,
-                    color: assistantState.hasTamilVoice ? semantics.success : semantics.error,
+                    assistantState.hasTamilVoice
+                        ? Icons.check_circle_rounded
+                        : Icons.warning_rounded,
+                    color: assistantState.hasTamilVoice
+                        ? semantics.success
+                        : semantics.error,
                   ),
                   title: Text(l10n.tamilVoiceStatus),
                   subtitle: Text(
-                    assistantState.hasTamilVoice ? l10n.voiceInstalled : l10n.voiceMissing,
+                    assistantState.hasTamilVoice
+                        ? l10n.voiceInstalled
+                        : l10n.voiceMissing,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: assistantState.hasTamilVoice ? semantics.success : semantics.error,
+                      color: assistantState.hasTamilVoice
+                          ? semantics.success
+                          : semantics.error,
                     ),
                   ),
                   trailing: OutlinedButton(
                     onPressed: () {
-                      ref.read(assistantNotifierProvider.notifier).openAppSettingsAction();
+                      ref
+                          .read(assistantNotifierProvider.notifier)
+                          .openAppSettingsAction();
                     },
                     child: Text(l10n.openTtsSettings),
                   ),
@@ -288,7 +347,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 5. AI ENGINE
-          _buildSectionHeader(context, l10n.aiSection, Icons.auto_awesome_rounded),
+          _buildSectionHeader(
+            context,
+            l10n.aiSection,
+            Icons.auto_awesome_rounded,
+          ),
           Card(
             elevation: 0.5,
             child: ListTile(
@@ -307,7 +370,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AssistantSettingsScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const AssistantSettingsScreen(),
+                  ),
                 );
               },
             ),
@@ -321,7 +386,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.restart_alt_rounded, color: semantics.warning),
+                  leading: Icon(
+                    Icons.restart_alt_rounded,
+                    color: semantics.warning,
+                  ),
                   title: Text(l10n.resetDemoData),
                   subtitle: Text(l10n.resetDemoDesc, style: const TextStyle(fontSize: 12)),
                   onTap: () => _confirmResetDemo(context),
@@ -339,7 +407,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 7. ABOUT
-          _buildSectionHeader(context, l10n.aboutSection, Icons.info_outline_rounded),
+          _buildSectionHeader(
+            context,
+            l10n.aboutSection,
+            Icons.info_outline_rounded,
+          ),
           Card(
             elevation: 0.5,
             child: Padding(
@@ -355,7 +427,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           color: colors.primaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(Icons.storefront_rounded, color: colors.onPrimaryContainer, size: 24),
+                        child: Icon(
+                          Icons.storefront_rounded,
+                          color: colors.onPrimaryContainer,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Column(
@@ -363,7 +439,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         children: [
                           Text(
                             l10n.appVersion,
-                            style: AppTextStyles.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                            style: AppTextStyles.titleMedium.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           Text(l10n.demoSubtitle, style: const TextStyle(fontSize: 12)),
                         ],
@@ -376,30 +454,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     decoration: BoxDecoration(
                       color: colors.surfaceContainer,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: colors.outline.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.wifi_off_rounded, size: 16, color: colors.primary),
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 16,
+                              color: colors.primary,
+                            ),
                             const SizedBox(width: 6),
                             Text(l10n.offlineSafeDesc, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: colors.primary)),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(l10n.offlineNote, style: const TextStyle(fontSize: 12)),
+                        Text(
+                          l10n.offlineNote,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            Icon(Icons.security_rounded, size: 16, color: semantics.success),
+                            Icon(
+                              Icons.security_rounded,
+                              size: 16,
+                              color: semantics.success,
+                            ),
                             const SizedBox(width: 6),
                             Text(l10n.privacySafeDesc, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: semantics.success)),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(l10n.privacyNote, style: const TextStyle(fontSize: 12)),
+                        Text(
+                          l10n.privacyNote,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ],
                     ),
                   ),
@@ -413,7 +507,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title, IconData icon) {
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title,
+    IconData icon,
+  ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
@@ -456,12 +554,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               icon: const Icon(Icons.volume_up_rounded),
               label: Text(l10n.testTamil),
               onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.volume_up_rounded),
-              label: Text(l10n.testTanglish),
-              onPressed: () => notifier.runVoiceTest(AppLanguage.tanglish),
             ),
           ],
         ),
@@ -537,4 +629,3 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 }
-

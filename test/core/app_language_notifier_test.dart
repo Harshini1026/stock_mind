@@ -13,20 +13,18 @@ void main() {
     });
 
     test('1. AppLanguage properties and display names are correct', () {
+      expect(AppLanguage.values.length, equals(2));
       expect(AppLanguage.english.displayName, equals('English'));
       expect(AppLanguage.tamil.displayName, equals('தமிழ்'));
-      expect(AppLanguage.tanglish.displayName, equals('Tanglish'));
 
       expect(AppLanguage.english.inputLocaleId, equals('en-IN'));
       expect(AppLanguage.tamil.inputLocaleId, equals('ta-IN'));
-      expect(AppLanguage.tanglish.inputLocaleId, equals('en-IN'));
 
       expect(AppLanguage.english.ttsLocaleId, equals('en-IN'));
       expect(AppLanguage.tamil.ttsLocaleId, equals('ta-IN'));
-      expect(AppLanguage.tanglish.ttsLocaleId, equals('ta-IN'));
     });
 
-    test('2. Default language on first launch is strictly Tanglish', () {
+    test('2. Default language on first launch is strictly English under app_language_v2', () {
       final container = ProviderContainer(
         overrides: [
           appLanguageProvider.overrideWith(() => AppLanguageNotifier(prefs)),
@@ -35,10 +33,11 @@ void main() {
       addTearDown(container.dispose);
 
       final current = container.read(appLanguageProvider);
-      expect(current, equals(AppLanguage.tanglish));
+      expect(current, equals(AppLanguage.english));
+      expect(kAppLanguagePrefsKey, equals('app_language_v2'));
     });
 
-    test('3. Changing language persists to SharedPreferences under app_language_v1', () async {
+    test('3. Changing language persists to SharedPreferences under app_language_v2', () async {
       final container = ProviderContainer(
         overrides: [
           appLanguageProvider.overrideWith(() => AppLanguageNotifier(prefs)),
@@ -52,13 +51,13 @@ void main() {
       expect(container.read(appLanguageProvider), equals(AppLanguage.tamil));
       expect(prefs.getString(kAppLanguagePrefsKey), equals('tamil'));
 
-      // Switch to English
+      // Switch back to English
       await notifier.setLanguage(AppLanguage.english);
       expect(container.read(appLanguageProvider), equals(AppLanguage.english));
       expect(prefs.getString(kAppLanguagePrefsKey), equals('english'));
     });
 
-    test('4. Language restores on app restart from persisted key', () async {
+    test('4. Language restores on app restart from persisted key app_language_v2', () async {
       await prefs.setString(kAppLanguagePrefsKey, 'tamil');
 
       final container = ProviderContainer(
@@ -69,6 +68,19 @@ void main() {
       addTearDown(container.dispose);
 
       expect(container.read(appLanguageProvider), equals(AppLanguage.tamil));
+    });
+
+    test('5. Old app_language_v1 or tanglish is ignored and defaults to English', () async {
+      await prefs.setString('app_language_v1', 'tanglish');
+
+      final container = ProviderContainer(
+        overrides: [
+          appLanguageProvider.overrideWith(() => AppLanguageNotifier(prefs)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(appLanguageProvider), equals(AppLanguage.english));
     });
   });
 }

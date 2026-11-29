@@ -66,7 +66,7 @@ class RuleBasedAssistantEngine implements AssistantEngine {
   final PurchaseDraftRepository purchaseDraftRepository;
   final PurchaseDraftService purchaseDraftService;
 
-  AppLanguage _currentLanguage = AppLanguage.tanglish;
+  AppLanguage _currentLanguage = AppLanguage.english;
   PendingAction? pendingAction;
   PendingDraftAction? pendingDraftAction;
   PendingClarification? pendingClarification;

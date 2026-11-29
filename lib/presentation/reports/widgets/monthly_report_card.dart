@@ -19,7 +19,8 @@ class MonthlyReportCard extends ConsumerWidget {
     final semantics = context.semanticColors;
     final voiceState = ref.watch(reportsVoiceNotifierProvider);
     final reportKey = 'monthly_${report.year}_${report.month}';
-    final isSpeaking = voiceState.isSpeaking && voiceState.activeReportId == reportKey;
+    final isSpeaking =
+        voiceState.isSpeaking && voiceState.activeReportId == reportKey;
 
     final isProfitPositive = report.estimatedProfit >= 0;
     final profitColor = isProfitPositive ? semantics.success : semantics.error;
@@ -50,9 +51,13 @@ class MonthlyReportCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      AppDateFormatter.formatMonthYear(DateTime(report.year, report.month, 1), language: context.l10n.language),
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: colors.onSurfaceVariant),
+                      AppDateFormatter.formatMonthYear(
+                        DateTime(report.year, report.month, 1),
+                        language: context.l10n.language,
+                      ),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -69,19 +74,19 @@ class MonthlyReportCard extends ConsumerWidget {
                       );
                       return;
                     }
-                    final localizedSpeech = AssistantStrings.monthlyReportExplanation(
-                      _monthName(report.month),
-                      report.year,
-                      report.revenue.toInt(),
-                      report.cogs.toInt(),
-                      report.expensesTotal.toInt(),
-                      report.estimatedProfit.toInt(),
-                    );
-
-                    ref.read(reportsVoiceNotifierProvider.notifier).speakReport(
-                          reportKey,
-                          localizedSpeech,
+                    final localizedSpeech =
+                        AssistantStrings.monthlyReportExplanation(
+                          _monthName(report.month),
+                          report.year,
+                          report.revenue.toInt(),
+                          report.cogs.toInt(),
+                          report.expensesTotal.toInt(),
+                          report.estimatedProfit.toInt(),
                         );
+
+                    ref
+                        .read(reportsVoiceNotifierProvider.notifier)
+                        .speakReport(reportKey, localizedSpeech);
                   },
                   icon: Icon(
                     isSpeaking
@@ -93,7 +98,9 @@ class MonthlyReportCard extends ConsumerWidget {
                         : colors.onSurfaceVariant,
                   ),
                   label: Text(
-                    isSpeaking ? context.l10n.stopReadAloud : context.l10n.readAloud,
+                    isSpeaking
+                        ? context.l10n.stopReadAloud
+                        : context.l10n.readAloud,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -106,8 +113,10 @@ class MonthlyReportCard extends ConsumerWidget {
                     backgroundColor: isSpeaking
                         ? colors.primaryContainer
                         : colors.surfaceContainer,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -212,8 +221,7 @@ class MonthlyReportCard extends ConsumerWidget {
             // Top 5 Products Section
             Row(
               children: [
-                Icon(Icons.star_rounded,
-                    size: 18, color: semantics.warning),
+                Icon(Icons.star_rounded, size: 18, color: semantics.warning),
                 const SizedBox(width: 6),
                 Text(
                   'Top 5 Products',
@@ -239,8 +247,10 @@ class MonthlyReportCard extends ConsumerWidget {
                 final index = entry.key + 1;
                 final item = entry.value;
                 return Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 10,
+                  ),
                   margin: const EdgeInsets.only(bottom: 6),
                   decoration: BoxDecoration(
                     color: colors.surfaceContainer,
@@ -307,8 +317,11 @@ class MonthlyReportCard extends ConsumerWidget {
             // Expense Breakdown by Category (Plain rows, no charts)
             Row(
               children: [
-                Icon(Icons.pie_chart_outline_rounded,
-                    size: 18, color: colors.primary),
+                Icon(
+                  Icons.pie_chart_outline_rounded,
+                  size: 18,
+                  color: colors.primary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Expense Breakdown',
@@ -386,8 +399,11 @@ class MonthlyReportCard extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: colors.primary),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: colors.primary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -432,8 +448,9 @@ class MonthlyReportCard extends ConsumerWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: AppTextStyles.bodySmall
-                      .copyWith(color: colors.onSurfaceVariant),
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -484,7 +501,7 @@ class MonthlyReportCard extends ConsumerWidget {
       'September',
       'October',
       'November',
-      'December'
+      'December',
     ];
     if (month >= 1 && month <= 12) return months[month - 1];
     return 'Month $month';

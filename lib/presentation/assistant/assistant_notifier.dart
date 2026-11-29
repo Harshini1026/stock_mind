@@ -128,9 +128,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
 
       String? tamilBanner;
       if (state.currentLanguage == AppLanguage.tamil && !hasTamilVoice) {
-        tamilBanner = 'Tamil voice illa. Settings-la install pannunga.';
-      } else if (state.currentLanguage == AppLanguage.tanglish && !hasTamilVoice) {
-        tamilBanner = 'Tamil voice illa. English voice-la Tanglish pesum.';
+        tamilBanner = 'Tamil voice not installed. Please install it in TTS Settings.';
       }
 
       if (_isDisposed) return;
@@ -397,8 +395,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
             ? reply.localizedText!.forSpeech(state.currentLanguage, hasTamilVoice: hasTamil)
             : reply.spokenText;
 
-        final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && hasTamil) ||
-            (state.currentLanguage == AppLanguage.tanglish && hasTamil);
+        final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && hasTamil);
         final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
         final speechRate = isTamilOutput ? 0.48 : 0.50;
 
@@ -446,8 +443,7 @@ class AssistantNotifier extends Notifier<AssistantState> {
     await _speechOutput.stop();
 
     if (!state.isMuted) {
-      final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && state.hasTamilVoice) ||
-          (state.currentLanguage == AppLanguage.tanglish && state.hasTamilVoice);
+      final isTamilOutput = (state.currentLanguage == AppLanguage.tamil && state.hasTamilVoice);
       final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
       final speechRate = isTamilOutput ? 0.48 : 0.50;
 
@@ -477,19 +473,9 @@ class AssistantNotifier extends Notifier<AssistantState> {
           'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
           AppLanguage.tamil,
         ),
-      AppLanguage.tanglish => state.hasTamilVoice
-          ? TtsTextHelper.formatForSpeech(
-              'StockMind வியாபார உதவியாளர் தயார். இன்னிக்கு ₹8500 விற்பனை நடந்திருக்கு.',
-              AppLanguage.tamil,
-            )
-          : TtsTextHelper.formatForSpeech(
-              'StockMind business assistant ready. Innaiku sales 8500 rupees.',
-              AppLanguage.english,
-            ),
     };
 
-    final isTamilOutput = (language == AppLanguage.tamil && state.hasTamilVoice) ||
-        (language == AppLanguage.tanglish && state.hasTamilVoice);
+    final isTamilOutput = (language == AppLanguage.tamil && state.hasTamilVoice);
     final targetLocale = isTamilOutput ? 'ta-IN' : 'en-IN';
     final speechRate = isTamilOutput ? 0.48 : 0.50;
 

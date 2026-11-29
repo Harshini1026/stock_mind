@@ -38,11 +38,7 @@ class _BillReceiptScreenState extends ConsumerState<BillReceiptScreen> {
         lang,
         hasTamilVoice: assistantState.hasTamilVoice,
       );
-      final localeCode =
-          (lang == AppLanguage.tamil ||
-              (lang == AppLanguage.tanglish && assistantState.hasTamilVoice))
-          ? 'ta-IN'
-          : 'en-IN';
+      final localeCode = (lang == AppLanguage.tamil) ? 'ta-IN' : 'en-IN';
       tts.speak(spoken, languageCode: localeCode);
     }
   }

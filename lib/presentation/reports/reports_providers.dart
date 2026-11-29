@@ -286,9 +286,7 @@ class ReportsVoiceNotifier extends Notifier<ReportsVoiceState> {
       isMuted: false,
     );
 
-    final isTamil =
-        (lang == AppLanguage.tamil && hasTamilVoice) ||
-        (lang == AppLanguage.tanglish && hasTamilVoice);
+    final isTamil = (lang == AppLanguage.tamil && hasTamilVoice);
     final targetLocale = isTamil ? 'ta-IN' : 'en-IN';
     final rate = isTamil ? 0.48 : 0.50;
 

@@ -36,19 +36,7 @@ void main() {
       expect(speech.contains(','), isFalse);
     });
 
-    test('4. Tanglish TTS preserves Western digits and expands symbols', () {
-      final input = 'Innaiku sales ₹8,500. Nethu vida 15% adhigam.';
-      final speech = TtsTextHelper.formatForSpeech(input, AppLanguage.tanglish);
-
-      expect(speech, contains('8500 ரூபாய்'));
-      expect(speech, contains('15 சதவீதம்'));
-      expect(speech, contains('8500'));
-      expect(speech, contains('15'));
-      expect(speech.contains('₹'), isFalse);
-      expect(speech.contains('%'), isFalse);
-    });
-
-    test('5. Strips UI markdown, bullets, and excessive spaces', () {
+    test('4. Strips UI markdown, bullets, and excessive spaces', () {
       final input = '• **Sugar**: 10 packets\n• _Rice_: 20 kg #urgent';
       final speechEn = TtsTextHelper.formatForSpeech(input, AppLanguage.english);
 

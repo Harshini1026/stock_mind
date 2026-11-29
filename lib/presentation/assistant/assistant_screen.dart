@@ -216,63 +216,57 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     AssistantNotifier notifier,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final isTamil = state.currentLanguage == AppLanguage.tamil;
 
-    return PopupMenuButton<AppLanguage>(
-      tooltip: 'Select language',
-      initialValue: state.currentLanguage,
-      onSelected: (lang) => notifier.setLanguage(lang),
-      itemBuilder: (context) => [
-        for (final lang in AppLanguage.values)
-          PopupMenuItem<AppLanguage>(
-            value: lang,
-            child: Row(
-              children: [
-                if (state.currentLanguage == lang)
-                  Icon(Icons.check_rounded, size: 18, color: colors.primary)
-                else
-                  const SizedBox(width: 18),
-                const SizedBox(width: 8),
-                Text(
-                  lang.displayName,
-                  style: TextStyle(
-                    fontWeight: state.currentLanguage == lang
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: state.currentLanguage == lang
-                        ? colors.primary
-                        : colors.onSurface,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
+    return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: colors.primaryContainer.withValues(alpha: 0.5),
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: colors.primary.withValues(alpha: 0.4),
-            width: 1,
-          ),
+          border: Border.all(color: colors.outline.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.translate_rounded, size: 15, color: colors.primary),
-            const SizedBox(width: 4),
-            Text(
-              state.currentLanguage.displayName,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: colors.primary,
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => notifier.setLanguage(AppLanguage.english),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: !isTamil ? colors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  'EN',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: !isTamil ? colors.onPrimary : colors.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down_rounded, size: 16, color: colors.primary),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => notifier.setLanguage(AppLanguage.tamil),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isTamil ? colors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  'தமிழ்',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isTamil ? colors.onPrimary : colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -862,15 +856,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   icon: const Icon(Icons.volume_up_rounded, size: 18),
                   label: Text(l10n.testTamil),
                   onPressed: () => notifier.runVoiceTest(AppLanguage.tamil),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.volume_up_rounded, size: 18),
-                  label: Text(l10n.testTanglish),
-                  onPressed: () => notifier.runVoiceTest(AppLanguage.tanglish),
                 ),
               ),
             ],

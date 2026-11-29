@@ -58,9 +58,9 @@ void main() {
       final salesCountBefore = await salesRepo.getSalesCount();
 
       // 1. Ask to sell 10 sugar
-      final reply1 = await engine.handle('10 sugar vitten', language: VoiceLanguage.englishTanglish);
+      final reply1 = await engine.handle('10 sugar vitten', language: AppLanguage.english);
       expect(reply1.kind, equals(ReplyKind.confirmation));
-      expect(reply1.text, contains('sale record pannava'));
+      expect(reply1.text, contains('Record sale of 10'));
       expect(reply1.actionButtons, isNotEmpty);
 
       // Verify DB was NOT modified yet!
@@ -69,9 +69,9 @@ void main() {
       expect(await salesRepo.getSalesCount(), equals(salesCountBefore));
 
       // 2. Confirm with "aama"
-      final reply2 = await engine.handle('aama', language: VoiceLanguage.englishTanglish);
+      final reply2 = await engine.handle('aama', language: AppLanguage.english);
       expect(reply2.kind, equals(ReplyKind.success));
-      expect(reply2.text, contains('sale aayiduchu'));
+      expect(reply2.text, contains('Recorded sale of 10'));
 
       // Verify DB was updated atomically
       final sugarAfter = await productRepo.getProductById(sugarBefore.id);
@@ -89,9 +89,9 @@ void main() {
 
     test('recordSale refuses when stock is insufficient', () async {
       // Rice initial stock is 140
-      final reply = await engine.handle('500 kg rice vitten', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('500 kg rice vitten', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.error));
-      expect(reply.text, contains('sell panna mudiyadhu'));
+      expect(reply.text, contains('stock is only'));
       expect(engine.pendingAction, isNull);
     });
 
@@ -99,13 +99,13 @@ void main() {
       final riceBefore = (await productRepo.getAllProducts()).firstWhere((p) => p.name.contains('Rice'));
       final initialStock = riceBefore.stock; // 140.0
 
-      final reply1 = await engine.handle('add 50 kg rice', language: VoiceLanguage.englishTanglish);
+      final reply1 = await engine.handle('add 50 kg rice', language: AppLanguage.english);
       expect(reply1.kind, equals(ReplyKind.confirmation));
-      expect(reply1.text, contains('stock add pannava'));
+      expect(reply1.text, contains('Add 50'));
 
-      final reply2 = await engine.handle('aama', language: VoiceLanguage.englishTanglish);
+      final reply2 = await engine.handle('aama', language: AppLanguage.english);
       expect(reply2.kind, equals(ReplyKind.success));
-      expect(reply2.text, contains('stock serthachu'));
+      expect(reply2.text, contains('Added 50'));
 
       final riceAfter = await productRepo.getProductById(riceBefore.id);
       expect(riceAfter!.stock, equals(initialStock + 50.0));
@@ -115,12 +115,12 @@ void main() {
       final oilBefore = (await productRepo.getAllProducts()).firstWhere((p) => p.name.contains('Sunflower Oil'));
       final initialStock = oilBefore.stock;
 
-      await engine.handle('oil 20 litre vandhuchu', language: VoiceLanguage.englishTanglish);
+      await engine.handle('oil 20 litre vandhuchu', language: AppLanguage.english);
       expect(engine.pendingAction, isNotNull);
 
-      final replyCancel = await engine.handle('venaam', language: VoiceLanguage.englishTanglish);
+      final replyCancel = await engine.handle('venaam', language: AppLanguage.english);
       expect(replyCancel.kind, equals(ReplyKind.info));
-      expect(replyCancel.text, contains('cancel panniten'));
+      expect(replyCancel.text, contains('Action cancelled'));
       expect(engine.pendingAction, isNull);
 
       final oilAfter = await productRepo.getProductById(oilBefore.id);
@@ -131,10 +131,10 @@ void main() {
       final draftsBefore = await db.select(db.purchaseDrafts).get();
       final draftCountBefore = draftsBefore.length;
 
-      final reply = await engine.handle('purchase draft ready pannu', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('purchase draft ready pannu', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.confirmation));
-      expect(reply.text, contains('draft ready'));
-      expect(reply.text, contains('Approve pannava?'));
+      expect(reply.text, contains('Draft ready'));
+      expect(reply.text, contains('Approve now?'));
 
       final draftsAfter = await db.select(db.purchaseDrafts).get();
       expect(draftsAfter.length, equals(draftCountBefore + 1));
@@ -142,47 +142,47 @@ void main() {
       expect(createdDraft.status, equals('draft'));
 
       // Confirm approval
-      final confirmReply = await engine.handle('aama', language: VoiceLanguage.englishTanglish);
+      final confirmReply = await engine.handle('aama', language: AppLanguage.english);
       expect(confirmReply.kind, equals(ReplyKind.success));
-      expect(confirmReply.text, contains('approved! Orders tab-la paakkalam'));
+      expect(confirmReply.text, contains('approved! View it in the Orders tab'));
 
       final draftApproved = await (db.select(db.purchaseDrafts)..where((t) => t.id.equals(createdDraft.id))).getSingle();
       expect(draftApproved.status, equals('approved'));
     });
 
     test('createPurchaseDraft leaves draft on no', () async {
-      final reply = await engine.handle('draft create pannu', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('draft create pannu', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.confirmation));
 
-      final rejectReply = await engine.handle('vendaam', language: VoiceLanguage.englishTanglish);
+      final rejectReply = await engine.handle('vendaam', language: AppLanguage.english);
       expect(rejectReply.kind, equals(ReplyKind.info));
-      expect(rejectReply.text, contains('draft save pannitten'));
+      expect(rejectReply.text, contains('saved as draft'));
     });
 
     test('approveDraft and discardDraft flow', () async {
       // First create a draft
-      await engine.handle('generate draft', language: VoiceLanguage.englishTanglish);
-      await engine.handle('no', language: VoiceLanguage.englishTanglish);
+      await engine.handle('generate draft', language: AppLanguage.english);
+      await engine.handle('no', language: AppLanguage.english);
 
       // Now approve via approveDraft intent
-      final approvePrompt = await engine.handle('draft approve pannu', language: VoiceLanguage.englishTanglish);
+      final approvePrompt = await engine.handle('draft approve pannu', language: AppLanguage.english);
       expect(approvePrompt.kind, equals(ReplyKind.confirmation));
-      expect(approvePrompt.text, contains('approve pannava?'));
+      expect(approvePrompt.text, contains('Approve Draft'));
 
-      final approveConfirm = await engine.handle('yes', language: VoiceLanguage.englishTanglish);
+      final approveConfirm = await engine.handle('yes', language: AppLanguage.english);
       expect(approveConfirm.kind, equals(ReplyKind.success));
       expect(approveConfirm.text, contains('approved!'));
     });
 
     test('createBill emits navigation event with optional prefilled items', () async {
-      final replyEmpty = await engine.handle('bill podu', language: VoiceLanguage.englishTanglish);
+      final replyEmpty = await engine.handle('bill podu', language: AppLanguage.english);
       expect(replyEmpty.kind, equals(ReplyKind.success));
-      expect(replyEmpty.text, equals('Billing screen open panren.'));
+      expect(replyEmpty.text, equals('Opening billing screen.'));
       expect(replyEmpty.navigationEvent, isNotNull);
       expect(replyEmpty.navigationEvent!.target, equals('billing'));
       expect(replyEmpty.navigationEvent!.args, isNull);
 
-      final replyWithItems = await engine.handle('2 sugar 1 oil bill podu', language: VoiceLanguage.englishTanglish);
+      final replyWithItems = await engine.handle('2 sugar 1 oil bill podu', language: AppLanguage.english);
       expect(replyWithItems.kind, equals(ReplyKind.success));
       expect(replyWithItems.navigationEvent, isNotNull);
       expect(replyWithItems.navigationEvent!.target, equals('billing'));
@@ -193,59 +193,57 @@ void main() {
 
   group('RuleBasedAssistantEngine Queries & Reports Tests', () {
     test('handles todaySales query', () async {
-      final reply = await engine.handle('innaiku evlo sales aachu', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('innaiku evlo sales aachu', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
       expect(reply.text, contains('sales'));
       expect(reply.spokenText, isNotEmpty);
     });
 
     test('handles monthlyProfit query', () async {
-      final reply = await engine.handle('indha maasam laabam evlo', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('indha maasam laabam evlo', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
       expect(reply.text, contains('profit'));
     });
 
     test('handles lowStock query', () async {
-      final reply = await engine.handle('low stock items', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('low stock items', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
-      expect(reply.text, contains('low stock'));
+      expect(reply.text, contains('low on stock'));
     });
 
     test('handles whatToOrder query', () async {
-      final reply = await engine.handle('what to order', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('what to order', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
-      expect(reply.text, contains('Order panna vendiya'));
+      expect(reply.text, contains('Items to order'));
     });
 
     test('handles productStock query', () async {
-      final reply = await engine.handle('sugar evlo irukku', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('sugar evlo irukku', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
       expect(reply.text, contains('stock'));
       expect(reply.text, contains('White Refined Sugar'));
     });
 
     test('handles help query', () async {
-      final reply = await engine.handle('help', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('help', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
       expect(reply.suggestedChips, isNotEmpty);
     });
 
     test('handles unknown query gracefully', () async {
-      final reply = await engine.handle('cricket score enna', language: VoiceLanguage.englishTanglish);
+      final reply = await engine.handle('cricket score enna', language: AppLanguage.english);
       expect(reply.kind, equals(ReplyKind.info));
-      expect(reply.text, contains('Puriyala'));
+      expect(reply.text, contains('understand'));
     });
   });
 
-  group('Multilingual Trilingual Queries Tests', () {
-    test('same query produces same kind and data in all three languages', () async {
+  group('Multilingual Bilingual Queries Tests', () {
+    test('same query produces same kind and data in both languages', () async {
       final replyEn = await engine.handle('today sales', language: AppLanguage.english);
       final replyTa = await engine.handle('today sales', language: AppLanguage.tamil);
-      final replyTanglish = await engine.handle('today sales', language: AppLanguage.tanglish);
 
       expect(replyEn.kind, equals(ReplyKind.info));
       expect(replyTa.kind, equals(ReplyKind.info));
-      expect(replyTanglish.kind, equals(ReplyKind.info));
 
       // English text contains English words
       expect(replyEn.text, contains("Today's sales"));
@@ -255,17 +253,11 @@ void main() {
       expect(replyTa.text, contains('விற்பனை'));
       expect(replyTa.text.contains(RegExp(r'[\u0B80-\u0BFF]')), isTrue);
 
-      // Tanglish text contains Tanglish words and no Tamil script
-      expect(replyTanglish.text, contains('Innaiku sales'));
-      expect(replyTanglish.text.contains(RegExp(r'[\u0B80-\u0BFF]')), isFalse);
-
-      // Numbers are identical across all three
+      // Numbers are identical across both
       final enNums = RegExp(r'\d+').allMatches(replyEn.text).map((m) => m.group(0)).toList();
       final taNums = RegExp(r'\d+').allMatches(replyTa.text).map((m) => m.group(0)).toList();
-      final tanglishNums = RegExp(r'\d+').allMatches(replyTanglish.text).map((m) => m.group(0)).toList();
 
       expect(taNums, equals(enNums));
-      expect(tanglishNums, equals(enNums));
     });
 
     test('action confirmation produces localized buttons and prompts across languages', () async {
@@ -286,15 +278,6 @@ void main() {
 
       // Cancel it
       await engine.handle('cancel', language: AppLanguage.tamil);
-
-      // 3. Tanglish confirmation
-      final confirmTanglish = await engine.handle('10 sugar sold', language: AppLanguage.tanglish);
-      expect(confirmTanglish.kind, equals(ReplyKind.confirmation));
-      expect(confirmTanglish.actionButtons.first.label, equals('Aama'));
-      expect(confirmTanglish.text, contains('sale record pannava?'));
-
-      // Cancel it
-      await engine.handle('cancel', language: AppLanguage.tanglish);
     });
   });
 }

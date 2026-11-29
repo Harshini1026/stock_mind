@@ -2,14 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// SharedPreferences key for persisting the active application language.
-const String kAppLanguagePrefsKey = 'app_language_v1';
+const String kAppLanguagePrefsKey = 'app_language_v2';
 
 /// Supported application languages across StockMind.
 ///
 /// - [english]: English UI & responses, en-IN voice input & TTS.
 /// - [tamil]: Tamil script UI & colloquial spoken responses, ta-IN voice input & TTS.
-/// - [tanglish]: Latin script UI (Tamil in English letters), en-IN voice input,
-///   speaks Tamil script with ta-IN voice (falls back to en-IN if no Tamil voice).
 enum AppLanguage {
   english(
     displayName: 'English',
@@ -20,12 +18,6 @@ enum AppLanguage {
   tamil(
     displayName: 'தமிழ்',
     inputLocaleId: 'ta-IN',
-    ttsLocaleId: 'ta-IN',
-    ttsLanguageCode: 'ta',
-  ),
-  tanglish(
-    displayName: 'Tanglish',
-    inputLocaleId: 'en-IN',
     ttsLocaleId: 'ta-IN',
     ttsLanguageCode: 'ta',
   );
@@ -42,28 +34,20 @@ enum AppLanguage {
     required this.ttsLanguageCode,
   });
 
-  /// Backward-compatibility alias for previous VoiceLanguage.englishTanglish.
-  static const AppLanguage englishTanglish = AppLanguage.tanglish;
-
   String get label => displayName;
   String get localeId => inputLocaleId;
   String get ttsCode => ttsLanguageCode;
 
   static AppLanguage fromString(String? value) {
-    if (value == null) return AppLanguage.tanglish;
+    if (value == null) return AppLanguage.english;
     final v = value.toLowerCase().trim();
-    if (v == 'english') return AppLanguage.english;
     if (v == 'tamil') return AppLanguage.tamil;
-    if (v == 'tanglish' || v == 'englishtanglish') return AppLanguage.tanglish;
-    return AppLanguage.values.firstWhere(
-      (lang) => lang.name.toLowerCase() == v,
-      orElse: () => AppLanguage.tanglish,
-    );
+    return AppLanguage.english;
   }
 }
 
 /// Manages and persists global [AppLanguage] across app launches.
-/// Default on first launch is explicitly [AppLanguage.tanglish].
+/// Default on first launch is explicitly [AppLanguage.english].
 class AppLanguageNotifier extends Notifier<AppLanguage> {
   final SharedPreferences? _overridePrefs;
 
@@ -76,10 +60,10 @@ class AppLanguageNotifier extends Notifier<AppLanguage> {
       if (saved != null) {
         return AppLanguage.fromString(saved);
       }
-      return AppLanguage.tanglish;
+      return AppLanguage.english;
     }
     _loadFromPrefs();
-    return AppLanguage.tanglish;
+    return AppLanguage.english;
   }
 
   Future<void> _loadFromPrefs() async {
@@ -90,7 +74,7 @@ class AppLanguageNotifier extends Notifier<AppLanguage> {
         state = AppLanguage.fromString(saved);
       }
     } catch (_) {
-      state = AppLanguage.tanglish;
+      state = AppLanguage.english;
     }
   }
 

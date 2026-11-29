@@ -10,9 +10,8 @@ void main() {
     void verifyText(String name, LocalizedText text, {List<String>? expectedDigits}) {
       expect(text.en.trim(), isNotEmpty, reason: '$name: [en] variant must not be empty');
       expect(text.ta.trim(), isNotEmpty, reason: '$name: [ta] variant must not be empty');
-      expect(text.tanglish.trim(), isNotEmpty, reason: '$name: [tanglish] variant must not be empty');
 
-      // Tamil Unicode check: ta must contain Tamil script; en and tanglish must NOT
+      // Tamil Unicode check: ta must contain Tamil script; en must NOT
       expect(
         tamilCharRegex.hasMatch(text.ta),
         isTrue,
@@ -23,46 +22,15 @@ void main() {
         isFalse,
         reason: '$name: [en] variant must NOT contain Tamil script. Found: "${text.en}"',
       );
-      expect(
-        tamilCharRegex.hasMatch(text.tanglish),
-        isFalse,
-        reason: '$name: [tanglish] variant must NOT contain Tamil script (U+0B80 to U+0BFF). Found: "${text.tanglish}"',
-      );
-
-      // Strict rune-level assertion: absolutely zero code points in U+0B80..U+0BFF in tanglish
-      for (final rune in text.tanglish.runes) {
-        expect(
-          rune < 0x0B80 || rune > 0x0BFF,
-          isTrue,
-          reason: '$name: [tanglish] has forbidden Tamil Unicode character U+${rune.toRadixString(16).toUpperCase()} in "${text.tanglish}"',
-        );
-      }
-
-      // Assert no formal transliterated Tamil
-      final formalTamilRegex = RegExp(
-        r'\b(inraiya|inraya|virpanai|kadandha|kadantha|seyal|tharkaaliga|vikka paarkkavum|podhumaana alavu)\b',
-        caseSensitive: false,
-      );
-      expect(
-        formalTamilRegex.hasMatch(text.tanglish),
-        isFalse,
-        reason: '$name: [tanglish] contains formal transliterated Tamil instead of colloquial Latin: "${text.tanglish}"',
-      );
 
       // Western digits 0-9 consistency check
       final enDigits = digitRegex.allMatches(text.en).map((m) => m.group(0)!).toList();
       final taDigits = digitRegex.allMatches(text.ta).map((m) => m.group(0)!).toList();
-      final tanglishDigits = digitRegex.allMatches(text.tanglish).map((m) => m.group(0)!).toList();
 
       expect(
         taDigits,
         equals(enDigits),
         reason: '$name: Numbers in [ta] ($taDigits) must match [en] ($enDigits) in Western digits 0-9',
-      );
-      expect(
-        tanglishDigits,
-        equals(enDigits),
-        reason: '$name: Numbers in [tanglish] ($tanglishDigits) must match [en] ($enDigits)',
       );
 
       if (expectedDigits != null) {
