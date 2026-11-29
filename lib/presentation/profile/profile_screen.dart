@@ -36,7 +36,7 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Gradient App Bar & Profile Header
+          // 1. Navy Gradient Card Header with profile_cover AppImage overlay & rounded bottom
           SliverToBoxAdapter(
             child: _ProfileHeader(
               profile: profile,
@@ -44,12 +44,12 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
 
-          // Body Content
+          // 2. Body Content
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 36),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                // 1. Shop At A Glance Card
+                // 3 stats in columns separated by thin dividers
                 _ShopGlanceCard(
                   metricsAsync: metricsAsync,
                   todayBillsCount: todayBillsCount,
@@ -57,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
 
                 const SizedBox(height: 16),
 
-                // 2. Preferences Card (Language & Theme Mode)
+                // Preferences Card (Language toggle & Dark Mode switch)
                 _PreferencesCard(
                   currentLang: currentLang,
                   isDark: isDark,
@@ -73,23 +73,15 @@ class ProfileScreen extends ConsumerWidget {
 
                 const SizedBox(height: 16),
 
-                // 3. Navigation & Actions Card
+                // Menu List with IconBadges and Chevrons
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
                       ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: colors.primaryContainer.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.settings_outlined,
-                            size: 20,
-                            color: colors.primary,
-                          ),
+                        leading: IconBadge(
+                          icon: Icons.settings_outlined,
+                          color: colors.primary,
                         ),
                         title: Text(
                           context.l10n.settingsTitle,
@@ -113,21 +105,13 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       Divider(
                         height: 1,
-                        indent: 56,
-                        color: colors.outline.withValues(alpha: 0.2),
+                        indent: 64,
+                        color: colors.outline.withValues(alpha: 0.15),
                       ),
                       ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: colors.secondaryContainer.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.info_outline_rounded,
-                            size: 20,
-                            color: colors.secondary,
-                          ),
+                        leading: IconBadge(
+                          icon: Icons.info_outline_rounded,
+                          color: colors.secondary,
                         ),
                         title: Text(
                           context.l10n.aboutStockMind,
@@ -146,9 +130,9 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // 4. Privacy Guarantee Note
+                // Privacy Note Container
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -161,10 +145,11 @@ class ProfileScreen extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        size: 22,
+                      IconBadge(
+                        icon: Icons.shield_outlined,
                         color: colors.primary,
+                        size: 34,
+                        iconSize: 18,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -291,123 +276,249 @@ class _ProfileHeader extends StatelessWidget {
     required this.onEditTap,
   });
 
+  String _getShopTypeLabel(String? type, UiStringsResolver l10n) {
+    switch (type?.toLowerCase()) {
+      case 'provision':
+        return l10n.shopTypeProvision;
+      case 'bakery':
+        return l10n.shopTypeBakery;
+      case 'other':
+        return l10n.shopTypeOther;
+      case 'grocery':
+      default:
+        return l10n.shopTypeGrocery;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final lang = context.appLanguage;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final hasCustomName =
+        (profile.customOwnerName != null &&
+            profile.customOwnerName!.trim().isNotEmpty) ||
+        (profile.customShopName != null &&
+            profile.customShopName!.trim().isNotEmpty);
 
     return Container(
-      decoration: BoxDecoration(gradient: HeroGradient.of(context)),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Bar: Back button and Title
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    tooltip: l10n.close,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      l10n.profileTitle,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.white),
-                    tooltip: l10n.editProfile,
-                    onPressed: onEditTap,
-                  ),
-                ],
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        child: Stack(
+          children: [
+            // Background Image with gradient fallback & overlay
+            Positioned.fill(
+              child: AppImage(
+                assetPath: AppAssets.profileCover,
+                fallbackGradient: HeroGradient.of(context),
+                overlayGradient: LinearGradient(
+                  colors: [
+                    AppColors.midnight.withValues(alpha: 0.55),
+                    AppColors.navy.withValues(alpha: 0.92),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
               ),
+            ),
 
-              const SizedBox(height: 16),
-
-              // Avatar & Names
-              Row(
-                children: [
-                  // Initials Avatar
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.18),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.35),
-                        width: 2,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      profile.initials,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            // Content on top of background
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top Bar: Back button, Title, and Edit Icon button
+                    Row(
                       children: [
-                        Text(
-                          profile.getOwnerName(lang),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        CircleIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          iconColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.18),
+                          tooltip: l10n.close,
+                          onTap: () => Navigator.of(context).pop(),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          profile.getShopName(lang),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (profile.phone != null &&
-                            profile.phone!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            profile.phone!,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 12,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.profileTitle,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ],
+                        ),
+                        CircleIconButton(
+                          icon: Icons.edit_outlined,
+                          iconColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.18),
+                          tooltip: l10n.editProfile,
+                          onTap: onEditTap,
+                        ),
                       ],
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 20),
+
+                    // Avatar, Names & Shop Type Chip
+                    Row(
+                      children: [
+                        // Large circular avatar with initials on gradient (storefront fallback)
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.deepBlue,
+                                AppColors.lightBlue,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              width: 2.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: hasCustomName
+                              ? Text(
+                                  profile.initials,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.2,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.storefront_rounded,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                profile.getOwnerName(lang),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                profile.getShopName(lang),
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
+
+                              // Shop type chip
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.35),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _getShopTypeLabel(profile.shopType, l10n),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (profile.phone != null &&
+                                      profile.phone!.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadii.pill,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        profile.phone!,
+                                        style: TextStyle(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.9),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -436,7 +547,7 @@ class _ShopGlanceCard extends StatelessWidget {
           AppSectionHeader(
             title: l10n.shopAtAGlance,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           metricsAsync.when(
             loading: () => const Center(
               child: Padding(
@@ -449,35 +560,49 @@ class _ShopGlanceCard extends StatelessWidget {
               style: TextStyle(color: colors.error, fontSize: 13),
             ),
             data: (metrics) {
-              return Row(
-                children: [
-                  Expanded(
-                    child: _MiniGlanceItem(
-                      icon: Icons.inventory_2_outlined,
-                      label: l10n.totalProducts,
-                      value: '${metrics.totalProducts}',
-                      color: colors.primary,
+              return IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _GlanceStatColumn(
+                        icon: Icons.inventory_2_outlined,
+                        label: l10n.totalProducts,
+                        value: '${metrics.totalProducts}',
+                        color: colors.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MiniGlanceItem(
-                      icon: Icons.trending_up_rounded,
-                      label: l10n.statTodaySales,
-                      value: formatRupees(metrics.todaySales),
-                      color: colors.secondary,
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      indent: 8,
+                      endIndent: 8,
+                      color: colors.outline.withValues(alpha: 0.2),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MiniGlanceItem(
-                      icon: Icons.receipt_long_rounded,
-                      label: l10n.todayBills,
-                      value: '$todayBillsCount',
-                      color: colors.tertiary,
+                    Expanded(
+                      child: _GlanceStatColumn(
+                        icon: Icons.trending_up_rounded,
+                        label: l10n.statTodaySales,
+                        value: formatRupees(metrics.todaySales),
+                        color: colors.secondary,
+                      ),
                     ),
-                  ),
-                ],
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      indent: 8,
+                      endIndent: 8,
+                      color: colors.outline.withValues(alpha: 0.2),
+                    ),
+                    Expanded(
+                      child: _GlanceStatColumn(
+                        icon: Icons.receipt_long_rounded,
+                        label: l10n.todayBills,
+                        value: '$todayBillsCount',
+                        color: colors.tertiary,
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -487,13 +612,13 @@ class _ShopGlanceCard extends StatelessWidget {
   }
 }
 
-class _MiniGlanceItem extends StatelessWidget {
+class _GlanceStatColumn extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final Color color;
 
-  const _MiniGlanceItem({
+  const _GlanceStatColumn({
     required this.icon,
     required this.label,
     required this.value,
@@ -504,16 +629,19 @@ class _MiniGlanceItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 22, color: color),
-          const SizedBox(height: 6),
+          IconBadge(
+            icon: icon,
+            color: color,
+            size: 36,
+            iconSize: 18,
+            radius: 10,
+          ),
+          const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -574,6 +702,13 @@ class _PreferencesCard extends StatelessWidget {
           // Language Selector Row
           Row(
             children: [
+              IconBadge(
+                icon: Icons.translate_rounded,
+                color: colors.primary,
+                size: 34,
+                iconSize: 18,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   l10n.languageSection,
@@ -609,6 +744,15 @@ class _PreferencesCard extends StatelessWidget {
           // Dark Mode Switch Row
           Row(
             children: [
+              IconBadge(
+                icon: isDark
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
+                color: colors.secondary,
+                size: 34,
+                iconSize: 18,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -768,7 +912,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Phone Field (10 Digits)
+              // Phone Field (10 Digits, optional)
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,

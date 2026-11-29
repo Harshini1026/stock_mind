@@ -188,15 +188,24 @@ class _GreetingHeader extends ConsumerWidget {
                   ],
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  profile.initials,
-                  style: TextStyle(
-                    color: colors.onPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                  ),
-                ),
+                child: (profile.customOwnerName != null &&
+                            profile.customOwnerName!.trim().isNotEmpty) ||
+                        (profile.customShopName != null &&
+                            profile.customShopName!.trim().isNotEmpty)
+                    ? Text(
+                        profile.initials,
+                        style: TextStyle(
+                          color: colors.onPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      )
+                    : Icon(
+                        Icons.storefront_rounded,
+                        color: colors.onPrimary,
+                        size: 22,
+                      ),
               ),
             ),
             const SizedBox(width: 12),

@@ -765,13 +765,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       padding: const EdgeInsets.only(left: 4.0, bottom: 8.0, top: 4.0),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: color),
+          IconBadge(
+            icon: icon,
+            color: color,
+            size: 32,
+            iconSize: 18,
+            radius: 8,
           ),
           const SizedBox(width: 10),
           Expanded(
