@@ -11,7 +11,6 @@ import '../../core/theme/theme.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/metrics_service.dart';
-import '../../domain/voice/voice_providers.dart';
 import '../billing/billing_screen.dart';
 import '../common/common.dart';
 import '../inventory/inventory_screen.dart';
@@ -101,49 +100,33 @@ class _HomeDashboardContent extends ConsumerWidget {
 
         const SizedBox(height: 16),
 
-        // 4. QUICK ACCESS (4 circular buttons: New Bill, Add stock, Restock, Reports)
-        const FadeSlideIn(
-          offset: Offset(0, 0.07),
-          child: _HomeQuickAccessCard(),
-        ),
-
-        const SizedBox(height: 16),
-
-        // 5. TALK CARD (sparkle icon badge, hint, gradient Start Talking pill)
-        const FadeSlideIn(
-          offset: Offset(0, 0.08),
-          child: _HomeTalkCard(),
-        ),
-
-        const SizedBox(height: 16),
-
-        // 6. BANNER CAROUSEL (3 slides, 170dp, radius 24, dots, touch pause)
+        // 4. BANNER CAROUSEL (3 slides, 170dp, radius 24, dots, touch pause)
         FadeSlideIn(
-          offset: const Offset(0, 0.09),
+          offset: const Offset(0, 0.07),
           child: HomeBanner(metrics: metrics),
         ),
 
         const SizedBox(height: 20),
 
-        // 7. LOW STOCK ALERTS (horizontal list max 5, navy first, View All opens inventory low-stock)
+        // 5. LOW STOCK ALERTS (horizontal list max 5, navy first, View All opens inventory low-stock)
         const FadeSlideIn(
-          offset: Offset(0, 0.10),
+          offset: Offset(0, 0.08),
           child: _LowStockAlertsSection(),
         ),
 
         const SizedBox(height: 20),
 
-        // 8. SALES TREND (smooth curved line chart with gradient fill, highlighted today, touch tooltip)
+        // 6. SALES TREND (smooth curved line chart with gradient fill, highlighted today, touch tooltip)
         FadeSlideIn(
-          offset: const Offset(0, 0.11),
+          offset: const Offset(0, 0.09),
           child: _SalesTrendLineChartCard(salesPoints: metrics.salesLast7Days),
         ),
 
         const SizedBox(height: 20),
 
-        // 9. RECENT TRANSACTIONS (latest 3 with icon tiles, View all opens All Transactions)
+        // 7. RECENT TRANSACTIONS (latest 3 with icon tiles, View all opens All Transactions)
         FadeSlideIn(
-          offset: const Offset(0, 0.12),
+          offset: const Offset(0, 0.10),
           child: _RecentTransactionsSection(
             transactions: metrics.recentTransactions,
           ),
@@ -642,229 +625,7 @@ class _OverviewColumn extends StatelessWidget {
 }
 
 // =============================================================================
-// 4. QUICK ACCESS
-// =============================================================================
-class _HomeQuickAccessCard extends ConsumerWidget {
-  const _HomeQuickAccessCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final l10n = context.l10n;
-
-    return AppCard(
-      margin: EdgeInsets.zero,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              IconBadge(
-                icon: Icons.flash_on_rounded,
-                color: colors.primary,
-                size: 28,
-                iconSize: 16,
-                radius: 8,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.quickAccess,
-                style: AppTextStyles.titleMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _QuickActionItem(
-                icon: Icons.point_of_sale_rounded,
-                label: l10n.newBillButton,
-                color: colors.primary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const BillingScreen()),
-                  );
-                },
-              ),
-              _QuickActionItem(
-                icon: Icons.mic_rounded,
-                label: l10n.addStockVoice,
-                color: colors.secondary,
-                onTap: () {
-                  ref.read(selectedTabProvider.notifier).setTab(2);
-                },
-              ),
-              _QuickActionItem(
-                icon: Icons.inventory_rounded,
-                label: l10n.restockOrders,
-                color: colors.tertiary,
-                onTap: () {
-                  ref.read(selectedTabProvider.notifier).setTab(4);
-                },
-              ),
-              _QuickActionItem(
-                icon: Icons.bar_chart_rounded,
-                label: l10n.reportsTab,
-                color: colors.primary,
-                onTap: () {
-                  ref.read(selectedTabProvider.notifier).setTab(4);
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickActionItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickActionItem({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Expanded(
-      child: PressableScale(
-        onTap: onTap,
-        child: Column(
-          children: [
-            CircleIconButton(
-              icon: icon,
-              iconColor: color,
-              backgroundColor: color.withValues(alpha: 0.12),
-              size: 48,
-              iconSize: 22,
-              onTap: onTap,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// 5. TALK CARD
-// =============================================================================
-class _HomeTalkCard extends ConsumerWidget {
-  const _HomeTalkCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final l10n = context.l10n;
-
-    return AppCard(
-      margin: EdgeInsets.zero,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          IconBadge(
-            icon: Icons.auto_awesome_rounded,
-            color: colors.primary,
-            size: 44,
-            iconSize: 22,
-            radius: 12,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.talkToStockMind,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.talkHint,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          PressableScale(
-            onTap: () {
-              ref.read(selectedTabProvider.notifier).setTab(2);
-              ref.read(assistantNotifierProvider.notifier).tapMic();
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                gradient: HeroGradient.of(context),
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.mic_rounded,
-                    color: Colors.white,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n.startTalking,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// 7. LOW STOCK ALERTS
+// LOW STOCK ALERTS
 // =============================================================================
 class _LowStockAlertsSection extends ConsumerWidget {
   const _LowStockAlertsSection();
