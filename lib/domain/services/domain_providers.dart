@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/providers.dart';
+import '../analytics/category_sales_helper.dart';
 import '../models/models.dart';
 import 'analytics_service.dart';
 import 'discount_service.dart';
@@ -340,4 +341,112 @@ final demandForecastsProvider = Provider<AsyncValue<List<ProductDemandForecast>>
   final analytics = ref.watch(analyticsServiceProvider);
   final items = analytics.demandForecasts(products, saleItems, sales, now, limit: 6);
   return AsyncValue.data(items);
+});
+
+/// Reactive Category Sales Share driven by insights period filter (7 vs 30 days)
+final categorySalesSharesProvider =
+    Provider<AsyncValue<List<CategorySalesShare>>>((ref) {
+  final productsAsync = ref.watch(allProductsStreamProvider);
+  final salesAsync = ref.watch(allSalesStreamProvider);
+  final saleItemsAsync = ref.watch(allSaleItemsStreamProvider);
+
+  if (productsAsync.isLoading ||
+      salesAsync.isLoading ||
+      saleItemsAsync.isLoading) {
+    return const AsyncValue.loading();
+  }
+  if (productsAsync.hasError) {
+    return AsyncValue.error(productsAsync.error!, productsAsync.stackTrace!);
+  }
+  if (salesAsync.hasError) {
+    return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  }
+  if (saleItemsAsync.hasError) {
+    return AsyncValue.error(saleItemsAsync.error!, saleItemsAsync.stackTrace!);
+  }
+
+  final products = productsAsync.value ?? [];
+  final sales = salesAsync.value ?? [];
+  final saleItems = saleItemsAsync.value ?? [];
+  final days = ref.watch(insightsBestSellerDaysProvider);
+
+  final now = DateTime.now();
+  final cutoff = now.subtract(Duration(days: days));
+
+  final shares = CategorySalesCalculator.computeCategoryShares(
+    saleItems: saleItems,
+    products: products,
+    sales: sales,
+    startDate: cutoff,
+    endDate: now,
+  );
+  return AsyncValue.data(shares);
+});
+
+/// Aggregated period metrics for the Insights Hero Card
+class InsightsPeriodMetrics {
+  final double totalSales;
+  final double previousPeriodSales;
+  final double growthPercentage;
+  final double averageDailySales;
+  final String topSellerName;
+
+  const InsightsPeriodMetrics({
+    required this.totalSales,
+    required this.previousPeriodSales,
+    required this.growthPercentage,
+    required this.averageDailySales,
+    required this.topSellerName,
+  });
+}
+
+/// Reactive Period Metrics for Insights Hero Card
+final insightsPeriodMetricsProvider =
+    Provider<AsyncValue<InsightsPeriodMetrics>>((ref) {
+  final salesAsync = ref.watch(allSalesStreamProvider);
+  final bestSellersAsync = ref.watch(bestSellersInsightsProvider);
+  final days = ref.watch(insightsBestSellerDaysProvider);
+
+  if (salesAsync.isLoading || bestSellersAsync.isLoading) {
+    return const AsyncValue.loading();
+  }
+  if (salesAsync.hasError) {
+    return AsyncValue.error(salesAsync.error!, salesAsync.stackTrace!);
+  }
+
+  final sales = salesAsync.value ?? [];
+  final now = DateTime.now();
+  final currentCutoff = now.subtract(Duration(days: days));
+  final prevCutoff = now.subtract(Duration(days: days * 2));
+
+  double currentTotal = 0.0;
+  double previousTotal = 0.0;
+
+  for (final sale in sales) {
+    final date = sale.createdAt;
+    if (date.isAfter(currentCutoff) && !date.isAfter(now)) {
+      currentTotal += sale.totalAmount;
+    } else if (date.isAfter(prevCutoff) && !date.isAfter(currentCutoff)) {
+      previousTotal += sale.totalAmount;
+    }
+  }
+
+  final growth = previousTotal > 0
+      ? ((currentTotal - previousTotal) / previousTotal) * 100.0
+      : (currentTotal > 0 ? 100.0 : 0.0);
+
+  final avgDaily = days > 0 ? currentTotal / days : 0.0;
+
+  final bestSellers = bestSellersAsync.value ?? [];
+  final topSeller = bestSellers.isNotEmpty ? bestSellers.first.product.name : 'None';
+
+  return AsyncValue.data(
+    InsightsPeriodMetrics(
+      totalSales: currentTotal,
+      previousPeriodSales: previousTotal,
+      growthPercentage: growth,
+      averageDailySales: avgDaily,
+      topSellerName: topSeller,
+    ),
+  );
 });
