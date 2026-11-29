@@ -1073,6 +1073,47 @@ class UiStrings {
     ta: 'இந்த பொருளை ஆர்டரில் இருந்து நீக்க விரும்புகிறீர்களா?',
   );
 
+  static const reviewBill = LocalizedText(
+    en: 'Review bill',
+    ta: 'பில் சரிபார்',
+  );
+
+  static const confirmBill = LocalizedText(
+    en: 'Confirm bill',
+    ta: 'பில் உறுதிசெய்',
+  );
+
+  static const searchProductOrName = LocalizedText(
+    en: 'Search product or name',
+    ta: 'பொருள் பெயர் தேடுங்கள்',
+  );
+
+  static const noProductsMatch = LocalizedText(
+    en: 'No products match search',
+    ta: 'பொருட்கள் எதுவும் பொருந்தவில்லை',
+  );
+
+  static const billReady = LocalizedText(
+    en: 'Bill ready',
+    ta: 'பில் தயாரானது',
+  );
+
+  static const updatedStock = LocalizedText(
+    en: 'Updated stock',
+    ta: 'புதுப்பிக்கப்பட்ட ஸ்டாக்',
+  );
+
+  static const backToHome = LocalizedText(
+    en: 'Back to home',
+    ta: 'முகப்புக்குச் செல்',
+  );
+
+  static LocalizedText onlyStockLeft(String product, int stock, String unit) =>
+      LocalizedText(
+        en: 'Only $stock $unit of $product available',
+        ta: '$product-ல் $stock $unit மட்டுமே உள்ளது',
+      );
+
   static const allowMic = LocalizedText(
     en: 'Allow Mic',
     ta: 'மைக் அனுமதி',
@@ -2272,6 +2313,16 @@ class UiStringsResolver {
       UiStrings.removeItemConfirmTitle.forLanguage(language);
   String get removeItemConfirmMessage =>
       UiStrings.removeItemConfirmMessage.forLanguage(language);
+  String get reviewBill => UiStrings.reviewBill.forLanguage(language);
+  String get confirmBill => UiStrings.confirmBill.forLanguage(language);
+  String get searchProductOrName =>
+      UiStrings.searchProductOrName.forLanguage(language);
+  String get noProductsMatch => UiStrings.noProductsMatch.forLanguage(language);
+  String get billReady => UiStrings.billReady.forLanguage(language);
+  String get updatedStock => UiStrings.updatedStock.forLanguage(language);
+  String get backToHome => UiStrings.backToHome.forLanguage(language);
+  String onlyStockLeft(String product, int stock, String unit) =>
+      UiStrings.onlyStockLeft(product, stock, unit).forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {
