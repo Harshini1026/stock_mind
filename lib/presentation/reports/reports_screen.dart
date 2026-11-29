@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../orders/orders_tab_view.dart';
@@ -9,20 +10,29 @@ enum ReportsTabSelection {
   reports,
 }
 
-class ReportsScreen extends StatefulWidget {
+class ReportsTabSelectionNotifier extends Notifier<ReportsTabSelection> {
+  @override
+  ReportsTabSelection build() => ReportsTabSelection.orders;
+
+  void selectTab(ReportsTabSelection tab) {
+    state = tab;
+  }
+}
+
+/// Global provider controlling which segment is selected in [ReportsScreen].
+final reportsTabSelectionProvider =
+    NotifierProvider<ReportsTabSelectionNotifier, ReportsTabSelection>(
+  ReportsTabSelectionNotifier.new,
+);
+
+class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
   @override
-  State<ReportsScreen> createState() => _ReportsScreenState();
-}
-
-class _ReportsScreenState extends State<ReportsScreen> {
-  ReportsTabSelection _currentTab = ReportsTabSelection.orders;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final currentTab = ref.watch(reportsTabSelectionProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -47,11 +57,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     icon: const Icon(Icons.bar_chart_rounded),
                   ),
                 ],
-                selected: {_currentTab},
+                selected: {currentTab},
                 onSelectionChanged: (newSelection) {
-                  setState(() {
-                    _currentTab = newSelection.first;
-                  });
+                  ref
+                      .read(reportsTabSelectionProvider.notifier)
+                      .selectTab(newSelection.first);
                 },
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: colors.primaryContainer,
@@ -62,7 +72,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         ),
       ),
-      body: _currentTab == ReportsTabSelection.orders
+      body: currentTab == ReportsTabSelection.orders
           ? const OrdersTabView()
           : const ReportsTabView(),
     );

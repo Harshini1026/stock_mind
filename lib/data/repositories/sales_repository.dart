@@ -45,6 +45,14 @@ class SalesRepository {
         .watch();
   }
 
+  /// Retrieves paginated sales ordered by newest first.
+  Future<List<Sale>> getSalesPaged({int limit = 30, int offset = 0}) {
+    return (_db.select(_db.sales)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(limit, offset: offset))
+        .get();
+  }
+
   Future<int> insertSale({
     required SalesCompanion sale,
     required List<SaleItemsCompanion> items,

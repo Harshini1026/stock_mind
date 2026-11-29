@@ -1331,6 +1331,97 @@ class UiStrings {
     en: 'Skip for now',
     ta: 'தவிர்க்கவும்',
   );
+
+  // 12. Home Banner & Transactions
+  static const viewAll = LocalizedText(
+    en: 'View all',
+    ta: 'அனைத்தும் பார்',
+  );
+
+  static const allTransactionsTitle = LocalizedText(
+    en: 'All Transactions',
+    ta: 'அனைத்து பரிவர்த்தனைகள்',
+  );
+
+  static const bannerSlide1Title = LocalizedText(
+    en: 'Just speak, StockMind does the rest',
+    ta: 'பேசுங்கள், மீதியை StockMind பார்த்துக் கொள்ளும்',
+  );
+
+  static const bannerSlide1Sub = LocalizedText(
+    en: 'Say: 10 sugar sold',
+    ta: 'உதாரணம்: 10 சர்க்கரை விற்பனை',
+  );
+
+  static const bannerSlide1Btn = LocalizedText(
+    en: 'Try voice',
+    ta: 'குரல் முயற்சி',
+  );
+
+  static LocalizedText bannerSlide2LowStock(int count) => LocalizedText(
+    en: '$count products need restock',
+    ta: '$count பொருட்களுக்கு மறுஆர்டர் தேவை',
+  );
+
+  static const bannerSlide2Stocked = LocalizedText(
+    en: 'All shelves are stocked',
+    ta: 'அனைத்து பொருட்களும் இருப்பு உள்ளன',
+  );
+
+  static const bannerSlide2Sub = LocalizedText(
+    en: 'Manage orders and check inventory',
+    ta: 'குறைந்த இருப்பை சரிபார்த்து ஆர்டர் போடுங்கள்',
+  );
+
+  static const bannerSlide2Btn = LocalizedText(
+    en: 'Create order',
+    ta: 'ஆர்டர் செய்க',
+  );
+
+  static const bannerSlide3Title = LocalizedText(
+    en: 'Your daily report is ready',
+    ta: 'இன்றைய அறிக்கை தயாராக உள்ளது',
+  );
+
+  static LocalizedText bannerSlide3Sub(String profit) => LocalizedText(
+    en: "Today's profit: $profit",
+    ta: 'இன்றைய லாபம்: $profit',
+  );
+
+  static const bannerSlide3Btn = LocalizedText(
+    en: 'View report',
+    ta: 'அறிக்கை பார்',
+  );
+
+  static LocalizedText saleDetailsTitle(int id) => LocalizedText(
+    en: 'Sale #$id Details',
+    ta: 'விற்பனை #$id விவரங்கள்',
+  );
+
+  static const sourceLabel = LocalizedText(
+    en: 'Source',
+    ta: 'பதிவு முறை',
+  );
+
+  static const sourceVoice = LocalizedText(
+    en: 'Voice Assistant',
+    ta: 'குரல் உதவியாளர்',
+  );
+
+  static const sourceManual = LocalizedText(
+    en: 'Manual Bill',
+    ta: 'நேரடி பில்',
+  );
+
+  static const itemsLabel = LocalizedText(
+    en: 'Items',
+    ta: 'பொருட்கள்',
+  );
+
+  static const noMoreTransactions = LocalizedText(
+    en: 'All transactions loaded',
+    ta: 'அனைத்து பரிவர்த்தனைகளும் ஏற்றப்பட்டன',
+  );
 }
 
 /// Helper class wrapping [UiStrings] for a specific active [AppLanguage].
@@ -1699,6 +1790,34 @@ class UiStringsResolver {
   String get ownerNameHint => UiStrings.ownerNameHint.forLanguage(language);
   String get getStarted => UiStrings.getStarted.forLanguage(language);
   String get skip => UiStrings.skip.forLanguage(language);
+
+  // 12. Home Banner & Transactions
+  String get viewAll => UiStrings.viewAll.forLanguage(language);
+  String get allTransactionsTitle =>
+      UiStrings.allTransactionsTitle.forLanguage(language);
+  String get bannerSlide1Title =>
+      UiStrings.bannerSlide1Title.forLanguage(language);
+  String get bannerSlide1Sub => UiStrings.bannerSlide1Sub.forLanguage(language);
+  String get bannerSlide1Btn => UiStrings.bannerSlide1Btn.forLanguage(language);
+  String bannerSlide2LowStock(int count) =>
+      UiStrings.bannerSlide2LowStock(count).forLanguage(language);
+  String get bannerSlide2Stocked =>
+      UiStrings.bannerSlide2Stocked.forLanguage(language);
+  String get bannerSlide2Sub => UiStrings.bannerSlide2Sub.forLanguage(language);
+  String get bannerSlide2Btn => UiStrings.bannerSlide2Btn.forLanguage(language);
+  String get bannerSlide3Title =>
+      UiStrings.bannerSlide3Title.forLanguage(language);
+  String bannerSlide3Sub(String profit) =>
+      UiStrings.bannerSlide3Sub(profit).forLanguage(language);
+  String get bannerSlide3Btn => UiStrings.bannerSlide3Btn.forLanguage(language);
+  String saleDetailsTitle(int id) =>
+      UiStrings.saleDetailsTitle(id).forLanguage(language);
+  String get sourceLabel => UiStrings.sourceLabel.forLanguage(language);
+  String get sourceVoice => UiStrings.sourceVoice.forLanguage(language);
+  String get sourceManual => UiStrings.sourceManual.forLanguage(language);
+  String get itemsLabel => UiStrings.itemsLabel.forLanguage(language);
+  String get noMoreTransactions =>
+      UiStrings.noMoreTransactions.forLanguage(language);
 }
 
 /// InheritedWidget providing reactive [UiStringsResolver] across the widget tree.

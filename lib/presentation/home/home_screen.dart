@@ -14,15 +14,45 @@ import '../billing/billing_screen.dart';
 import '../common/common.dart';
 import '../settings/settings_screen.dart';
 import '../shell/app_shell.dart';
+import 'all_transactions_screen.dart';
+import 'widgets/home_banner.dart';
+import 'widgets/sale_detail_sheet.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+  bool _isAtTop = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+    final isTop = _scrollController.offset <= 20;
+    if (isTop != _isAtTop) {
+      setState(() => _isAtTop = isTop);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final metricsAsync = ref.watch(dashboardMetricsProvider);
-    final colors = Theme.of(context).colorScheme;
-    final l10n = context.l10n;
 
     return Scaffold(
       body: SafeArea(
@@ -32,35 +62,25 @@ class HomeScreen extends ConsumerWidget {
             error: err.toString(),
             onRetry: () => ref.refresh(dashboardMetricsProvider),
           ),
-          data: (metrics) => _HomeDashboardContent(metrics: metrics),
+          data: (metrics) => _HomeDashboardContent(
+            metrics: metrics,
+            scrollController: _scrollController,
+          ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // Optional flag to auto-start voice listening on tab switch (default false)
-          if (ref.read(autoStartVoiceOnHomeMicTapProvider)) {
-            ref.read(autoStartVoiceOnAssistantTabProvider.notifier).trigger();
-          }
-          // Switch to AI Assistant tab (index 2)
-          ref.read(selectedTabProvider.notifier).setTab(2);
-        },
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        elevation: 4,
-        icon: const Icon(Icons.mic_rounded, size: 28),
-        label: Text(
-          l10n.askStockMind,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-        ),
-      ),
+      floatingActionButton: _ModernVoiceFab(isExpanded: _isAtTop),
     );
   }
 }
 
 class _HomeDashboardContent extends ConsumerWidget {
   final DashboardMetrics metrics;
+  final ScrollController scrollController;
 
-  const _HomeDashboardContent({required this.metrics});
+  const _HomeDashboardContent({
+    required this.metrics,
+    required this.scrollController,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,6 +94,7 @@ class _HomeDashboardContent extends ConsumerWidget {
     final colors = theme.colorScheme;
 
     return ListView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
         // 1. Greeting Header with Owner/Shop Name, Date & Settings Button
@@ -114,12 +135,17 @@ class _HomeDashboardContent extends ConsumerWidget {
 
         const SizedBox(height: 16),
 
-        // 2. AI Daily Summary Card (Bilingual localized text)
+        // 2. Promotional & Status Carousel Banner
+        HomeBanner(metrics: metrics),
+
+        const SizedBox(height: 16),
+
+        // 3. AI Daily Summary Card (Bilingual localized text)
         _AiSummaryCard(aiSummary: metrics.localizedSummary.forLanguage(lang)),
 
         const SizedBox(height: 20),
 
-        // 3. Stat Cards in 2-Column Grid
+        // 4. Stat Cards in 2-Column Grid
         Text(
           l10n.keyMetrics,
           style: AppTextStyles.titleMedium,
@@ -129,12 +155,12 @@ class _HomeDashboardContent extends ConsumerWidget {
 
         const SizedBox(height: 24),
 
-        // 4. 7-Day Sales Bar Chart with fl_chart
+        // 5. 7-Day Sales Bar Chart with fl_chart
         _WeeklySalesChartCard(salesPoints: metrics.salesLast7Days),
 
         const SizedBox(height: 24),
 
-        // 5. Recent Transactions List
+        // 6. Recent Transactions List (Latest 3 Preview + "View all")
         _RecentTransactionsSection(transactions: metrics.recentTransactions),
       ],
     );
@@ -675,13 +701,13 @@ class _WeeklySalesChartCard extends StatelessWidget {
   }
 }
 
-class _RecentTransactionsSection extends StatelessWidget {
+class _RecentTransactionsSection extends ConsumerWidget {
   final List<RecentTransactionItem> transactions;
 
   const _RecentTransactionsSection({required this.transactions});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.l10n;
@@ -692,7 +718,9 @@ class _RecentTransactionsSection extends StatelessWidget {
           padding: const EdgeInsets.all(24.0),
           child: Column(
             children: [
-              Icon(Icons.receipt_long_outlined, size: 40, color: colors.onSurfaceVariant.withValues(alpha: 0.4)),
+              Icon(Icons.receipt_long_outlined,
+                  size: 40,
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.4)),
               const SizedBox(height: 8),
               Text(
                 l10n.noTransactionsYet,
@@ -704,6 +732,7 @@ class _RecentTransactionsSection extends StatelessWidget {
       );
     }
 
+    final previewTransactions = transactions.take(3).toList();
     final timeFormatter = DateFormat('h:mm a');
     final lang = context.appLanguage;
 
@@ -721,37 +750,69 @@ class _RecentTransactionsSection extends StatelessWidget {
                   l10n.recentTransactions,
                   style: AppTextStyles.titleMedium,
                 ),
-                Text(
-                  lang == AppLanguage.tamil
-                      ? 'சமீபத்திய ${transactions.length}'
-                      : 'Latest ${transactions.length}',
-                  style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AllTransactionsScreen(),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.viewAll,
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 12,
+                        color: colors.primary,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             const Divider(),
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: transactions.length,
+              itemCount: previewTransactions.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
-                final item = transactions[index];
-                final isToday = MetricsService.isSameDay(item.sale.createdAt, DateTime.now());
+                final item = previewTransactions[index];
+                final isToday = MetricsService.isSameDay(
+                    item.sale.createdAt, DateTime.now());
                 final timeDisplay = isToday
                     ? '${l10n.today}, ${timeFormatter.format(item.sale.createdAt)}'
-                    : AppDateFormatter.formatDateTime(item.sale.createdAt, language: lang);
+                    : AppDateFormatter.formatDateTime(item.sale.createdAt,
+                        language: lang);
 
                 final isVoice = item.sale.source == 'voice';
+                final paymentMode = item.sale.paymentMode.isNotEmpty
+                    ? item.sale.paymentMode
+                    : l10n.cash;
 
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  onTap: () => showSaleDetailSheet(context, ref, item.sale),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   leading: Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: isVoice ? colors.primaryContainer : colors.surfaceContainerHigh,
+                      color: isVoice
+                          ? colors.primaryContainer
+                          : colors.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -765,7 +826,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                     style: AppTextStyles.titleMedium.copyWith(fontSize: 15),
                   ),
                   subtitle: Text(
-                    '$timeDisplay • ${item.itemCount} ${item.itemCount == 1 ? 'item' : 'items'} (${item.sale.source})',
+                    '$timeDisplay • ${item.itemCount} ${item.itemCount == 1 ? 'item' : 'items'} • $paymentMode',
                     style: AppTextStyles.bodySmall,
                   ),
                   trailing: Text(
@@ -779,6 +840,146 @@ class _RecentTransactionsSection extends StatelessWidget {
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModernVoiceFab extends ConsumerStatefulWidget {
+  final bool isExpanded;
+
+  const _ModernVoiceFab({required this.isExpanded});
+
+  @override
+  ConsumerState<_ModernVoiceFab> createState() => _ModernVoiceFabState();
+}
+
+class _ModernVoiceFabState extends ConsumerState<_ModernVoiceFab>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+    _pulseAnimation = CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOutSine,
+    );
+    _pulseController.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l10n = context.l10n;
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Pause pulsing animation when Home tab is not visible
+    final currentTab = ref.watch(selectedTabProvider);
+    final isHomeVisible = currentTab == 0;
+    if (isHomeVisible) {
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+    } else {
+      if (_pulseController.isAnimating) {
+        _pulseController.stop();
+      }
+    }
+
+    final gradientColors = isDark
+        ? [colors.primary, colors.primaryContainer]
+        : [colors.primary, colors.onPrimaryContainer];
+
+    return AnimatedBuilder(
+      animation: _pulseAnimation,
+      builder: (context, child) {
+        final pulseVal = _pulseAnimation.value;
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(34),
+            boxShadow: [
+              BoxShadow(
+                color: colors.primary
+                    .withValues(alpha: 0.28 * (1.0 - pulseVal * 0.45)),
+                blurRadius: 10 + pulseVal * 10,
+                spreadRadius: 2 + pulseVal * 4,
+              ),
+              BoxShadow(
+                color: colors.shadow.withValues(alpha: 0.2),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(32),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(32),
+          onTap: () {
+            if (ref.read(autoStartVoiceOnHomeMicTapProvider)) {
+              ref.read(autoStartVoiceOnAssistantTabProvider.notifier).trigger();
+            }
+            ref.read(selectedTabProvider.notifier).setTab(2);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            height: 64,
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.isExpanded ? 20 : 18,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(32),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradientColors,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.mic_rounded,
+                  size: 28,
+                  color: colors.onPrimary,
+                ),
+                if (widget.isExpanded) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.askStockMind,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: colors.onPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
