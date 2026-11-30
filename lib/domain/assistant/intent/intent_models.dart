@@ -8,6 +8,7 @@ enum AssistantIntent {
   updateStock,
   todaySales,
   monthlyProfit,
+  periodComparison,
   bestSeller,
   slowMovers,
   lowStock,
@@ -38,6 +39,8 @@ class ParsedEntities {
   final double? quantity;
   final String? unit;
   final String? period;
+  final String? comparisonPeriod;
+  final bool isComparison;
   final bool productAmbiguity;
   final List<ProductMatchCandidate> productCandidates;
   final List<ParsedBillItem>? billItems;
@@ -48,6 +51,8 @@ class ParsedEntities {
     this.quantity,
     this.unit,
     this.period,
+    this.comparisonPeriod,
+    this.isComparison = false,
     this.productAmbiguity = false,
     this.productCandidates = const [],
     this.billItems,
@@ -56,7 +61,7 @@ class ParsedEntities {
 
   @override
   String toString() {
-    return 'Product: ${product?.name}, Qty: $quantity, Unit: $unit, Period: $period, Ambig: $productAmbiguity';
+    return 'Product: ${product?.name}, Qty: $quantity, Unit: $unit, Period: $period, Comp: $comparisonPeriod, Ambig: $productAmbiguity';
   }
 }
 

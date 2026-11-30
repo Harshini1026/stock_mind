@@ -235,6 +235,55 @@ class AssistantStrings {
         ta: 'இன்னிக்கு விற்பனை ₹$todayTotal.',
       );
 
+  static LocalizedText periodSalesSummary({
+    required String periodEn,
+    required String periodTa,
+    required int revenue,
+    required int billsCount,
+  }) =>
+      LocalizedText(
+        en: '$periodEn sales are ₹$revenue ($billsCount bills).',
+        ta: '$periodTa விற்பனை ₹$revenue ($billsCount பில்கள்).',
+      );
+
+  static LocalizedText periodProfitSummary({
+    required String periodEn,
+    required String periodTa,
+    required int amount,
+    required int revenue,
+    required int expenses,
+    required bool isLoss,
+  }) {
+    if (isLoss) {
+      return LocalizedText(
+        en: '$periodEn estimated loss is ₹$amount. (Sales ₹$revenue, Expenses ₹$expenses).',
+        ta: '$periodTa உத்தேச நஷ்டம் ₹$amount. (விற்பனை ₹$revenue, செலவுகள் ₹$expenses).',
+      );
+    }
+    return LocalizedText(
+      en: '$periodEn estimated profit is ₹$amount. (Sales ₹$revenue, Expenses ₹$expenses).',
+      ta: '$periodTa உத்தேச லாபம் ₹$amount. (விற்பனை ₹$revenue, செலவுகள் ₹$expenses).',
+    );
+  }
+
+  static LocalizedText periodComparisonSummary({
+    required String p1En,
+    required String p1Ta,
+    required int rev1,
+    required String p2En,
+    required String p2Ta,
+    required int rev2,
+    required int diffPct,
+    required bool isHigher,
+  }) {
+    final compWordEn = isHigher ? 'higher' : 'lower';
+    final compWordTa = isHigher ? 'அதிகம்' : 'குறைவு';
+    return LocalizedText(
+      en: '$p1En sales are ₹$rev1 vs $p2En ₹$rev2 ($diffPct% $compWordEn).',
+      ta: '$p1Ta விற்பனை ₹$rev1, $p2Ta ₹$rev2 ($diffPct% $compWordTa).',
+    );
+  }
+
   static LocalizedText monthlyProfit(int profit, int revenue, int expenses) => LocalizedText(
         en: 'This month estimated profit is ₹$profit. (Sales ₹$revenue, Expenses ₹$expenses).',
         ta: 'இந்த மாத உத்தேச லாபம் ₹$profit. (விற்பனை ₹$revenue, செலவுகள் ₹$expenses).',

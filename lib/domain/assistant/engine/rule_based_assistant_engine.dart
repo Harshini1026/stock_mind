@@ -104,9 +104,13 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     }
 
     // 1. Fetch current product catalog to construct parser
+    final hasPending = pendingAction != null ||
+        pendingDraftAction != null ||
+        pendingClarification != null;
     final products = await productRepository.getAllProducts();
     final parser = IntentParser(products);
-    final parseResult = parser.parse(cleanText);
+    final parseResult =
+        parser.parse(cleanText, hasPendingConfirmation: hasPending);
 
     // 2. Handle Pending Confirmation Flow first if active
     if (pendingAction != null) {
@@ -263,6 +267,9 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       case AssistantIntent.monthlyProfit:
         return _handleMonthlyProfit(products, parseResult);
 
+      case AssistantIntent.periodComparison:
+        return _handlePeriodComparison(parseResult);
+
       case AssistantIntent.bestSeller:
         return _handleBestSeller(products, parseResult);
 
@@ -297,8 +304,12 @@ class RuleBasedAssistantEngine implements AssistantEngine {
       case AssistantIntent.confirmNo:
       case AssistantIntent.cancel:
         return _buildReply(
-          template: AssistantStrings.actionCancelled(),
+          template: const LocalizedText(
+            en: 'Nothing is currently pending to cancel. How can I help you?',
+            ta: 'ரத்து செய்ய எதுவும் நிலுவையில் இல்லை. நான் உங்களுக்கு எப்படி உதவட்டும்?',
+          ),
           kind: ReplyKind.info,
+          suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
           parseResult: parseResult,
         );
 
@@ -709,66 +720,270 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     );
   }
 
+  ({DateTime start, DateTime end, String en, String ta}) _getPeriodRange(
+    String? period,
+    DateTime now,
+  ) {
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59);
+
+    switch (period) {
+      case 'yesterday':
+        final yStart = todayStart.subtract(const Duration(days: 1));
+        final yEnd =
+            DateTime(yStart.year, yStart.month, yStart.day, 23, 59, 59);
+        return (start: yStart, end: yEnd, en: 'Yesterday', ta: 'நேற்றைய');
+      case 'this_week':
+        final start =
+            todayStart.subtract(Duration(days: todayStart.weekday - 1));
+        return (start: start, end: todayEnd, en: 'This week', ta: 'இந்த வார');
+      case 'last_week':
+        final thisWeekMon =
+            todayStart.subtract(Duration(days: todayStart.weekday - 1));
+        final lastWeekMon = thisWeekMon.subtract(const Duration(days: 7));
+        final lastWeekSun = DateTime(
+          thisWeekMon.year,
+          thisWeekMon.month,
+          thisWeekMon.day - 1,
+          23,
+          59,
+          59,
+        );
+        return (
+          start: lastWeekMon,
+          end: lastWeekSun,
+          en: 'Last week',
+          ta: 'கடந்த வார',
+        );
+      case 'this_month':
+        final start = DateTime(now.year, now.month, 1);
+        return (start: start, end: todayEnd, en: 'This month', ta: 'இந்த மாத');
+      case 'last_month':
+        final firstDayThisMonth = DateTime(now.year, now.month, 1);
+        final lastDayPrevMonth =
+            firstDayThisMonth.subtract(const Duration(days: 1));
+        final start = DateTime(
+          lastDayPrevMonth.year,
+          lastDayPrevMonth.month,
+          1,
+        );
+        final end = DateTime(
+          lastDayPrevMonth.year,
+          lastDayPrevMonth.month,
+          lastDayPrevMonth.day,
+          23,
+          59,
+          59,
+        );
+        return (
+          start: start,
+          end: end,
+          en: 'Last month',
+          ta: 'கடந்த மாத',
+        );
+      case 'last_7_days':
+        final start = todayStart.subtract(const Duration(days: 7));
+        return (
+          start: start,
+          end: todayEnd,
+          en: 'Last 7 days',
+          ta: 'கடந்த 7 நாட்கள்',
+        );
+      case 'last_30_days':
+        final start = todayStart.subtract(const Duration(days: 30));
+        return (
+          start: start,
+          end: todayEnd,
+          en: 'Last 30 days',
+          ta: 'கடந்த 30 நாட்கள்',
+        );
+      case 'today':
+      default:
+        return (start: todayStart, end: todayEnd, en: 'Today', ta: 'இன்றைய');
+    }
+  }
+
   Future<AssistantReply> _handleTodaySales(ParseResult parseResult) async {
     final now = DateTime.now();
+    final period = parseResult.entities.period;
+    final range = _getPeriodRange(period, now);
     final sales = await salesRepository.getAllSales();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
 
-    double todayTotal = 0.0;
-    double yesterdayTotal = 0.0;
+    final inRange = sales
+        .where(
+          (s) =>
+              !s.createdAt.isBefore(range.start) &&
+              !s.createdAt.isAfter(range.end),
+        )
+        .toList();
+    final total = inRange.fold(0.0, (acc, s) => acc + s.totalAmount);
+    final count = inRange.length;
 
-    for (final s in sales) {
-      final sDate = DateTime(s.createdAt.year, s.createdAt.month, s.createdAt.day);
-      if (sDate == today) {
-        todayTotal += s.totalAmount;
-      } else if (sDate == yesterday) {
-        yesterdayTotal += s.totalAmount;
-      }
-    }
+    // If default today, keep the yesterday percentage diff if available
+    if (period == null || period == 'today') {
+      final yesterdayStart = range.start.subtract(const Duration(days: 1));
+      final yesterdayEnd = DateTime(
+        yesterdayStart.year,
+        yesterdayStart.month,
+        yesterdayStart.day,
+        23,
+        59,
+        59,
+      );
+      final yesterdaySales = sales
+          .where(
+            (s) =>
+                !s.createdAt.isBefore(yesterdayStart) &&
+                !s.createdAt.isAfter(yesterdayEnd),
+          )
+          .toList();
+      final yesterdayTotal =
+          yesterdaySales.fold(0.0, (acc, s) => acc + s.totalAmount);
 
-    LocalizedText replyTemplate;
-    if (yesterdayTotal > 0) {
-      final diff = todayTotal - yesterdayTotal;
-      final pct = ((diff.abs() / yesterdayTotal) * 100).round();
-      if (diff >= 0) {
-        replyTemplate = AssistantStrings.todaySalesDiffHigher(todayTotal.toInt(), pct);
+      LocalizedText replyTemplate;
+      if (yesterdayTotal > 0) {
+        final diff = total - yesterdayTotal;
+        final pct = ((diff.abs() / yesterdayTotal) * 100).round();
+        if (diff >= 0) {
+          replyTemplate = AssistantStrings.todaySalesDiffHigher(
+            total.toInt(),
+            pct,
+          );
+        } else {
+          replyTemplate = AssistantStrings.todaySalesDiffLower(
+            total.toInt(),
+            pct,
+          );
+        }
       } else {
-        replyTemplate = AssistantStrings.todaySalesDiffLower(todayTotal.toInt(), pct);
+        replyTemplate =
+            AssistantStrings.todaySalesNoYesterday(total.toInt());
       }
-    } else {
-      replyTemplate = AssistantStrings.todaySalesNoYesterday(todayTotal.toInt());
+
+      return _buildReply(
+        template: replyTemplate,
+        kind: ReplyKind.info,
+        suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
+        parseResult: parseResult,
+      );
     }
+
+    final template = AssistantStrings.periodSalesSummary(
+      periodEn: range.en,
+      periodTa: range.ta,
+      revenue: total.toInt(),
+      billsCount: count,
+    );
 
     return _buildReply(
-      template: replyTemplate,
+      template: template,
       kind: ReplyKind.info,
       suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
     );
   }
 
-  Future<AssistantReply> _handleMonthlyProfit(List<Product> products, ParseResult parseResult) async {
+  Future<AssistantReply> _handleMonthlyProfit(
+    List<Product> products,
+    ParseResult parseResult,
+  ) async {
     final now = DateTime.now();
+    final period = parseResult.entities.period;
+    final range = _getPeriodRange(period ?? 'this_month', now);
+
     final sales = await salesRepository.getAllSales();
     final saleItems = await salesRepository.watchAllSaleItems().first;
     final expenses = await expenseRepository.getAllExpenses();
 
-    final report = analyticsService.monthlyReport(
-      products,
-      saleItems,
-      sales,
-      expenses,
-      year: now.year,
-      month: now.month,
+    final inRangeSales = sales
+        .where(
+          (s) =>
+              !s.createdAt.isBefore(range.start) &&
+              !s.createdAt.isAfter(range.end),
+        )
+        .toList();
+    final inRangeSaleIds = inRangeSales.map((s) => s.id).toSet();
+    final inRangeItems =
+        saleItems.where((i) => inRangeSaleIds.contains(i.saleId)).toList();
+    final inRangeExpenses = expenses
+        .where(
+          (e) =>
+              !e.date.isBefore(range.start) &&
+              !e.date.isAfter(range.end),
+        )
+        .toList();
+
+    final revenue = inRangeSales.fold(0.0, (acc, s) => acc + s.totalAmount);
+    final expenseTotal = inRangeExpenses.fold(0.0, (acc, e) => acc + e.amount);
+
+    final productMap = {for (final p in products) p.id: p};
+    double costTotal = 0.0;
+    for (final item in inRangeItems) {
+      final p = productMap[item.productId];
+      final costPrice = p?.costPrice ?? (item.unitPrice * 0.75);
+      costTotal += costPrice * item.quantity;
+    }
+
+    final netProfit = revenue - costTotal - expenseTotal;
+    final isLoss = netProfit < 0;
+
+    final template = AssistantStrings.periodProfitSummary(
+      periodEn: range.en,
+      periodTa: range.ta,
+      amount: netProfit.abs().toInt(),
+      revenue: revenue.toInt(),
+      expenses: expenseTotal.toInt(),
+      isLoss: isLoss,
     );
 
     return _buildReply(
-      template: AssistantStrings.monthlyProfit(
-        report.estimatedProfit.toInt(),
-        report.revenue.toInt(),
-        report.expensesTotal.toInt(),
-      ),
+      template: template,
+      kind: ReplyKind.info,
+      suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
+      parseResult: parseResult,
+    );
+  }
+
+  Future<AssistantReply> _handlePeriodComparison(ParseResult parseResult) async {
+    final now = DateTime.now();
+    final p1 = parseResult.entities.period ?? 'this_week';
+    final p2 = parseResult.entities.comparisonPeriod ?? 'last_week';
+
+    final r1 = _getPeriodRange(p1, now);
+    final r2 = _getPeriodRange(p2, now);
+
+    final sales = await salesRepository.getAllSales();
+    final s1 = sales
+        .where(
+          (s) => !s.createdAt.isBefore(r1.start) && !s.createdAt.isAfter(r1.end),
+        )
+        .toList();
+    final s2 = sales
+        .where(
+          (s) => !s.createdAt.isBefore(r2.start) && !s.createdAt.isAfter(r2.end),
+        )
+        .toList();
+
+    final rev1 = s1.fold(0.0, (acc, s) => acc + s.totalAmount);
+    final rev2 = s2.fold(0.0, (acc, s) => acc + s.totalAmount);
+
+    final diff = rev1 - rev2;
+    final diffPct = rev2 > 0 ? ((diff.abs() / rev2) * 100).round() : 100;
+    final isHigher = diff >= 0;
+
+    final template = AssistantStrings.periodComparisonSummary(
+      p1En: r1.en,
+      p1Ta: r1.ta,
+      rev1: rev1.toInt(),
+      p2En: r2.en,
+      p2Ta: r2.ta,
+      rev2: rev2.toInt(),
+      diffPct: diffPct,
+      isHigher: isHigher,
+    );
+
+    return _buildReply(
+      template: template,
       kind: ReplyKind.info,
       suggestedChips: AssistantStrings.suggestionChips(_currentLanguage),
       parseResult: parseResult,
@@ -964,11 +1179,17 @@ class RuleBasedAssistantEngine implements AssistantEngine {
         fresh.safetyStock.toInt(),
       ),
       kind: ReplyKind.info,
-      suggestedChips: [
-        '${fresh.name} sell pannu',
-        'Add stock ${fresh.name}',
-        'Today sales',
-      ],
+      suggestedChips: _currentLanguage == AppLanguage.tamil
+          ? [
+              '1 ${fresh.name} விற்பனை',
+              'ஸ்டாக் சேர் ${fresh.name}',
+              'இன்னிக்கு விற்பனை',
+            ]
+          : [
+              'Sell 1 ${fresh.name}',
+              'Add stock ${fresh.name}',
+              "Today's sales",
+            ],
       parseResult: parseResult,
     );
   }
