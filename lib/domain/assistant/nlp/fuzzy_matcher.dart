@@ -128,6 +128,10 @@ class FuzzyMatcher {
 
     final jw = jaroWinklerSimilarity(q, t);
     final lev = levenshteinSimilarity(q, t);
-    return (jw * 0.6) + (lev * 0.4);
+
+    // If Levenshtein edit similarity is too low, words are structurally different
+    if (lev < 0.65) return lev;
+
+    return (jw * 0.5) + (lev * 0.5);
   }
 }

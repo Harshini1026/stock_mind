@@ -168,16 +168,13 @@ class ShopSnapshotBuilder {
       final prof = rev - cogs - exp;
 
       return {
-        'revenue': rev.round(),
-        'revenueDisplay': formatRoundRupees(rev),
-        'productCost': cogs.round(),
-        'productCostDisplay': formatRoundRupees(cogs),
-        'expenses': exp.round(),
-        'expensesDisplay': formatRoundRupees(exp),
+        'rev': rev.round(),
+        'revDisplay': formatRoundRupees(rev),
+        'cogs': cogs.round(),
+        'exp': exp.round(),
         'profit': prof.round(),
         'profitDisplay': formatRoundRupees(prof),
-        'billsCount': periodSales.length,
-        'billsDisplay': '${periodSales.length} bills',
+        'bills': periodSales.length,
       };
     }
 
@@ -226,19 +223,19 @@ class ShopSnapshotBuilder {
       } else {
         list.sort((a, b) => (b['revenue'] as int).compareTo(a['revenue'] as int));
       }
-      return list.take(5).toList();
+      return list.take(1).toList();
     }
 
-    final top5 = {
+    final topProducts = {
       'units7d': getTopSelling(7, true),
       'revenue7d': getTopSelling(7, false),
       'units30d': getTopSelling(30, true),
       'revenue30d': getTopSelling(30, false),
     };
 
-    // 4. Slow Movers (top 5) with locked capital & safe discount
+    // 4. Slow Movers (top 3) with locked capital & safe discount
     final slowMoversAnalysis = analyticsService.slowMovers(products, saleItems, sales, now);
-    final slowMovers = slowMoversAnalysis.take(5).map((sm) {
+    final slowMovers = slowMoversAnalysis.take(3).map((sm) {
       final lockedCapital = sm.product.stock * sm.product.costPrice;
       final safeDiscount = sm.product.sellingPrice > sm.product.costPrice ? 5 : 0;
       return {
@@ -253,7 +250,7 @@ class ShopSnapshotBuilder {
     }).toList();
 
     // 5. Low Stock Products
-    final lowStockItems = products.where((p) => p.stock <= p.safetyStock).take(8).map((p) {
+    final lowStockItems = products.where((p) => p.stock <= p.safetyStock).take(5).map((p) {
       final avg = analyticsService.averageDailySales(p.id, saleItems, sales, now);
       final daysLeft = avg > 0 ? (p.stock / avg).floor() : 99;
       final reorderQty = (p.safetyStock * 2 - p.stock).clamp(1.0, 999.0).ceil();
@@ -275,7 +272,7 @@ class ShopSnapshotBuilder {
     final expiringCutoff = now.add(const Duration(days: 30));
     final expiringList = products
         .where((p) => p.expiryDate != null && p.expiryDate!.isBefore(expiringCutoff))
-        .take(5)
+        .take(3)
         .map((p) {
           final diff = p.expiryDate!.difference(now).inDays;
           return {
@@ -288,8 +285,8 @@ class ShopSnapshotBuilder {
         })
         .toList();
 
-    // 7. 7-Day Demand Forecast for Top 6 Products
-    final demandForecast = products.take(6).map((p) {
+    // 7. 7-Day Demand Forecast for Top 4 Products
+    final demandForecast = products.take(4).map((p) {
       final forecast = analyticsService.forecastNext7Days(p, saleItems, sales, now);
       return {
         'name': p.name,
@@ -301,25 +298,24 @@ class ShopSnapshotBuilder {
     }).toList();
 
     // 8. Compact Products Table (top catalog items)
-    final productsTable = products.take(20).map((p) {
+    final productsTable = products.take(6).map((p) {
       final avg = analyticsService.averageDailySales(p.id, saleItems, sales, now);
       return {
         'name': p.name,
-        'aliases': p.aliases,
         'unit': p.unit,
         'stock': p.stock.round(),
         'stockDisplay': '${p.stock.toInt()} ${p.unit}',
-        'safetyStock': p.safetyStock.round(),
-        'sellPrice': p.sellingPrice.round(),
+        'safety': p.safetyStock.round(),
+        'price': p.sellingPrice.round(),
         'priceDisplay': formatRoundRupees(p.sellingPrice),
-        'costPrice': p.costPrice.round(),
+        'cost': p.costPrice.round(),
         'costDisplay': formatRoundRupees(p.costPrice),
-        'dailySales': double.parse(avg.toStringAsFixed(1)),
+        'avg': double.parse(avg.toStringAsFixed(1)),
       };
     }).toList();
 
-    // 9. Recent 5 Sales
-    final recentSales = sales.take(5).map((s) {
+    // 9. Recent 3 Sales
+    final recentSales = sales.take(3).map((s) {
       return {
         'id': s.id,
         'total': s.totalAmount.round(),
@@ -335,7 +331,7 @@ class ShopSnapshotBuilder {
     for (final e in monthExpenses) {
       expenseMap[e.category] = (expenseMap[e.category] ?? 0.0) + e.amount;
     }
-    final expensesByCategory = expenseMap.entries.map((e) {
+    final expensesByCategory = expenseMap.entries.take(4).map((e) {
       return {
         'category': e.key,
         'amount': e.value.round(),
@@ -349,7 +345,7 @@ class ShopSnapshotBuilder {
       'totalCost': reorderBatch.totalEstimatedCost.round(),
       'totalCostDisplay': formatRoundRupees(reorderBatch.totalEstimatedCost),
       'itemsCount': reorderBatch.items.length,
-      'items': reorderBatch.items.take(4).map((i) {
+      'items': reorderBatch.items.take(3).map((i) {
         return {
           'name': i.product.name,
           'qty': i.suggestedQuantity.round(),
@@ -374,7 +370,7 @@ class ShopSnapshotBuilder {
       'shopName': shopName,
       'date': todayStr,
       'salesSummaries': salesSummaries,
-      'topProducts': top5,
+      'topProducts': topProducts,
       'slowMovers': slowMovers,
       'lowStock': lowStockItems,
       'expiring': expiringList,

@@ -244,6 +244,19 @@ class ProductMatcher {
     'release',
     'cinema',
     'chennai',
+    'our',
+    'ours',
+    'we',
+    'us',
+    'you',
+    'your',
+    'yours',
+    'business',
+    'trend',
+    'general',
+    'pacing',
+    'performance',
+    'shop',
   };
 
   /// Matches query against product names and aliases.
@@ -305,6 +318,7 @@ class ProductMatcher {
               if (qToken.length < 3) continue;
               for (final tToken in targetTokens) {
                 if (tToken.length < 3) continue;
+                if (qToken.length < 4 && tToken != qToken) continue;
 
                 final sim = FuzzyMatcher.compositeSimilarity(qToken, tToken);
                 final phonSim = FuzzyMatcher.compositeSimilarity(

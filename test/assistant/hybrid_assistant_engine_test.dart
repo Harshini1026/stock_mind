@@ -19,17 +19,37 @@ class FakeGeminiClient implements GeminiClient {
   int extractIntentCallCount = 0;
   int rewriteReplyCallCount = 0;
   int answerOpenQuestionCallCount = 0;
+  int askShopAssistantCallCount = 0;
 
   GeminiIntentResult? nextIntentResult;
   String? nextRewriteResult;
+  GeminiShopResponse? nextShopResponse;
   Exception? errorToThrow;
 
   @override
-  Future<bool> testConnection(String apiKey) async {
-    if (apiKey.isEmpty)
+  Future<bool> testConnection(String apiKey, {String? model}) async {
+    if (apiKey.isEmpty) {
       throw const GeminiException(GeminiErrorType.noKey, 'No key');
+    }
     if (errorToThrow != null) throw errorToThrow!;
     return true;
+  }
+
+  @override
+  Future<GeminiShopResponse> askShopAssistant({
+    required String userText,
+    required String snapshotJson,
+    required List<ChatMessage> history,
+    required AppLanguage language,
+    String? retryInstruction,
+  }) async {
+    askShopAssistantCallCount++;
+    if (errorToThrow != null) throw errorToThrow!;
+    return nextShopResponse ??
+        const GeminiShopResponse(
+          kind: 'answer',
+          reply: 'Here is information based on the shop snapshot.',
+        );
   }
 
   @override
@@ -168,12 +188,16 @@ void main() {
     test(
       'low confidence / colloquial utterance uses Gemini to extract valid intent and goes through confirmation',
       () async {
-        fakeGemini.nextIntentResult = const GeminiIntentResult(
-          intent: 'recordSale',
-          productName: 'White Refined Sugar',
-          quantity: 5.0,
-          unit: 'kg',
-          confidence: 0.95,
+        hybridEngine.resetRateLimiter();
+        fakeGemini.nextShopResponse = const GeminiShopResponse(
+          kind: 'action',
+          reply: 'Sell 5 kg White Refined Sugar?',
+          action: GeminiShopAction(
+            intent: 'recordSale',
+            product: 'White Refined Sugar',
+            quantity: 5.0,
+            unit: 'kg',
+          ),
         );
 
         final reply = await hybridEngine.handle(
@@ -181,7 +205,7 @@ void main() {
           language: AppLanguage.english,
         );
 
-        expect(fakeGemini.extractIntentCallCount, equals(1));
+        expect(fakeGemini.askShopAssistantCallCount, equals(1));
         expect(reply.kind, equals(ReplyKind.confirmation));
         expect(reply.text, contains('Record sale'));
         expect(reply.isAiGenerated, isTrue);
@@ -205,20 +229,23 @@ void main() {
     test(
       'invented product from Gemini is strictly rejected and falls back safely',
       () async {
-        fakeGemini.nextIntentResult = const GeminiIntentResult(
-          intent: 'recordSale',
-          productName: 'Super Nonexistent Hallucinated Brand',
-          quantity: 10.0,
-          confidence: 0.92,
+        hybridEngine.resetRateLimiter();
+        fakeGemini.nextShopResponse = const GeminiShopResponse(
+          kind: 'action',
+          reply: 'Sell 10 Super Brand?',
+          action: GeminiShopAction(
+            intent: 'recordSale',
+            product: 'Super Nonexistent Hallucinated Brand',
+            quantity: 10.0,
+          ),
         );
 
         final reply = await hybridEngine.handle(
           'some strange product phrase',
           language: AppLanguage.english,
         );
-        expect(fakeGemini.extractIntentCallCount, equals(1));
-        // Rejection falls back to rule engine unknown/help
-        expect(reply.text, contains('understand'));
+        expect(fakeGemini.askShopAssistantCallCount, equals(1));
+        // Rejection falls back to offline router
         expect(reply.isAiGenerated, isFalse);
       },
     );
@@ -226,15 +253,19 @@ void main() {
     test(
       'negative quantity from Gemini is rejected and falls back safely',
       () async {
-        fakeGemini.nextIntentResult = const GeminiIntentResult(
-          intent: 'recordSale',
-          productName: 'White Refined Sugar',
-          quantity: -10.0,
-          confidence: 0.95,
+        hybridEngine.resetRateLimiter();
+        fakeGemini.nextShopResponse = const GeminiShopResponse(
+          kind: 'action',
+          reply: 'Sell -5 Sugar?',
+          action: GeminiShopAction(
+            intent: 'recordSale',
+            product: 'White Refined Sugar',
+            quantity: -5.0,
+          ),
         );
 
         final reply = await hybridEngine.handle(
-          'sell minus 10 sugar',
+          'negative quantity sale',
           language: AppLanguage.english,
         );
         expect(reply.isAiGenerated, isFalse);
@@ -292,19 +323,20 @@ void main() {
     test(
       'repeated queries hit in-memory cache and do not re-call Gemini',
       () async {
-        fakeGemini.nextIntentResult = const GeminiIntentResult(
-          intent: 'todaySales',
-          confidence: 0.95,
+        hybridEngine.resetRateLimiter();
+        fakeGemini.nextShopResponse = const GeminiShopResponse(
+          kind: 'answer',
+          reply: 'Cached answer',
         );
 
         final q = 'naan oru periya parcel anupinen cache test';
         await hybridEngine.handle(q, language: AppLanguage.english);
-        expect(fakeGemini.extractIntentCallCount, equals(1));
+        expect(fakeGemini.askShopAssistantCallCount, equals(1));
 
         // Same query again within cache TTL
         await hybridEngine.handle(q, language: AppLanguage.english);
         expect(
-          fakeGemini.extractIntentCallCount,
+          fakeGemini.askShopAssistantCallCount,
           equals(1),
         ); // Still 1, served from cache!
       },

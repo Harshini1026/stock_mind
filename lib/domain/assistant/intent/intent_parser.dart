@@ -898,7 +898,7 @@ class IntentParser {
       return 0.98;
     }
 
-    return 0.80;
+    return 0.50;
   }
 
   double _scoreRecordSale(

@@ -444,6 +444,12 @@ class HybridAssistantEngine implements AssistantEngine {
     return true;
   }
 
+  @visibleForTesting
+  void resetRateLimiter() {
+    _requestTimestamps.clear();
+    _cache.clear();
+  }
+
   void _storeInCache(String key, AssistantReply reply) {
     _cache[key] = _CacheEntry(reply, DateTime.now().add(const Duration(seconds: 30)));
     if (_cache.length > 50) {
