@@ -3,6 +3,7 @@ enum GeminiErrorType {
   noKey,
   offline,
   quotaExceeded,
+  modelNotFound,
   timeout,
   badResponse,
   other,
@@ -66,15 +67,26 @@ class GeminiIntentResult {
       'GeminiIntentResult(intent: $intent, product: $productName, qty: $quantity, conf: $confidence)';
 }
 
-/// Audit trace for developer inspectability.
+/// Audit trace for developer inspectability and diagnostics.
 class GeminiTrace {
-  final String source; // 'rule' or 'gemini'
+  final String source; // 'rule' or 'gemini' or 'offline_router'
   final bool geminiCalled;
   final bool validated;
   final String? rejectionReason;
   final Duration latency;
   final bool numberGuardReplaced;
   final String? promptSummary;
+
+  // Comprehensive diagnostic trace fields
+  final String rawTranscript;
+  final String normalizedText;
+  final String ruleIntent;
+  final double ruleConfidence;
+  final String? matchedProduct;
+  final double? productScore;
+  final String? geminiCallReason;
+  final String? errorType;
+  final int? snapshotSize;
 
   const GeminiTrace({
     required this.source,
@@ -84,10 +96,50 @@ class GeminiTrace {
     this.latency = Duration.zero,
     this.numberGuardReplaced = false,
     this.promptSummary,
+    this.rawTranscript = '',
+    this.normalizedText = '',
+    this.ruleIntent = '',
+    this.ruleConfidence = 0.0,
+    this.matchedProduct,
+    this.productScore,
+    this.geminiCallReason,
+    this.errorType,
+    this.snapshotSize,
   });
 
   @override
   String toString() {
-    return 'Source: $source, GeminiCalled: $geminiCalled, Validated: $validated, GuardReplaced: $numberGuardReplaced, Latency: ${latency.inMilliseconds}ms';
+    final buffer = StringBuffer();
+    buffer.writeln('• Source: $source (Gemini called: $geminiCalled)');
+    if (geminiCallReason != null) {
+      buffer.writeln('• AI Routing: $geminiCallReason');
+    }
+    if (rawTranscript.isNotEmpty) {
+      buffer.writeln('• Transcript: "$rawTranscript"');
+    }
+    if (normalizedText.isNotEmpty) {
+      buffer.writeln('• Normalized: "$normalizedText"');
+    }
+    if (ruleIntent.isNotEmpty) {
+      buffer.writeln('• Rule Intent: $ruleIntent (${(ruleConfidence * 100).toStringAsFixed(1)}%)');
+    }
+    if (matchedProduct != null) {
+      final scoreStr = productScore != null ? ' [score: ${productScore!.toStringAsFixed(2)}]' : '';
+      buffer.writeln('• Product Match: "$matchedProduct"$scoreStr');
+    }
+    if (snapshotSize != null && snapshotSize! > 0) {
+      buffer.writeln('• Snapshot Size: $snapshotSize B (${(snapshotSize! / 1024).toStringAsFixed(2)} KB)');
+    }
+    if (errorType != null) {
+      buffer.writeln('• Error: $errorType');
+    }
+    if (rejectionReason != null) {
+      buffer.writeln('• Note: $rejectionReason');
+    }
+    if (numberGuardReplaced) {
+      buffer.writeln('• Number Guard: Triggered & Replaced');
+    }
+    buffer.write('• Latency: ${latency.inMilliseconds}ms');
+    return buffer.toString();
   }
 }

@@ -68,7 +68,7 @@ class HybridAssistantEngine implements AssistantEngine {
     final parser = IntentParser(products);
     final ruleParseResult = parser.parse(cleanText);
 
-    // If Rule Parser has HIGH confidence (>= 0.72), execute directly with ZERO Gemini call!
+    // If Rule Parser has HIGH confidence (>= 0.75), execute directly with ZERO Gemini call!
     if (ruleParseResult.confidenceLevel == ConfidenceLevel.high) {
       final reply = await ruleEngine.handle(cleanText, language: language);
       return _tagOfflineReply(
@@ -77,6 +77,12 @@ class HybridAssistantEngine implements AssistantEngine {
           source: 'rule',
           geminiCalled: false,
           validated: true,
+          rawTranscript: cleanText,
+          normalizedText: ruleParseResult.normalizedText,
+          ruleIntent: ruleParseResult.intent.name,
+          ruleConfidence: ruleParseResult.confidence,
+          matchedProduct: ruleParseResult.entities.product?.name,
+          geminiCallReason: 'Strong rule match (zero Gemini calls)',
           latency: stopwatch.elapsed,
         ),
       );
@@ -86,17 +92,41 @@ class HybridAssistantEngine implements AssistantEngine {
     final enabled = await isGeminiEnabled();
     final key = (await getApiKey())?.trim();
     final hasKey = key != null && key.isNotEmpty;
+    final rateLimitPassed = _checkRateLimit();
 
-    if (!enabled || !hasKey || !_checkRateLimit()) {
+    if (!enabled || !hasKey || !rateLimitPassed) {
       // Fallback to rule engine (Offline mode)
       final reply = await ruleEngine.handle(cleanText, language: language);
+      final isRateLimited = enabled && hasKey && !rateLimitPassed;
+      final notice = isRateLimited
+          ? (language == VoiceLanguage.tamil
+              ? '[AI இலவச வரம்பு எட்டப்பட்டது. ஆஃப்லைன் தகவல்]\n\n'
+              : '[AI rate limit reached for free tier. Using offline data]\n\n')
+          : '';
+
       return _tagOfflineReply(
-        reply,
+        reply.copyWith(
+          text: '$notice${reply.text}',
+          spokenText: reply.spokenText,
+        ),
         trace: GeminiTrace(
           source: 'rule',
           geminiCalled: false,
           validated: false,
-          rejectionReason: !enabled ? 'Gemini disabled' : (!hasKey ? 'No API key' : 'Rate limited'),
+          rawTranscript: cleanText,
+          normalizedText: ruleParseResult.normalizedText,
+          ruleIntent: ruleParseResult.intent.name,
+          ruleConfidence: ruleParseResult.confidence,
+          matchedProduct: ruleParseResult.entities.product?.name,
+          geminiCallReason: !enabled
+              ? 'AI toggle is off'
+              : (!hasKey ? 'No API key configured' : 'Local rate limit exceeded (12 RPM)'),
+          errorType: isRateLimited
+              ? 'quota or rate limit'
+              : (!hasKey ? 'no key' : (!enabled ? 'toggle off' : null)),
+          rejectionReason: !enabled
+              ? 'Gemini disabled'
+              : (!hasKey ? 'No API key' : 'Rate limited: 12 requests/min free tier reached'),
           latency: stopwatch.elapsed,
         ),
       );
@@ -135,6 +165,13 @@ class HybridAssistantEngine implements AssistantEngine {
             source: 'gemini_fallback_to_rule',
             geminiCalled: true,
             validated: false,
+            rawTranscript: cleanText,
+            normalizedText: ruleParseResult.normalizedText,
+            ruleIntent: ruleParseResult.intent.name,
+            ruleConfidence: ruleParseResult.confidence,
+            matchedProduct: ruleParseResult.entities.product?.name,
+            geminiCallReason: 'Gemini output rejected by validation gate',
+            errorType: 'bad response',
             rejectionReason: 'Invalid intent or invented product rejected',
             latency: stopwatch.elapsed,
           ),
@@ -154,6 +191,12 @@ class HybridAssistantEngine implements AssistantEngine {
           source: 'gemini',
           geminiCalled: true,
           validated: true,
+          rawTranscript: cleanText,
+          normalizedText: ruleParseResult.normalizedText,
+          ruleIntent: validated.intent.name,
+          ruleConfidence: validated.confidence,
+          matchedProduct: validated.entities.product?.name,
+          geminiCallReason: 'Gemini intent validated & executed successfully',
           latency: stopwatch.elapsed,
         ),
         isAiGenerated: true,
@@ -164,6 +207,18 @@ class HybridAssistantEngine implements AssistantEngine {
       return aiReply;
     } catch (e) {
       debugPrint('Gemini call failed safely: $e');
+      String errorType = 'other';
+      if (e is GeminiException) {
+        errorType = switch (e.type) {
+          GeminiErrorType.noKey => 'no key',
+          GeminiErrorType.offline => 'offline',
+          GeminiErrorType.quotaExceeded => 'quota or rate limit',
+          GeminiErrorType.modelNotFound => 'model not found',
+          GeminiErrorType.timeout => 'timeout',
+          GeminiErrorType.badResponse => 'bad response',
+          GeminiErrorType.other => 'other',
+        };
+      }
       // Safe fallback to rule engine
       final reply = await ruleEngine.handle(cleanText, language: language);
       return _tagOfflineReply(
@@ -172,6 +227,13 @@ class HybridAssistantEngine implements AssistantEngine {
           source: 'gemini_error_fallback_to_rule',
           geminiCalled: true,
           validated: false,
+          rawTranscript: cleanText,
+          normalizedText: ruleParseResult.normalizedText,
+          ruleIntent: ruleParseResult.intent.name,
+          ruleConfidence: ruleParseResult.confidence,
+          matchedProduct: ruleParseResult.entities.product?.name,
+          geminiCallReason: 'Gemini exception encountered: $e',
+          errorType: errorType,
           rejectionReason: e.toString(),
           latency: stopwatch.elapsed,
         ),

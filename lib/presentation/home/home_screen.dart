@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/l10n/app_date_formatter.dart';
+import '../../core/l10n/app_display_formatters.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
@@ -56,10 +57,13 @@ class _HomeDashboardContent extends ConsumerWidget {
     final lang = ref.watch(appLanguageProvider);
     final profile = ref.watch(shopProfileProvider);
     final salesAsync = ref.watch(allSalesStreamProvider);
-    final formattedDate =
-        AppDateFormatter.formatHeaderDate(now, language: lang);
+    final formattedDate = AppDateFormatter.formatHeaderDate(
+      now,
+      language: lang,
+    );
 
-    final todayBillsCount = salesAsync.value?.where((sale) {
+    final todayBillsCount =
+        salesAsync.value?.where((sale) {
           final dt = sale.createdAt;
           return dt.year == now.year &&
               dt.month == now.month &&
@@ -73,10 +77,7 @@ class _HomeDashboardContent extends ConsumerWidget {
         // 1. HEADER (avatar, greeting + owner name, gear button, date)
         FadeSlideIn(
           offset: const Offset(0, 0.04),
-          child: _HomeHeader(
-            profile: profile,
-            dateString: formattedDate,
-          ),
+          child: _HomeHeader(profile: profile, dateString: formattedDate),
         ),
 
         const SizedBox(height: 16),
@@ -87,7 +88,7 @@ class _HomeDashboardContent extends ConsumerWidget {
           child: _HomeHeroCard(metrics: metrics),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         // 3. BANNER CAROUSEL (above Today's overview)
         FadeSlideIn(
@@ -106,7 +107,7 @@ class _HomeDashboardContent extends ConsumerWidget {
           ),
         ),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         // 5. LOW STOCK ALERTS (horizontal list max 5, navy first, View All opens inventory low-stock)
         const FadeSlideIn(
@@ -114,7 +115,7 @@ class _HomeDashboardContent extends ConsumerWidget {
           child: _LowStockAlertsSection(),
         ),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         // 6. SALES TREND (smooth curved line chart with gradient fill, highlighted today, touch tooltip)
         FadeSlideIn(
@@ -122,7 +123,7 @@ class _HomeDashboardContent extends ConsumerWidget {
           child: _SalesTrendLineChartCard(salesPoints: metrics.salesLast7Days),
         ),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         // 7. RECENT TRANSACTIONS (latest 3 with icon tiles, View all opens All Transactions)
         FadeSlideIn(
@@ -143,17 +144,15 @@ class _HomeHeader extends StatelessWidget {
   final ShopProfile profile;
   final String dateString;
 
-  const _HomeHeader({
-    required this.profile,
-    required this.dateString,
-  });
+  const _HomeHeader({required this.profile, required this.dateString});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final lang = context.appLanguage;
-    final hasName = (profile.customOwnerName != null &&
+    final hasName =
+        (profile.customOwnerName != null &&
             profile.customOwnerName!.trim().isNotEmpty) ||
         (profile.customShopName != null &&
             profile.customShopName!.trim().isNotEmpty);
@@ -177,10 +176,7 @@ class _HomeHeader extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      colors.primary,
-                      colors.tertiary,
-                    ],
+                    colors: [colors.primary, colors.tertiary],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -297,6 +293,7 @@ class _HomeHeroCard extends StatelessWidget {
     final trendLabel = l10n.trendVsYesterday(pctString);
 
     return Container(
+      constraints: const BoxConstraints(minHeight: 104, maxHeight: 120),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadii.card),
         boxShadow: isDark
@@ -313,46 +310,38 @@ class _HomeHeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.card),
         child: Stack(
           children: [
-            // Background & Right-half blended image
+            // Background gradient only (no big picture or scene illustration)
             Positioned.fill(
               child: Container(
-                decoration: BoxDecoration(
-                  gradient: HeroGradient.of(context),
-                ),
+                decoration: BoxDecoration(gradient: HeroGradient.of(context)),
               ),
             ),
+
+            // Subtle translucent circle decoration in corner
             Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: 140,
-              child: AppImage(
-                assetPath: AppAssets.shopVoice,
-                fallbackGradient: HeroGradient.of(context),
-                overlayGradient: LinearGradient(
-                  colors: [
-                    AppColors.navy.withValues(alpha: 0.98),
-                    AppColors.navy.withValues(alpha: 0.5),
-                    Colors.transparent,
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+              right: -24,
+              bottom: -24,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.05),
                 ),
               ),
             ),
 
-            // Compact content: Amount & Trend on left, New Bill button on right
+            // Single row layout with padding 16
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 14.0,
-              ),
+              padding: const EdgeInsets.all(16.0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Left: Sales label, trend chip, and amount
+                  // Left: label, trend chip and large bold amount
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Wrap(
@@ -364,7 +353,7 @@ class _HomeHeroCard extends StatelessWidget {
                               l10n.statTodaySales,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                               maxLines: 1,
@@ -384,10 +373,11 @@ class _HomeHeroCard extends StatelessWidget {
                             formatRupees(metrics.todaySales),
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 24,
+                              fontSize: 26,
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
                             ),
+                            maxLines: 1,
                           ),
                         ),
                       ],
@@ -396,7 +386,7 @@ class _HomeHeroCard extends StatelessWidget {
 
                   const SizedBox(width: 12),
 
-                  // Right: Compact New Bill button
+                  // Right: White pill "New Bill" button (height 44), vertically centered
                   PressableScale(
                     onTap: () {
                       Navigator.push(
@@ -407,15 +397,15 @@ class _HomeHeroCard extends StatelessWidget {
                       );
                     },
                     child: Container(
-                      height: 42,
+                      height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 6,
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -680,7 +670,7 @@ class _LowStockAlertsSection extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             if (lowStockProducts.isEmpty)
               TintedCard(
                 margin: EdgeInsets.zero,
@@ -755,18 +745,20 @@ class _LowStockCompactCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final semantics = context.semanticColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final bg = isNavy
         ? AppColors.navy
         : (isDark ? colors.surfaceContainer : AppColors.lightSurfaceContainer);
     final textColor = isNavy ? Colors.white : colors.onSurface;
-    final subtextColor =
-        isNavy ? Colors.white.withValues(alpha: 0.8) : colors.onSurfaceVariant;
+    final subtextColor = isNavy
+        ? Colors.white.withValues(alpha: 0.8)
+        : colors.onSurfaceVariant;
 
     final progress = product.safetyStock > 0
         ? (product.stock / (product.safetyStock * 1.5))
-            .clamp(0.0, 1.0)
-            .toDouble()
+              .clamp(0.0, 1.0)
+              .toDouble()
         : 0.0;
 
     return Material(
@@ -798,21 +790,16 @@ class _LowStockCompactCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: semantics.error.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                        ),
-                        child: Text(
-                          '${product.stock.toStringAsFixed(0)} left',
-                          style: TextStyle(
-                            color: semantics.error,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                      StatusChip(
+                        label: l10n.stockRemaining(
+                          product.stock.toStringAsFixed(
+                            product.stock % 1 == 0 ? 0 : 1,
                           ),
                         ),
+                        type: product.stock <= 0
+                            ? StockStatusType.expired
+                            : StockStatusType.lowStock,
+                        isCompact: true,
                       ),
                       Icon(
                         Icons.warning_amber_rounded,
@@ -841,7 +828,7 @@ class _LowStockCompactCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${product.stock.toStringAsFixed(0)} / ${product.safetyStock.toStringAsFixed(0)} ${product.unit}',
+                    '${product.stock.toStringAsFixed(0)} / ${product.safetyStock.toStringAsFixed(0)} ${context.formatUnit(product.unit)}',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
@@ -953,7 +940,7 @@ class _SalesTrendLineChartCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           SizedBox(
             height: 180,
             child: LineChart(
@@ -1076,7 +1063,8 @@ class _SalesTrendLineChartCard extends StatelessWidget {
                     dotData: FlDotData(
                       show: true,
                       getDotPainter: (spot, percent, barData, index) {
-                        final isToday = index == salesPoints.length - 1 ||
+                        final isToday =
+                            index == salesPoints.length - 1 ||
                             salesPoints[index].isToday;
                         if (isToday) {
                           return FlDotCirclePainter(
@@ -1130,10 +1118,7 @@ class _RecentTransactionsSection extends ConsumerWidget {
               color: colors.onSurfaceVariant.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 8),
-            Text(
-              l10n.noTransactionsYet,
-              style: AppTextStyles.bodyMedium,
-            ),
+            Text(l10n.noTransactionsYet, style: AppTextStyles.bodyMedium),
           ],
         ),
       );
@@ -1268,10 +1253,7 @@ class _HomeErrorState extends StatelessWidget {
           children: [
             Icon(Icons.error_outline_rounded, size: 48, color: colors.error),
             const SizedBox(height: 12),
-            Text(
-              l10n.failedToLoadDashboard,
-              style: AppTextStyles.titleMedium,
-            ),
+            Text(l10n.failedToLoadDashboard, style: AppTextStyles.titleMedium),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,

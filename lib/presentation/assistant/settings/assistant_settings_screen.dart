@@ -21,6 +21,7 @@ class AssistantSettingsScreen extends ConsumerStatefulWidget {
 class _AssistantSettingsScreenState
     extends ConsumerState<AssistantSettingsScreen> {
   final TextEditingController _apiKeyController = TextEditingController();
+  final TextEditingController _modelController = TextEditingController();
   bool _obscureKey = true;
   bool _isTesting = false;
   String? _testSuccessMessage;
@@ -29,16 +30,17 @@ class _AssistantSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _loadKey();
+    _loadKeyAndModel();
   }
 
   @override
   void dispose() {
     _apiKeyController.dispose();
+    _modelController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadKey() async {
+  Future<void> _loadKeyAndModel() async {
     final storage = ref.read(secureStorageProvider);
     final key = await storage.read(key: AiConfig.secureStorageApiKey);
     if (key != null && key.isNotEmpty) {
@@ -50,6 +52,11 @@ class _AssistantSettingsScreenState
         _apiKeyController.text = AiConfig.envApiKey;
       });
     }
+
+    final currentModel = ref.read(geminiModelProvider);
+    setState(() {
+      _modelController.text = currentModel;
+    });
   }
 
   Future<void> _saveKey(String value) async {
@@ -62,8 +69,14 @@ class _AssistantSettingsScreenState
     }
   }
 
+  Future<void> _saveModel(String value) async {
+    await ref.read(geminiModelProvider.notifier).setModel(value);
+  }
+
   Future<void> _handleTestConnection() async {
     final key = _apiKeyController.text.trim();
+    final model = _modelController.text.trim();
+
     if (key.isEmpty) {
       setState(() {
         _testErrorMessage = 'Please enter an API key first.';
@@ -80,12 +93,17 @@ class _AssistantSettingsScreenState
 
     try {
       final client = ref.read(geminiClientProvider);
-      final ok = await client.testConnection(key);
+      final ok = await client.testConnection(
+        key,
+        model: model.isNotEmpty ? model : AiConfig.geminiModel,
+      );
       if (ok && mounted) {
         await _saveKey(key);
+        await _saveModel(model);
+        ref.read(aiStatusProvider.notifier).reportSuccess();
         setState(() {
           _testSuccessMessage =
-              'Connection successful! Gemini Flash is active.';
+              'Connection successful! Gemini ($model) is active.';
           _testErrorMessage = null;
         });
       }
@@ -95,11 +113,21 @@ class _AssistantSettingsScreenState
         if (e is GeminiException) {
           if (e.type == GeminiErrorType.quotaExceeded) {
             msg =
-                'Quota exceeded (HTTP 429). The app will run in offline mode.';
+                'Quota or rate limit exceeded (HTTP 429). The app will run in offline mode.';
+            ref.read(aiStatusProvider.notifier).reportError('quota or rate limit');
           } else if (e.type == GeminiErrorType.offline) {
             msg = 'Device is offline. Please check your internet connection.';
+            ref.read(aiStatusProvider.notifier).reportError('offline');
+          } else if (e.type == GeminiErrorType.modelNotFound) {
+            msg =
+                'Model "$model" not found (HTTP 404). Please change the model name to a supported model (e.g. gemini-2.5-flash).';
+            ref.read(aiStatusProvider.notifier).reportError('model not found');
+          } else if (e.type == GeminiErrorType.timeout) {
+            msg = 'Connection timed out. Please try again.';
+            ref.read(aiStatusProvider.notifier).reportError('timeout');
           } else if (e.type == GeminiErrorType.badResponse) {
-            msg = 'Invalid API key or bad response from Google AI Studio.';
+            msg = 'Invalid API key or bad response from Google AI Studio ($e).';
+            ref.read(aiStatusProvider.notifier).reportError('bad response');
           }
         }
         setState(() {
@@ -279,6 +307,54 @@ class _AssistantSettingsScreenState
                     onChanged: _saveKey,
                   ),
                   const SizedBox(height: 14),
+
+                  // Model Name Field
+                  Row(
+                    children: [
+                      const Icon(Icons.psychology_rounded, size: 16),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Model Name',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Default: ${AiConfig.geminiModel}. If you see a model-not-found error, change this to an active Gemini model.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _modelController,
+                    decoration: InputDecoration(
+                      hintText: AiConfig.geminiModel,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.restart_alt_rounded, size: 20),
+                        tooltip: 'Reset to default model',
+                        onPressed: () {
+                          _modelController.text = AiConfig.geminiModel;
+                          _saveModel(AiConfig.geminiModel);
+                        },
+                      ),
+                    ),
+                    onChanged: _saveModel,
+                  ),
+                  const SizedBox(height: 16),
 
                   // Test Connection Button
                   SizedBox(

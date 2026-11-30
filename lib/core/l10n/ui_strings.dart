@@ -904,8 +904,8 @@ class UiStrings {
   // 8. ASSISTANT TAB & EMPTY STATES
   // =========================================================================
   static const assistantTitle = LocalizedText(
-    en: 'Business Assistant',
-    ta: 'வியாபார உதவியாளர்',
+    en: 'Assistant',
+    ta: 'உதவியாளர்',
   );
 
   static const assistantEmptyHint = LocalizedText(
@@ -1577,6 +1577,11 @@ class UiStrings {
   static const bannerSlide3Btn = LocalizedText(
     en: 'View report',
     ta: 'அறிக்கை பார்',
+  );
+
+  static LocalizedText stockRemaining(String stock) => LocalizedText(
+    en: '$stock left',
+    ta: '$stock மீதம்',
   );
 
   static LocalizedText saleDetailsTitle(int id) => LocalizedText(
@@ -2323,6 +2328,8 @@ class UiStringsResolver {
   String get backToHome => UiStrings.backToHome.forLanguage(language);
   String onlyStockLeft(String product, int stock, String unit) =>
       UiStrings.onlyStockLeft(product, stock, unit).forLanguage(language);
+  String stockRemaining(String stock) =>
+      UiStrings.stockRemaining(stock).forLanguage(language);
 
   String formatPaymentMode(String mode) {
     if (mode.trim().toLowerCase() == 'cash') {

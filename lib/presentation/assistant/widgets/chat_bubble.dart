@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -245,8 +244,8 @@ class _ChatBubbleState extends State<ChatBubble> {
                     ),
                   ],
 
-                  // Developer Parse Trace (debug only)
-                  if (kDebugMode && !isUser && message.parseTrace != null) ...[
+                  // Diagnostic Parse Trace
+                  if (!isUser && message.parseTrace != null) ...[
                     const SizedBox(height: 8),
                     InkWell(
                       onTap: () => setState(() => _showTrace = !_showTrace),

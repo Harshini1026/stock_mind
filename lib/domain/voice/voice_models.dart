@@ -173,6 +173,32 @@ class AssistantReply {
     this.aiBadgeText,
     this.navigationEvent,
   }) : spokenText = spokenText ?? text;
+
+  AssistantReply copyWith({
+    String? text,
+    String? spokenText,
+    LocalizedText? localizedText,
+    List<String>? suggestedChips,
+    ReplyKind? kind,
+    List<AssistantActionButton>? actionButtons,
+    dynamic parseTrace,
+    bool? isAiGenerated,
+    String? aiBadgeText,
+    NavigationEvent? navigationEvent,
+  }) {
+    return AssistantReply(
+      text: text ?? this.text,
+      spokenText: spokenText ?? this.spokenText,
+      localizedText: localizedText ?? this.localizedText,
+      suggestedChips: suggestedChips ?? this.suggestedChips,
+      kind: kind ?? this.kind,
+      actionButtons: actionButtons ?? this.actionButtons,
+      parseTrace: parseTrace ?? this.parseTrace,
+      isAiGenerated: isAiGenerated ?? this.isAiGenerated,
+      aiBadgeText: aiBadgeText ?? this.aiBadgeText,
+      navigationEvent: navigationEvent ?? this.navigationEvent,
+    );
+  }
 }
 
 enum AssistantStatus {

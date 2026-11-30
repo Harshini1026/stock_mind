@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/ui_strings.dart';
 import '../../core/profile/shop_profile.dart';
 import '../../core/theme/theme.dart';
+import '../../data/ai/gemini_providers.dart';
 import '../../domain/voice/voice.dart';
 import '../common/common.dart';
+import 'settings/assistant_settings_screen.dart';
 import 'widgets/chat_bubble.dart';
 import 'widgets/suggestion_chips_bar.dart';
 import 'widgets/voice_orb.dart';
@@ -118,6 +120,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ],
         ),
         actions: [
+          // AI Status Chip (AI on / AI off / AI error: <reason>)
+          _buildAiStatusChip(),
+
           // Mute / Unmute TTS Toggle
           IconButton(
             tooltip: state.isMuted ? 'Unmute voice' : 'Mute voice',
@@ -643,6 +648,86 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // AI STATUS CHIP ("AI on", "AI off", "AI error: <reason>")
+  // ===========================================================================
+  Widget _buildAiStatusChip() {
+    final aiStatus = ref.watch(aiStatusProvider);
+    final colors = Theme.of(context).colorScheme;
+    final semantics = context.semanticColors;
+
+    Color bg;
+    Color fg;
+    IconData icon;
+
+    switch (aiStatus.kind) {
+      case AiStatusKind.on:
+        bg = semantics.success.withValues(alpha: 0.12);
+        fg = semantics.success;
+        icon = Icons.auto_awesome_rounded;
+        break;
+      case AiStatusKind.off:
+        bg = colors.surfaceContainerHighest.withValues(alpha: 0.6);
+        fg = colors.onSurfaceVariant;
+        icon = Icons.power_settings_new_rounded;
+        break;
+      case AiStatusKind.error:
+        bg = semantics.error.withValues(alpha: 0.12);
+        fg = semantics.error;
+        icon = Icons.error_outline_rounded;
+        break;
+    }
+
+    return Center(
+      child: Tooltip(
+        message: aiStatus.kind == AiStatusKind.error
+            ? 'AI Error: ${aiStatus.errorReason}. Tap to open AI settings.'
+            : (aiStatus.kind == AiStatusKind.on
+                ? 'AI Gemini active'
+                : 'AI offline (toggle off)'),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AssistantSettingsScreen(),
+              ),
+            );
+          },
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(color: fg.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 12, color: fg),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 80),
+                  child: Text(
+                    aiStatus.label,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: fg,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

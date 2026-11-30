@@ -2,9 +2,9 @@
 class AiConfig {
   const AiConfig._();
 
-  /// Current stable Flash model kept in one place.
-  /// Defaults to 'gemini-1.5-flash' (or can be configured to 'gemini-2.0-flash').
-  static const String geminiModel = 'gemini-1.5-flash';
+  /// Current stable Flash model from official Gemini models documentation.
+  /// Defaults to 'gemini-2.5-flash'.
+  static const String geminiModel = 'gemini-2.5-flash';
 
   /// Timeout for Gemini REST requests (approx 4 seconds).
   static const Duration requestTimeout = Duration(seconds: 4);
@@ -17,6 +17,9 @@ class AiConfig {
 
   /// SharedPreferences key for toggling Gemini on/off.
   static const String prefKeyGeminiEnabled = 'stockmind_gemini_enabled';
+
+  /// SharedPreferences key for customized Gemini model name.
+  static const String prefKeyGeminiModel = 'stockmind_gemini_model';
 
   /// Optional compile-time development key from `--dart-define=GEMINI_API_KEY=...`
   static const String envApiKey = String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');

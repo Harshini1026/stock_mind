@@ -9,7 +9,7 @@ import 'gemini_models.dart';
 /// Abstract client interface for Gemini AI operations.
 abstract class GeminiClient {
   /// Tests connection with an API key. Returns true if successful or throws typed [GeminiException].
-  Future<bool> testConnection(String apiKey);
+  Future<bool> testConnection(String apiKey, {String? model});
 
   /// Extracts structured intent and entities from speech transcript.
   Future<GeminiIntentResult> extractIntent({
@@ -38,27 +38,32 @@ abstract class GeminiClient {
 /// Production implementation of GeminiClient using plain HTTPS REST.
 class HttpGeminiClient implements GeminiClient {
   final Future<String?> Function() getApiKey;
+  final Future<String?> Function()? getModelName;
   final http.Client _httpClient;
 
   HttpGeminiClient({
     required this.getApiKey,
+    this.getModelName,
     http.Client? httpClient,
   })  : _httpClient = httpClient ?? http.Client();
 
-  Uri _buildEndpoint(String apiKey) {
+  Future<Uri> _buildEndpoint(String apiKey, {String? overrideModel}) async {
+    final model = overrideModel ??
+        (getModelName != null ? await getModelName!() : null) ??
+        AiConfig.geminiModel;
     return Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/${AiConfig.geminiModel}:generateContent?key=$apiKey',
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
     );
   }
 
   @override
-  Future<bool> testConnection(String apiKey) async {
+  Future<bool> testConnection(String apiKey, {String? model}) async {
     final cleanKey = apiKey.trim();
     if (cleanKey.isEmpty) {
-      throw const GeminiException(GeminiErrorType.noKey, 'API key empty-a irukku.');
+      throw const GeminiException(GeminiErrorType.noKey, 'API key is empty.');
     }
 
-    final url = _buildEndpoint(cleanKey);
+    final url = await _buildEndpoint(cleanKey, overrideModel: model);
     final payload = {
       'contents': [
         {
@@ -91,7 +96,7 @@ class HttpGeminiClient implements GeminiClient {
     required List<({String name, String unit, String aliases})> catalog,
   }) async {
     final key = await _requireKey();
-    final url = _buildEndpoint(key);
+    final url = await _buildEndpoint(key);
 
     final catalogSummary = catalog.map((p) => '${p.name} (aliases: ${p.aliases}, unit: ${p.unit})').join('\n');
 
@@ -174,7 +179,7 @@ Output strictly a JSON object with:
     AppLanguage language = AppLanguage.english,
   }) async {
     final key = await _requireKey();
-    final url = _buildEndpoint(key);
+    final url = await _buildEndpoint(key);
 
     final factsJson = jsonEncode(verifiedFacts);
 
@@ -222,7 +227,7 @@ Rules:
     AppLanguage language = AppLanguage.english,
   }) async {
     final key = await _requireKey();
-    final url = _buildEndpoint(key);
+    final url = await _buildEndpoint(key);
 
     final factsJson = jsonEncode(verifiedFacts);
 
@@ -341,8 +346,17 @@ Rules:
     if (response.statusCode == 429) {
       throw const GeminiException(
         GeminiErrorType.quotaExceeded,
-        'Gemini API quota exceeded (HTTP 429). Offline mode use aagudhu.',
+        'Gemini API quota or rate limit exceeded (HTTP 429). Offline mode will be used.',
         429,
+      );
+    }
+    if (response.statusCode == 404 ||
+        response.body.contains('NOT_FOUND') ||
+        response.body.contains('models/')) {
+      throw const GeminiException(
+        GeminiErrorType.modelNotFound,
+        'Model not found (HTTP 404). Please change the model name in AI settings.',
+        404,
       );
     }
     if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
