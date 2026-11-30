@@ -3,17 +3,21 @@
 class NumberGuard {
   const NumberGuard._();
 
-  /// Validates that all numbers present in [text] exist within [verifiedFacts].
+  /// Validates that all numbers present in [text] exist within [verifiedFacts] or [userText].
   /// Returns `true` if valid, `false` if any unverified or hallucinated number is found.
   static bool validate({
     required String text,
     required Map<String, dynamic> verifiedFacts,
+    String? userText,
   }) {
     if (text.isEmpty) return true;
 
-    // 1. Extract all allowed numbers from verified facts
+    // 1. Extract all allowed numbers from verified facts and user text
     final allowedNumbers = <double>{};
     _extractNumbersFromObject(verifiedFacts, allowedNumbers);
+    if (userText != null && userText.isNotEmpty) {
+      _extractNumbersFromObject(userText, allowedNumbers);
+    }
 
     // 2. Extract all numbers from generated text
     final textNumbers = extractNumbersFromText(text);

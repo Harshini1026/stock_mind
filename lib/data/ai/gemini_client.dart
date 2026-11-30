@@ -33,6 +33,15 @@ abstract class GeminiClient {
     required Map<String, dynamic> verifiedFacts,
     AppLanguage language = AppLanguage.english,
   });
+
+  /// Consults Gemini with a full shop snapshot, recent history, and system instruction.
+  Future<GeminiShopResponse> askShopAssistant({
+    required String userText,
+    required String snapshotJson,
+    required List<ChatMessage> history,
+    required AppLanguage language,
+    String? retryInstruction,
+  });
 }
 
 /// Production implementation of GeminiClient using plain HTTPS REST.
@@ -267,6 +276,109 @@ Rules:
     }
 
     return _extractText(response.body);
+  }
+
+  @override
+  Future<GeminiShopResponse> askShopAssistant({
+    required String userText,
+    required String snapshotJson,
+    required List<ChatMessage> history,
+    required AppLanguage language,
+    String? retryInstruction,
+  }) async {
+    final key = await _requireKey();
+    final url = await _buildEndpoint(key);
+
+    final recentTurns = history.take(6).map((m) => '${m.role.name}: ${m.text}').join('\n');
+
+    final languageInstruction = switch (language) {
+      AppLanguage.english => 'English only. Use standard conversational English.',
+      AppLanguage.tamil => 'Tamil only in Tamil script (தமிழ் எழுத்துகளில் எளிய பேச்சுத் தமிழ்).',
+    };
+
+    final systemInstruction =
+        'You are StockMind, a voice assistant for a small shop owner. '
+        'The transcript may contain speech recognition errors and a mix of English, Tamil and Tanglish, so infer the most likely intent. '
+        'Answer ONLY from the snapshot; never calculate, estimate or invent numbers; copy numbers exactly as written in the display strings. '
+        'Reply ONLY in the selected app language ($languageInstruction), with Western digits, '
+        'in 1 to 3 short spoken-style sentences, with no markdown, no emoji and no bullet symbols, listing at most 3 items. '
+        'When the owner wants to change data (record a sale, add or set stock, add an expense, create, approve or discard a draft, open a screen) '
+        'return kind "action" and fill the fields; never claim it is done. '
+        'If something is unclear ask one short clarifying question. '
+        'Greetings and small talk are fine; for unrelated questions answer briefly or redirect. '
+        'Give practical advice grounded in the snapshot.';
+
+    final promptText = '''
+Shop snapshot:
+$snapshotJson
+
+Recent chat turns (last 6):
+${recentTurns.isEmpty ? 'None' : recentTurns}
+
+${retryInstruction != null ? 'IMPORTANT INSTRUCTION / CORRECTION: $retryInstruction\n' : ''}User text: "$userText"
+
+Respond strictly with a JSON object matching this schema:
+{
+  "kind": "answer" | "action" | "clarify",
+  "reply": "spoken reply text in the requested language",
+  "action": {
+    "intent": "recordSale" | "addStock" | "updateStock" | "addExpense" | "createDraft" | "approveDraft" | "discardDraft" | "openScreen" | null,
+    "product": "product name from snapshot or null",
+    "quantity": number or null,
+    "unit": "unit string or null",
+    "expenseCategory": "category string or null",
+    "amount": number or null,
+    "note": "note string or null",
+    "draftId": number or null,
+    "screen": "orders" | "inventory" | "reports" | "billing" | null
+  }
+}
+''';
+
+    final payload = {
+      'system_instruction': {
+        'parts': [
+          {'text': systemInstruction}
+        ]
+      },
+      'contents': [
+        {
+          'parts': [
+            {'text': promptText}
+          ]
+        }
+      ],
+      'generationConfig': {
+        'response_mime_type': 'application/json',
+        'temperature': 0.1,
+      }
+    };
+
+    final response = await _postWithRetry(url, payload);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _handleHttpError(response);
+    }
+
+    try {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final candidates = body['candidates'] as List?;
+      if (candidates == null || candidates.isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'No response candidate returned');
+      }
+
+      final content = candidates.first['content'] as Map<String, dynamic>?;
+      final parts = content?['parts'] as List?;
+      final text = parts?.first?['text'] as String?;
+      if (text == null || text.trim().isEmpty) {
+        throw const GeminiException(GeminiErrorType.badResponse, 'Empty text returned');
+      }
+
+      final parsedJson = jsonDecode(text) as Map<String, dynamic>;
+      return GeminiShopResponse.fromJson(parsedJson, text);
+    } catch (e) {
+      if (e is GeminiException) rethrow;
+      throw GeminiException(GeminiErrorType.badResponse, 'JSON parsing error: $e');
+    }
   }
 
   Future<String> _requireKey() async {

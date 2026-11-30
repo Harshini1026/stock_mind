@@ -67,6 +67,85 @@ class GeminiIntentResult {
       'GeminiIntentResult(intent: $intent, product: $productName, qty: $quantity, conf: $confidence)';
 }
 
+/// Structured action extracted by Gemini in Shop Assistant mode.
+class GeminiShopAction {
+  final String? intent;
+  final String? product;
+  final double? quantity;
+  final String? unit;
+  final String? expenseCategory;
+  final double? amount;
+  final String? note;
+  final int? draftId;
+  final String? screen;
+
+  const GeminiShopAction({
+    this.intent,
+    this.product,
+    this.quantity,
+    this.unit,
+    this.expenseCategory,
+    this.amount,
+    this.note,
+    this.draftId,
+    this.screen,
+  });
+
+  factory GeminiShopAction.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const GeminiShopAction();
+    double? parseNum(dynamic val) {
+      if (val is num) return val.toDouble();
+      if (val is String) return double.tryParse(val);
+      return null;
+    }
+
+    int? parseInt(dynamic val) {
+      if (val is int) return val;
+      if (val is num) return val.toInt();
+      if (val is String) return int.tryParse(val);
+      return null;
+    }
+
+    return GeminiShopAction(
+      intent: json['intent'] as String?,
+      product: json['product'] as String?,
+      quantity: parseNum(json['quantity']),
+      unit: json['unit'] as String?,
+      expenseCategory: json['expenseCategory'] as String?,
+      amount: parseNum(json['amount']),
+      note: json['note'] as String?,
+      draftId: parseInt(json['draftId']),
+      screen: json['screen'] as String?,
+    );
+  }
+}
+
+/// Structured response from Gemini in Shop Assistant mode.
+class GeminiShopResponse {
+  final String kind; // 'answer' | 'action' | 'clarify'
+  final String reply;
+  final GeminiShopAction? action;
+  final String rawJson;
+
+  const GeminiShopResponse({
+    required this.kind,
+    required this.reply,
+    this.action,
+    this.rawJson = '',
+  });
+
+  factory GeminiShopResponse.fromJson(Map<String, dynamic> json, String raw) {
+    return GeminiShopResponse(
+      kind: (json['kind'] as String?)?.toLowerCase().trim() ?? 'answer',
+      reply: (json['reply'] as String?)?.trim() ?? '',
+      action: json['action'] is Map<String, dynamic>
+          ? GeminiShopAction.fromJson(json['action'] as Map<String, dynamic>)
+          : null,
+      rawJson: raw,
+    );
+  }
+}
+
 /// Audit trace for developer inspectability and diagnostics.
 class GeminiTrace {
   final String source; // 'rule' or 'gemini' or 'offline_router'

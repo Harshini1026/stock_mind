@@ -6,10 +6,12 @@ import '../../../data/database/app_database.dart';
 import '../../../data/repositories/product_repository.dart';
 import '../../voice/speech_services.dart';
 import '../../voice/voice_models.dart';
+import '../ai/shop_snapshot_builder.dart';
 import '../intent/intent_models.dart';
 import '../intent/intent_parser.dart';
 import '../nlp/product_matcher.dart';
 import 'number_guard.dart';
+import 'offline_topic_router.dart';
 import 'rule_based_assistant_engine.dart';
 import 'tts_text_helper.dart';
 
@@ -21,16 +23,20 @@ class _CacheEntry {
   const _CacheEntry(this.reply, this.expiresAt);
 }
 
-/// Hybrid engine wrapping RuleBasedAssistantEngine with an optional, safe Gemini layer.
+/// Hybrid engine wrapping RuleBasedAssistantEngine with a grounded, number-guarded Gemini layer
+/// and an intelligent OfflineTopicRouter fallback.
 class HybridAssistantEngine implements AssistantEngine {
   final RuleBasedAssistantEngine ruleEngine;
   final GeminiClient geminiClient;
   final ProductRepository productRepository;
   final Future<bool> Function() isGeminiEnabled;
   final Future<String?> Function() getApiKey;
+  final ShopSnapshotBuilder snapshotBuilder;
+  final OfflineTopicRouter offlineRouter;
 
   final Map<String, _CacheEntry> _cache = {};
   final List<DateTime> _requestTimestamps = [];
+  final List<ChatMessage> _chatHistory = [];
   static const int _rateLimitPerMinute = 12;
 
   HybridAssistantEngine({
@@ -39,7 +45,26 @@ class HybridAssistantEngine implements AssistantEngine {
     required this.productRepository,
     required this.isGeminiEnabled,
     required this.getApiKey,
-  });
+    ShopSnapshotBuilder? snapshotBuilder,
+    OfflineTopicRouter? offlineRouter,
+  })  : snapshotBuilder = snapshotBuilder ??
+            ShopSnapshotBuilder(
+              productRepository: productRepository,
+              salesRepository: ruleEngine.salesRepository,
+              expenseRepository: ruleEngine.expenseRepository,
+              analyticsService: ruleEngine.analyticsService,
+              reorderService: ruleEngine.reorderService,
+              suggestionsService: ruleEngine.suggestionsService,
+            ),
+        offlineRouter = offlineRouter ??
+            OfflineTopicRouter(
+              productRepository: productRepository,
+              salesRepository: ruleEngine.salesRepository,
+              expenseRepository: ruleEngine.expenseRepository,
+              ruleEngine: ruleEngine,
+              analyticsService: ruleEngine.analyticsService,
+              reorderService: ruleEngine.reorderService,
+            );
 
   @override
   Future<AssistantReply> handle(String text, {required VoiceLanguage language}) async {
@@ -50,9 +75,11 @@ class HybridAssistantEngine implements AssistantEngine {
 
     final stopwatch = Stopwatch()..start();
 
-    // 0. If there is an active pending action or confirmation, ALWAYS stay on rule engine
-    // to strictly preserve safety and never let an LLM touch confirmations!
-    if (ruleEngine.pendingAction != null) {
+    // 0. Routing rule (1): A pending confirmation or clarification and a yes, no, cancel
+    // or product reply -> rule engine strictly.
+    if (ruleEngine.pendingAction != null ||
+        ruleEngine.pendingDraftAction != null ||
+        ruleEngine.pendingClarification != null) {
       final reply = await ruleEngine.handle(cleanText, language: language);
       return _tagOfflineReply(reply);
     }
@@ -63,7 +90,7 @@ class HybridAssistantEngine implements AssistantEngine {
       return cached.reply;
     }
 
-    // Step 1: Run deterministic Rule Parser
+    // Routing rule (2): Run deterministic Rule Parser.
     final products = await productRepository.getAllProducts();
     final parser = IntentParser(products);
     final ruleParseResult = parser.parse(cleanText);
@@ -88,29 +115,29 @@ class HybridAssistantEngine implements AssistantEngine {
       );
     }
 
-    // Step 2: Check if Gemini is enabled, key exists, and rate limit allows
+    // Routing rule (3): Everything else -> Gemini when AI is on, key exists, and rate limit allows.
     final enabled = await isGeminiEnabled();
     final key = (await getApiKey())?.trim();
     final hasKey = key != null && key.isNotEmpty;
     final rateLimitPassed = _checkRateLimit();
 
     if (!enabled || !hasKey || !rateLimitPassed) {
-      // Fallback to rule engine (Offline mode)
-      final reply = await ruleEngine.handle(cleanText, language: language);
+      // Offline fallback: Use OfflineTopicRouter
+      final offlineReply = await offlineRouter.route(cleanText, language: language);
       final isRateLimited = enabled && hasKey && !rateLimitPassed;
       final notice = isRateLimited
           ? (language == VoiceLanguage.tamil
-              ? '[AI இலவச வரம்பு எட்டப்பட்டது. ஆஃப்லைன் தகவல்]\n\n'
-              : '[AI rate limit reached for free tier. Using offline data]\n\n')
+              ? '[AI இலவச வரம்பு எட்டப்பட்டது (12 RPM). ஆஃப்லைன் தகவல்]\n\n'
+              : '[AI rate limit reached (12 RPM). Using offline data]\n\n')
           : '';
 
       return _tagOfflineReply(
-        reply.copyWith(
-          text: '$notice${reply.text}',
-          spokenText: reply.spokenText,
+        offlineReply.copyWith(
+          text: '$notice${offlineReply.text}',
+          spokenText: offlineReply.spokenText,
         ),
         trace: GeminiTrace(
-          source: 'rule',
+          source: 'offline_router',
           geminiCalled: false,
           validated: false,
           rawTranscript: cleanText,
@@ -132,78 +159,201 @@ class HybridAssistantEngine implements AssistantEngine {
       );
     }
 
-    // Step 3: Call Gemini Intent Extractor
+    // Routing rule (3) continued: Call Gemini with Shop Snapshot
+    int? snapshotBytes;
     try {
-      final allowedIntents = AssistantIntent.values
-          .where((i) => i != AssistantIntent.unknown)
-          .map((i) => i.name)
-          .toList();
+      final snapshot = await snapshotBuilder.build();
+      snapshotBytes = snapshot.byteSize;
 
-      final catalog = products.map((p) => (
-        name: p.name,
-        unit: p.unit,
-        aliases: p.aliases,
-      )).toList();
-
-      final geminiResult = await geminiClient.extractIntent(
-        transcript: cleanText,
-        history: const [],
-        pendingClarification: ruleEngine.pendingClarification?.intent.name,
-        allowedIntents: allowedIntents,
-        catalog: catalog,
+      GeminiShopResponse geminiResponse = await geminiClient.askShopAssistant(
+        userText: cleanText,
+        snapshotJson: snapshot.jsonString,
+        history: _chatHistory,
+        language: language == VoiceLanguage.tamil ? AppLanguage.tamil : AppLanguage.english,
       );
 
-      // Step 4: Validate Gemini Output
-      final validated = _validateGeminiIntent(geminiResult, products);
+      // --- CASE A: Action intent ---
+      if (geminiResponse.kind == 'action' && geminiResponse.action != null) {
+        final action = geminiResponse.action!;
 
-      if (validated == null) {
-        // Fallback to rule engine
-        final reply = await ruleEngine.handle(cleanText, language: language);
+        // Quantity check: must be positive if specified
+        if (action.quantity != null && action.quantity! <= 0) {
+          return _fallbackToOfflineRouter(
+            cleanText: cleanText,
+            language: language,
+            ruleParseResult: ruleParseResult,
+            latency: stopwatch.elapsed,
+            snapshotBytes: snapshotBytes,
+            rejectionReason: 'Non-positive quantity (${action.quantity}) rejected',
+          );
+        }
+
+        // Product resolution: must match real catalog via ProductMatcher
+        Product? validatedProduct;
+        if (action.product != null && action.product!.isNotEmpty) {
+          final matcher = ProductMatcher(products);
+          final matchRes = matcher.match(action.product!);
+          if (matchRes.hasMatch) {
+            validatedProduct = matchRes.bestMatch;
+          } else {
+            // Invented product! Reject and fallback to offline router
+            return _fallbackToOfflineRouter(
+              cleanText: cleanText,
+              language: language,
+              ruleParseResult: ruleParseResult,
+              latency: stopwatch.elapsed,
+              snapshotBytes: snapshotBytes,
+              rejectionReason: 'Invented product "${action.product}" rejected',
+            );
+          }
+        }
+
+        AssistantIntent? actionIntent;
+        if (action.intent != null) {
+          for (final i in AssistantIntent.values) {
+            if (i.name.toLowerCase() == action.intent!.toLowerCase()) {
+              actionIntent = i;
+              break;
+            }
+          }
+        }
+
+        if (actionIntent != null && validatedProduct != null) {
+          final actionReply = await ruleEngine.handleActionRequest(
+            intent: actionIntent,
+            product: validatedProduct,
+            quantity: action.quantity ?? 1.0,
+            unit: action.unit,
+            language: language,
+          );
+
+          _addToHistory(cleanText, actionReply.text);
+          return actionReply.copyWith(
+            isAiGenerated: true,
+            aiBadgeText: '✨ AI',
+            parseTrace: GeminiTrace(
+              source: 'gemini_action',
+              geminiCalled: true,
+              validated: true,
+              rawTranscript: cleanText,
+              normalizedText: ruleParseResult.normalizedText,
+              ruleIntent: actionIntent.name,
+              ruleConfidence: 0.95,
+              matchedProduct: validatedProduct.name,
+              geminiCallReason: 'Gemini action validated and staged for confirmation',
+              snapshotSize: snapshotBytes,
+              latency: stopwatch.elapsed,
+            ),
+          );
+        }
+      }
+
+      // --- CASE B: Clarify ---
+      if (geminiResponse.kind == 'clarify') {
+        final clarifyReply = AssistantReply(
+          text: geminiResponse.reply,
+          spokenText: TtsTextHelper.formatForSpeech(geminiResponse.reply, language),
+          kind: ReplyKind.clarification,
+          isAiGenerated: true,
+          aiBadgeText: '✨ AI',
+          parseTrace: GeminiTrace(
+            source: 'gemini_clarify',
+            geminiCalled: true,
+            validated: true,
+            rawTranscript: cleanText,
+            normalizedText: ruleParseResult.normalizedText,
+            ruleIntent: 'clarify',
+            ruleConfidence: 0.9,
+            geminiCallReason: 'Gemini asked clarification question',
+            snapshotSize: snapshotBytes,
+            latency: stopwatch.elapsed,
+          ),
+        );
+        _addToHistory(cleanText, geminiResponse.reply);
+        return clarifyReply;
+      }
+
+      // --- CASE C: Answer (with strict NUMBER GUARD) ---
+      bool isNumberValid = NumberGuard.validate(
+        text: geminiResponse.reply,
+        verifiedFacts: snapshot.data,
+        userText: cleanText,
+      );
+
+      bool numberGuardReplaced = false;
+
+      if (!isNumberValid) {
+        // Retry ONCE telling the model to use only the snapshot display strings
+        try {
+          final retriedResponse = await geminiClient.askShopAssistant(
+            userText: cleanText,
+            snapshotJson: snapshot.jsonString,
+            history: _chatHistory,
+            language: language == VoiceLanguage.tamil ? AppLanguage.tamil : AppLanguage.english,
+            retryInstruction:
+                'Use ONLY numbers that appear in the snapshot display strings. Do not invent or calculate numbers.',
+          );
+
+          if (NumberGuard.validate(
+            text: retriedResponse.reply,
+            verifiedFacts: snapshot.data,
+            userText: cleanText,
+          )) {
+            geminiResponse = retriedResponse;
+            isNumberValid = true;
+          } else {
+            numberGuardReplaced = true;
+          }
+        } catch (_) {
+          numberGuardReplaced = true;
+        }
+      }
+
+      if (!isNumberValid || numberGuardReplaced) {
+        // Guard failed twice: fall back to offline router
+        final offlineReply = await offlineRouter.route(cleanText, language: language);
         return _tagOfflineReply(
-          reply,
+          offlineReply,
           trace: GeminiTrace(
-            source: 'gemini_fallback_to_rule',
+            source: 'offline_router_number_guard_fallback',
             geminiCalled: true,
             validated: false,
+            numberGuardReplaced: true,
             rawTranscript: cleanText,
             normalizedText: ruleParseResult.normalizedText,
             ruleIntent: ruleParseResult.intent.name,
             ruleConfidence: ruleParseResult.confidence,
-            matchedProduct: ruleParseResult.entities.product?.name,
-            geminiCallReason: 'Gemini output rejected by validation gate',
-            errorType: 'bad response',
-            rejectionReason: 'Invalid intent or invented product rejected',
+            geminiCallReason:
+                'NumberGuard rejected hallucinated numbers after retry; using offline router',
+            snapshotSize: snapshotBytes,
             latency: stopwatch.elapsed,
           ),
         );
       }
 
-      // Step 5: Feed validated intent into the SAME Dialog Manager and Action Pipeline
-      final reply = await _executeValidatedIntent(validated, cleanText, language, products);
-
+      // Valid Gemini response!
       final aiReply = AssistantReply(
-        text: reply.text,
-        spokenText: reply.spokenText,
-        kind: reply.kind,
-        actionButtons: reply.actionButtons,
-        suggestedChips: reply.suggestedChips,
+        text: geminiResponse.reply,
+        spokenText: TtsTextHelper.formatForSpeech(geminiResponse.reply, language),
+        kind: ReplyKind.info,
+        isAiGenerated: true,
+        aiBadgeText: '✨ AI',
         parseTrace: GeminiTrace(
           source: 'gemini',
           geminiCalled: true,
           validated: true,
           rawTranscript: cleanText,
           normalizedText: ruleParseResult.normalizedText,
-          ruleIntent: validated.intent.name,
-          ruleConfidence: validated.confidence,
-          matchedProduct: validated.entities.product?.name,
-          geminiCallReason: 'Gemini intent validated & executed successfully',
+          ruleIntent: 'gemini_answer',
+          ruleConfidence: 0.95,
+          geminiCallReason: 'Answered from shop snapshot with verified numbers',
+          snapshotSize: snapshotBytes,
           latency: stopwatch.elapsed,
         ),
-        isAiGenerated: true,
-        aiBadgeText: '✨ AI',
       );
 
       _storeInCache(cleanText.toLowerCase(), aiReply);
+      _addToHistory(cleanText, geminiResponse.reply);
       return aiReply;
     } catch (e) {
       debugPrint('Gemini call failed safely: $e');
@@ -219,12 +369,13 @@ class HybridAssistantEngine implements AssistantEngine {
           GeminiErrorType.other => 'other',
         };
       }
-      // Safe fallback to rule engine
-      final reply = await ruleEngine.handle(cleanText, language: language);
+
+      // Safe fallback to OfflineTopicRouter (Routing rule 4)
+      final reply = await offlineRouter.route(cleanText, language: language);
       return _tagOfflineReply(
         reply,
         trace: GeminiTrace(
-          source: 'gemini_error_fallback_to_rule',
+          source: 'offline_router_gemini_error',
           geminiCalled: true,
           validated: false,
           rawTranscript: cleanText,
@@ -232,136 +383,42 @@ class HybridAssistantEngine implements AssistantEngine {
           ruleIntent: ruleParseResult.intent.name,
           ruleConfidence: ruleParseResult.confidence,
           matchedProduct: ruleParseResult.entities.product?.name,
-          geminiCallReason: 'Gemini exception encountered: $e',
+          geminiCallReason: 'Gemini error encountered: $e',
           errorType: errorType,
           rejectionReason: e.toString(),
+          snapshotSize: snapshotBytes,
           latency: stopwatch.elapsed,
         ),
       );
     }
   }
 
-  /// Validates Gemini's extracted intent and entities against real product catalog.
-  ParseResult? _validateGeminiIntent(GeminiIntentResult result, List<Product> products) {
-    if (result.intent == null || result.confidence < 0.45) return null;
-
-    // Check intent in allowed enum list
-    AssistantIntent? matchedIntent;
-    for (final intent in AssistantIntent.values) {
-      if (intent.name == result.intent) {
-        matchedIntent = intent;
-        break;
-      }
-    }
-    if (matchedIntent == null || matchedIntent == AssistantIntent.unknown) return null;
-
-    // Check quantity validity: must be positive
-    double? quantity = result.quantity;
-    if (quantity != null && quantity <= 0) return null;
-
-    // Check product validity against real catalog through ProductMatcher
-    Product? matchedProduct;
-    if (result.productName != null && result.productName!.isNotEmpty) {
-      final matcher = ProductMatcher(products);
-      final matchRes = matcher.match(result.productName!);
-      if (matchRes.hasMatch) {
-        matchedProduct = matchRes.bestMatch;
-      } else {
-        // REJECT INVENTED PRODUCTS!
-        return null;
-      }
-    }
-
-    final entities = ParsedEntities(
-      product: matchedProduct,
-      quantity: quantity,
-      unit: result.unit ?? matchedProduct?.unit,
-      period: result.period,
+  Future<AssistantReply> _fallbackToOfflineRouter({
+    required String cleanText,
+    required VoiceLanguage language,
+    required ParseResult ruleParseResult,
+    required Duration latency,
+    required int? snapshotBytes,
+    required String rejectionReason,
+  }) async {
+    final offlineReply = await offlineRouter.route(cleanText, language: language);
+    return _tagOfflineReply(
+      offlineReply,
+      trace: GeminiTrace(
+        source: 'offline_router_validation_fallback',
+        geminiCalled: true,
+        validated: false,
+        rawTranscript: cleanText,
+        normalizedText: ruleParseResult.normalizedText,
+        ruleIntent: ruleParseResult.intent.name,
+        ruleConfidence: ruleParseResult.confidence,
+        matchedProduct: ruleParseResult.entities.product?.name,
+        geminiCallReason: rejectionReason,
+        rejectionReason: rejectionReason,
+        snapshotSize: snapshotBytes,
+        latency: latency,
+      ),
     );
-
-    return ParseResult(
-      rawTranscript: result.rawResponse,
-      normalizedText: result.intent!,
-      intent: matchedIntent,
-      confidence: result.confidence,
-      confidenceLevel: ConfidenceLevel.high,
-      entities: entities,
-    );
-  }
-
-  Future<AssistantReply> _executeValidatedIntent(
-    ParseResult validated,
-    String originalText,
-    VoiceLanguage language,
-    List<Product> products,
-  ) async {
-    // If action intent (recordSale, addStock, updateStock), confirmation is strictly mandatory!
-    if (validated.intent == AssistantIntent.recordSale ||
-        validated.intent == AssistantIntent.addStock ||
-        validated.intent == AssistantIntent.updateStock) {
-      final product = validated.entities.product;
-      final qty = validated.entities.quantity;
-
-      if (product == null) {
-        return AssistantReply(
-          text: 'Endha product nu sollunga?',
-          kind: ReplyKind.clarification,
-        );
-      }
-      if (qty == null) {
-        return AssistantReply(
-          text: '${product.name} evlo quantity?',
-          kind: ReplyKind.clarification,
-        );
-      }
-
-      // Check stock sufficiency
-      if (validated.intent == AssistantIntent.recordSale && product.stock < qty) {
-        return AssistantReply(
-          text: '${product.name} stock ${product.stock.toInt()} ${product.unit} dhaan irukku. ${qty.toInt()} sell panna mudiyadhu.',
-          kind: ReplyKind.error,
-        );
-      }
-
-      // Prompt confirmation (EXACT template, never rewritten by LLM)
-      return ruleEngine.handle('${qty.toInt()} ${product.name} sell', language: language);
-    }
-
-    // For query intents, let rule engine generate deterministic result
-    final ruleReply = await ruleEngine.handle(originalText, language: language);
-
-    // If open advice question or general query, optionally rewrite with number guard
-    if (validated.intent == AssistantIntent.salesTips || validated.intent == AssistantIntent.dailyReport) {
-      try {
-        final facts = {
-          'text': ruleReply.text,
-          'extractedNumbers': NumberGuard.extractNumbersFromText(ruleReply.text),
-        };
-
-        final rewritten = await geminiClient.rewriteReply(
-          draftReply: ruleReply.text,
-          verifiedFacts: facts,
-          language: language,
-        );
-
-        // Run Number Guard
-        if (rewritten.trim().isNotEmpty &&
-            NumberGuard.validate(text: rewritten, verifiedFacts: facts)) {
-          return AssistantReply(
-            text: rewritten,
-            spokenText: TtsTextHelper.formatForSpeech(rewritten, language),
-            localizedText: ruleReply.localizedText,
-            kind: ruleReply.kind,
-            actionButtons: ruleReply.actionButtons,
-            suggestedChips: ruleReply.suggestedChips,
-            isAiGenerated: true,
-            aiBadgeText: '✨ AI',
-          );
-        }
-      } catch (_) {}
-    }
-
-    return ruleReply;
   }
 
   AssistantReply _tagOfflineReply(AssistantReply reply, {GeminiTrace? trace}) {
@@ -389,10 +446,28 @@ class HybridAssistantEngine implements AssistantEngine {
 
   void _storeInCache(String key, AssistantReply reply) {
     _cache[key] = _CacheEntry(reply, DateTime.now().add(const Duration(seconds: 30)));
-    // Prune old entries
     if (_cache.length > 50) {
       final now = DateTime.now();
       _cache.removeWhere((_, entry) => now.isAfter(entry.expiresAt));
+    }
+  }
+
+  void _addToHistory(String userText, String replyText) {
+    final now = DateTime.now();
+    _chatHistory.add(ChatMessage(
+      id: 'user_${now.millisecondsSinceEpoch}',
+      role: MessageRole.user,
+      text: userText,
+      createdAt: now,
+    ));
+    _chatHistory.add(ChatMessage(
+      id: 'asst_${now.millisecondsSinceEpoch}',
+      role: MessageRole.assistant,
+      text: replyText,
+      createdAt: now,
+    ));
+    if (_chatHistory.length > 12) {
+      _chatHistory.removeRange(0, _chatHistory.length - 12);
     }
   }
 }

@@ -447,6 +447,48 @@ class RuleBasedAssistantEngine implements AssistantEngine {
     );
   }
 
+  /// Handles a validated action request (e.g. from Gemini or external source)
+  /// by running stock sufficiency checks and staging confirmation safely.
+  Future<AssistantReply> handleActionRequest({
+    required AssistantIntent intent,
+    required Product product,
+    required double quantity,
+    String? unit,
+    VoiceLanguage? language,
+  }) async {
+    if (language != null) _currentLanguage = language;
+    final freshProducts = await productRepository.getAllProducts();
+    final parseResult = ParseResult(
+      rawTranscript: '${quantity.toInt()} ${product.name}',
+      normalizedText: intent.name,
+      intent: intent,
+      confidence: 1.0,
+      confidenceLevel: ConfidenceLevel.high,
+      entities: ParsedEntities(
+        product: product,
+        quantity: quantity,
+        unit: unit ?? product.unit,
+      ),
+    );
+
+    switch (intent) {
+      case AssistantIntent.recordSale:
+        return _handleRecordSale(parseResult, freshProducts);
+      case AssistantIntent.addStock:
+        return _handleAddStock(parseResult, freshProducts);
+      case AssistantIntent.updateStock:
+        return _handleUpdateStock(parseResult, freshProducts);
+      default:
+        return _buildReply(
+          template: const LocalizedText(
+            en: 'Action not supported.',
+            ta: 'இந்த செயல் ஆதரிக்கப்படவில்லை.',
+          ),
+          kind: ReplyKind.error,
+        );
+    }
+  }
+
   AssistantReply _prepareActionConfirmation({
     required AssistantIntent intent,
     required Product product,
